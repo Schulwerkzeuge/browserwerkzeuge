@@ -22,7 +22,7 @@ Alle Werkzeuge liegen nebeneinander im Ordner `werkzeuge/`. Jedes ist ein eigens
 | `schaltung` | Schaltungs-Editor | Informatikunterricht | Logische Schaltungen simulieren, Schaltzeichen ANSI/IEEE oder DIN EN 60617, Wahrheitstabelle, Schaltterme |
 | `er` | ER-Editor | Informatikunterricht | ER-Modelle in Chen-Notation, Überführung ins relationale Schema mit SQL-Gerüst |
 | `gruppen` | Zufall & Gruppen | Lehrkräfte | Fair drannehmen, Gruppen bilden (auch mit „nicht zusammen“ und Rollen), Zufallszahlen, Würfel |
-| `tafel` | Tafel | Lehrkräfte | Arbeitsphasen am Beamer: Restzeit, Aufgabe, Sozialform, Material als QR-Code, Lärmampel |
+| `tafel` | Tafel | Lehrkräfte | Arbeitsphasen am Beamer: Restzeit (groß, klein oder ausgeblendet), Aufgabe, Bild, Sozialform, Material als QR-Code, Lärmampel |
 | `sitzplan` | Sitzplan | Lehrkräfte | Tische anordnen, Namen setzen oder verteilen, mehrere Pläne je Klasse, Druck aus Lehrkraftsicht |
 | `gutachten` | Gutachten-Generator | Ausbildungslehrkräfte | Textentwürfe für Gutachten zu Lehramtsanwärterinnen und -anwärtern, ODT-Export |
 | `anleitung` | Anleitung für Lehrkräfte | Lehrkräfte | Anleitung zu Zufall & Gruppen, Tafel, Sitzplan, QR-Codes, Passwort- und Gutachten-Generator, zum Lesen oder Ausdrucken |
@@ -145,7 +145,7 @@ Achtung: Sobald ein `location`-Block eigene `add_header` setzt, übernimmt nginx
 Die Werkzeuge senden keine Eingaben an den Server. Für die Datenschutzerklärung Ihrer Website können Sie den folgenden Baustein anpassen – bitte mit Ihrer bzw. Ihrem Datenschutzbeauftragten abstimmen (keine Rechtsberatung):
 
 > **Browserwerkzeuge (Unterrichtswerkzeuge unter …/werkzeuge/)**
-> Die Werkzeuge laufen vollständig im Browser des genutzten Geräts. Eingaben wie Klassenlisten, Sitzpläne, Diagramme oder Gutachtentexte werden ausschließlich im Speicher dieses Browsers (localStorage) abgelegt und nicht an unseren Server oder an Dritte übertragen. Es werden keine Cookies gesetzt, keine Analyse- oder Trackingdienste und keine externen Schriften oder Skripte verwendet. Damit die Werkzeuge offline funktionieren, speichert der Browser zusätzlich die Programmdateien. Gespeicherte Daten lassen sich jederzeit mit „Daten löschen“ im jeweiligen Werkzeug oder über die Einstellungen des Browsers entfernen. Beim Aufruf der Seiten verarbeitet unser Webserver die technisch notwendigen Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Datei) wie bei jeder anderen Seite dieser Website.
+> Die Werkzeuge laufen vollständig im Browser des genutzten Geräts. Eingaben wie Klassenlisten, Sitzpläne, Diagramme oder Gutachtentexte werden ausschließlich im Speicher dieses Browsers (localStorage, Bilder der Tafel in IndexedDB) abgelegt und nicht an unseren Server oder an Dritte übertragen. Es werden keine Cookies gesetzt, keine Analyse- oder Trackingdienste und keine externen Schriften oder Skripte verwendet. Damit die Werkzeuge offline funktionieren, speichert der Browser zusätzlich die Programmdateien. Gespeicherte Daten lassen sich jederzeit mit „Daten löschen“ im jeweiligen Werkzeug oder über die Einstellungen des Browsers entfernen. Beim Aufruf der Seiten verarbeitet unser Webserver die technisch notwendigen Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Datei) wie bei jeder anderen Seite dieser Website.
 
 Den letzten Satz bitte an Ihren Webspace anpassen (Protokolldauer, Anbieter).
 

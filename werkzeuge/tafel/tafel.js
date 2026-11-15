@@ -1,6 +1,6 @@
 "use strict";
 // SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
-// Tafel: Arbeitsphasen mit Uhr, Aufgabe, Sozialform, Material-QR,
+// Tafel: Arbeitsphasen mit Uhr, Aufgabe, Bild, Sozialform, Material-QR,
 // Lärmampel und Murmelglas. Benötigt qr-kodierung.js (stellt QR.erzeuge bereit).
 
 const SPEICHER = "browserwerkzeuge-tafel";
@@ -43,9 +43,181 @@ const SYMBOLE = {
 };
 const sozialSvg = art => (SYMBOLE[art] ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${SYMBOLE[art]}</svg>` : "");
 
+const ZEITANZEIGEN = { gross: "groß", klein: "klein (oben)", aus: "ausgeblendet" };
+
 function neuePhase(teil = {}) {
-  return { titel: "", minuten: 10, sozialform: "einzel", aufgabe: "", fertig: "", link: "", laut: "aus", ...teil };
+  return { titel: "", minuten: 10, zeitanzeige: "gross", sozialform: "einzel", aufgabe: "", fertig: "", link: "", laut: "aus", bild: "", ...teil };
 }
+
+// ------------------------------------------------ Bilder
+// Ein Bild je Phase. Beim Einfügen wird es neu berechnet (längste Seite höchstens 1920 px): Das hält den
+// Speicher klein und entfernt alle Metadaten (z. B. den Aufnahmeort von Fotos); SVG-Dateien werden dabei
+// zu Pixelbildern, sodass aus einer Bilddatei kein Code mitkommt.
+// Gespeichert wird in IndexedDB (der localStorage mit seinen etwa 5 MB ist für Bilder zu klein und wird von
+// allen Werkzeugen derselben Adresse geteilt). Kennungen: „b-…“ = gespeichert, „f-…“ = nur für diese Sitzung.
+const BILD_MAX = 1920;
+const BILD_DATEI_MAX = 40 * 1024 * 1024;     // größere Dateien gar nicht erst öffnen
+const BILD_ID = /^[bf]-[0-9a-z]{8,64}$/;
+const BILD_DATEN = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+
+const Bilder = {
+  db: null,               // Promise der Datenbank (oder null, wenn IndexedDB fehlt)
+  urls: new Map(),        // Kennung → Objekt-URL zum Anzeigen
+  fluechtig: new Map(),   // Kennung → Blob (nur im Arbeitsspeicher)
+  eigene: new Set(),      // in diesem Tab neu angelegt (für das Aufräumen)
+
+  oeffne() {
+    if (this.db) return this.db;
+    this.db = new Promise((ok, fehler) => {
+      if (!window.indexedDB) { fehler(new Error("kein IndexedDB")); return; }
+      let anfrage;
+      try { anfrage = indexedDB.open("browserwerkzeuge-tafel", 1); } catch (e) { fehler(e); return; }
+      anfrage.onupgradeneeded = () => anfrage.result.createObjectStore("bilder");
+      anfrage.onsuccess = () => ok(anfrage.result);
+      anfrage.onerror = () => fehler(anfrage.error);
+      anfrage.onblocked = () => fehler(new Error("blockiert"));
+    });
+    this.db.catch(() => { this.db = null; });
+    return this.db;
+  },
+
+  async vorgang(modus, arbeit) {
+    const db = await this.oeffne();
+    return new Promise((ok, fehler) => {
+      const t = db.transaction("bilder", modus);
+      const ergebnis = arbeit(t.objectStore("bilder"));
+      t.oncomplete = () => ok(ergebnis && "result" in ergebnis ? ergebnis.result : undefined);
+      t.onerror = () => fehler(t.error);
+      t.onabort = () => fehler(t.error || new Error("abgebrochen"));
+    });
+  },
+
+  // Datei/Blob → neu berechnetes Bild { blob, typ, breite, hoehe }
+  async verarbeite(datei) {
+    if (!datei || !/^image\//.test(datei.type || "image/")) throw new Error("Das ist keine Bilddatei.");
+    if (datei.size > BILD_DATEI_MAX) throw new Error("Die Bilddatei ist zu groß (höchstens 40 MB).");
+    const url = URL.createObjectURL(datei);
+    try {
+      const img = new Image();
+      img.src = url;
+      try { await img.decode(); } catch (e) { throw new Error("Das Bild kann dieser Browser nicht öffnen – bitte als JPG oder PNG speichern."); }
+      let w = img.naturalWidth || 1600, h = img.naturalHeight || 1200;
+      const faktor = Math.min(1, BILD_MAX / Math.max(w, h));
+      w = Math.max(1, Math.round(w * faktor)); h = Math.max(1, Math.round(h * faktor));
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff";                    // Transparenz wird weiß (sieht auf hellem und dunklem Hintergrund gleich aus)
+      g.fillRect(0, 0, w, h);
+      g.drawImage(img, 0, 0, w, h);
+      const alsBlob = (typ, q) => new Promise(ok => { try { c.toBlob(ok, typ, q); } catch (e) { ok(null); } });
+      const jpg = await alsBlob("image/jpeg", 0.86), png = await alsBlob("image/png");
+      if (!jpg && !png) throw new Error("Das Bild konnte nicht übernommen werden.");
+      // Grafiken und Bildschirmfotos bleiben als PNG gestochen scharf, Fotos werden als JPG viel kleiner
+      const blob = png && (!jpg || png.size <= jpg.size * 1.25) ? png : jpg;
+      return { blob, typ: blob.type, breite: w, hoehe: h };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  },
+
+  async kennung(blob, fluechtig) {
+    let hex = "";
+    try {
+      const h = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+      hex = [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch (e) {
+      hex = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+    }
+    return (fluechtig ? "f-" : "b-") + hex;
+  },
+
+  // Speichert ein verarbeitetes Bild; gelingt das nicht, bleibt es für diese Sitzung erhalten
+  async lege(bild, fluechtig, id = null) {
+    if (!fluechtig) {
+      id = id && id.startsWith("b-") ? id : await this.kennung(bild.blob, false);
+      try {
+        const daten = await bild.blob.arrayBuffer();   // als ArrayBuffer: Blobs in IndexedDB machen in älterem Safari Ärger
+        await this.vorgang("readwrite", s => s.put({ daten, typ: bild.typ, breite: bild.breite, hoehe: bild.hoehe, erstellt: Date.now() }, id));
+        this.eigene.add(id);
+        return { id, gespeichert: true };
+      } catch (e) { /* weiter: nur für diese Sitzung */ }
+    }
+    const fid = await this.kennung(bild.blob, true);
+    this.fluechtig.set(fid, bild.blob);
+    return { id: fid, gespeichert: false };
+  },
+
+  async blob(id) {
+    if (this.fluechtig.has(id)) return this.fluechtig.get(id);
+    if (!id.startsWith("b-")) return null;
+    try {
+      const e = await this.vorgang("readonly", s => s.get(id));
+      return e && e.daten ? new Blob([e.daten], { type: e.typ }) : null;
+    } catch (e) { return null; }
+  },
+
+  async url(id) {
+    if (!id || !BILD_ID.test(id)) return "";
+    if (this.urls.has(id)) return this.urls.get(id);
+    const b = await this.blob(id);
+    if (!b) return "";
+    const u = URL.createObjectURL(b);
+    this.urls.set(id, u);
+    return u;
+  },
+
+  async alleKennungen() {
+    try { return (await this.vorgang("readonly", s => s.getAllKeys())) || []; } catch (e) { return []; }
+  },
+
+  async loesche(ids) {
+    if (!ids.length) return;
+    ids.forEach(id => { const u = this.urls.get(id); if (u) URL.revokeObjectURL(u); this.urls.delete(id); });
+    try { await this.vorgang("readwrite", s => ids.forEach(id => s.delete(id))); } catch (e) { /* beim nächsten Mal */ }
+  },
+
+  // Bilder, auf die nichts mehr verweist, entfernen. Ein anderer Tab könnte gerade ein Bild anlegen und erst
+  // gleich danach speichern – fremde Bilder der letzten zwei Minuten bleiben deshalb vorerst stehen.
+  async raeumeAuf(verweise) {
+    const eintraege = [];
+    try {
+      await this.vorgang("readonly", s => {
+        const c = s.openCursor();
+        c.onsuccess = () => {
+          const z = c.result;
+          if (!z) return;
+          eintraege.push({ id: z.key, erstellt: (z.value && z.value.erstellt) || 0 });
+          z.continue();
+        };
+      });
+    } catch (e) { return; }
+    const grenze = Date.now() - 120000;
+    const weg = eintraege.filter(e => !verweise.has(e.id) && (this.eigene.has(e.id) || e.erstellt < grenze)).map(e => e.id);
+    await this.loesche(weg);
+    [...this.fluechtig.keys()].forEach(id => { if (!verweise.has(id)) { this.fluechtig.delete(id); const u = this.urls.get(id); if (u) URL.revokeObjectURL(u); this.urls.delete(id); } });
+  },
+
+  async alsDaten(id) {
+    const b = await this.blob(id);
+    if (!b) return "";
+    const bytes = new Uint8Array(await b.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return `data:${b.type};base64,${btoa(bin)}`;
+  },
+
+  // data:-Adresse aus einer Datei → neu berechnet gespeichert (nie ungeprüft übernommen)
+  async ausDaten(text, id) {
+    if (typeof text !== "string" || text.length > 30 * 1024 * 1024 || !BILD_DATEN.test(text)) return null;
+    const typ = text.slice(5, text.indexOf(";"));
+    const bin = atob(text.slice(text.indexOf(",") + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const bild = await this.verarbeite(new Blob([bytes], { type: typ }));
+    return (await this.lege(bild, false, id && /^b-[0-9a-z]{8,64}$/.test(id) ? id : null)).id;
+  }
+};
 
 const App = {
   // Vorlagen und Gläser ohne Prototyp: beliebige Namen (auch „__proto__“, „constructor“) sind gewöhnliche Einträge
@@ -81,6 +253,31 @@ const App = {
     this.renderVorlagen();
     this.renderGlaeser();
     this.binde();
+    this.raeumeBilderAuf();
+    this.meldeZusatzAn();
+  },
+
+  // Damit „Daten sichern / laden / löschen“ (pwa.js) auch die Bilder erfassen
+  meldeZusatzAn() {
+    window.browserwerkzeugeZusatz = {
+      beschreibung: async () => {
+        const n = (await Bilder.alleKennungen()).length;
+        return n ? [n === 1 ? "1 Bild (IndexedDB)" : `${n} Bilder (IndexedDB)`] : [];
+      },
+      sichern: async () => {
+        const bilder = {};
+        for (const id of await Bilder.alleKennungen()) { const d = await Bilder.alsDaten(id); if (d) bilder[id] = d; }
+        return { bilder };
+      },
+      laden: async daten => {
+        const bilder = daten && daten.bilder && typeof daten.bilder === "object" && !Array.isArray(daten.bilder) ? daten.bilder : {};
+        for (const [id, d] of Object.entries(bilder)) {
+          if (!/^b-[0-9a-z]{8,64}$/.test(id)) continue;
+          try { await Bilder.ausDaten(d, id); } catch (e) { /* einzelnes Bild unlesbar */ }
+        }
+      },
+      loeschen: async () => Bilder.loesche(await Bilder.alleKennungen())
+    };
   },
 
   // ------------------------------------------------ Speichern
@@ -104,6 +301,29 @@ const App = {
       }
     } catch (e) { /* beschädigte Daten ignorieren */ }
     if (!this.daten.ablauf.length) this.daten.ablauf = [neuePhase()];
+    // Bilder „nur für diese Sitzung“ gibt es nach dem Neuladen nicht mehr
+    const ohneFluechtige = p => { if (p.bild.startsWith("f-")) p.bild = ""; };
+    this.daten.ablauf.forEach(ohneFluechtige);
+    Object.values(this.daten.vorlagen).forEach(a => a.forEach(ohneFluechtige));
+  },
+
+  // Alle Bilder, auf die der Ablauf oder eine Vorlage verweist – auch im gespeicherten Stand (anderer Tab)
+  bildVerweise() {
+    const ids = new Set();
+    const sammle = d => {
+      if (!d || typeof d !== "object") return;
+      (Array.isArray(d.ablauf) ? d.ablauf : []).forEach(p => p && typeof p.bild === "string" && ids.add(p.bild));
+      if (d.vorlagen && typeof d.vorlagen === "object")
+        Object.values(d.vorlagen).forEach(a => Array.isArray(a) && a.forEach(p => p && typeof p.bild === "string" && ids.add(p.bild)));
+    };
+    sammle(this.daten);
+    try { sammle(JSON.parse(localStorage.getItem(SPEICHER))); } catch (e) { /* ohne */ }
+    return ids;
+  },
+
+  raeumeBilderAuf() {
+    clearTimeout(this.aufraeumTimer);
+    this.aufraeumTimer = setTimeout(() => Bilder.raeumeAuf(this.bildVerweise()), 300);
   },
 
   speichere() {
@@ -122,11 +342,13 @@ const App = {
     return {
       titel: text(p.titel, 80),
       minuten: Number.isFinite(min) ? Math.min(240, Math.max(0, min)) : 10,
+      zeitanzeige: Object.hasOwn(ZEITANZEIGEN, p.zeitanzeige) ? p.zeitanzeige : "gross",
       sozialform: Object.prototype.hasOwnProperty.call(SOZIALFORMEN, p.sozialform) ? p.sozialform : "",
       aufgabe: text(p.aufgabe, 2000),
       fertig: text(p.fertig, 500),
       link: text(p.link, 500),
-      laut: Object.prototype.hasOwnProperty.call(LAUTSTAERKEN, p.laut) ? p.laut : "aus"
+      laut: Object.prototype.hasOwnProperty.call(LAUTSTAERKEN, p.laut) ? p.laut : "aus",
+      bild: typeof p.bild === "string" && BILD_ID.test(p.bild) ? p.bild : ""
     };
   },
 
@@ -157,6 +379,7 @@ const App = {
           <span class="phase-nr">${i + 1}.</span>
           <input type="text" class="phase-titel" data-feld="titel" maxlength="80" placeholder="Titel, z. B. Erarbeitung" aria-label="Titel der Phase">
           <label>Minuten <input type="number" class="phase-minuten" data-feld="minuten" min="0" max="240"></label>
+          <label>Zeitanzeige <select data-feld="zeitanzeige"></select></label>
           <button type="button" data-aktion="hoch" title="nach oben">↑</button>
           <button type="button" data-aktion="runter" title="nach unten">↓</button>
           <button type="button" data-aktion="kopie" title="Phase kopieren">Kopie</button>
@@ -168,12 +391,26 @@ const App = {
           <label class="feld"><span>Link zum Material (erscheint als QR-Code)</span><input type="text" data-feld="link" placeholder="https://…"></label>
         </div>
         <label class="feld"><span>Aufgabe</span><textarea data-feld="aufgabe" rows="3"></textarea></label>
-        <label class="feld"><span>Wenn ihr fertig seid … (optional)</span><textarea data-feld="fertig" rows="1"></textarea></label>`;
+        <label class="feld"><span>Wenn ihr fertig seid … (optional)</span><textarea data-feld="fertig" rows="1"></textarea></label>
+        <div class="feld phase-bild">
+          <span>Bild (optional) – auswählen, hierher ziehen oder mit Strg+V einfügen</span>
+          <div class="bild-zeile">
+            <img class="bild-vorschau" alt="" hidden>
+            <button type="button" data-aktion="bild">Bild wählen …</button>
+            <button type="button" data-aktion="bild-weg" hidden>Bild entfernen</button>
+            <label class="bild-fluechtig" hidden><input type="checkbox" data-aktion="bild-fluechtig"> nicht dauerhaft speichern (nur bis die Seite geschlossen wird)</label>
+          </div>
+        </div>`;
 
       const sozial = karte.querySelector('[data-feld="sozialform"]');
       Object.entries(SOZIALFORMEN).forEach(([wert, name]) => sozial.add(new Option(name, wert)));
       const laut = karte.querySelector('[data-feld="laut"]');
       Object.entries(LAUTSTAERKEN).forEach(([wert, stufe]) => laut.add(new Option(stufe.name, wert)));
+      const anzeige = karte.querySelector('[data-feld="zeitanzeige"]');
+      Object.entries(ZEITANZEIGEN).forEach(([wert, name]) => anzeige.add(new Option(name, wert)));
+      karte.dataset.index = i;
+      karte.tabIndex = -1;                 // anklickbar fokussieren: dann landet Strg+V in dieser Phase
+      this.zeigeBildInKarte(karte, p);
 
       karte.querySelectorAll("[data-feld]").forEach(el => {
         const feld = el.dataset.feld;
@@ -185,14 +422,91 @@ const App = {
       });
       karte.querySelector('[data-aktion="hoch"]').disabled = i === 0;
       karte.querySelector('[data-aktion="runter"]').disabled = i === anzahl - 1;
-      karte.querySelectorAll("[data-aktion]").forEach(b =>
+      karte.querySelectorAll("button[data-aktion]").forEach(b =>
         b.addEventListener("click", () => this.phaseAktion(i, b.dataset.aktion)));
+      karte.querySelector('[data-aktion="bild-fluechtig"]').addEventListener("change", e => this.bildFluechtig(i, e.target.checked));
+      // Ziehen und Ablegen auf die Karte
+      karte.addEventListener("dragover", e => {
+        if ([...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files")) { e.preventDefault(); karte.classList.add("ziel"); }
+      });
+      karte.addEventListener("dragleave", e => { if (!karte.contains(e.relatedTarget)) karte.classList.remove("ziel"); });
+      karte.addEventListener("drop", e => {
+        karte.classList.remove("ziel");
+        const datei = [...(e.dataTransfer && e.dataTransfer.files || [])].find(f => /^image\//.test(f.type));
+        if (!datei) return;
+        e.preventDefault();
+        this.setzeBild(i, datei);
+      });
       ziel.appendChild(karte);
     });
   },
 
+  async zeigeBildInKarte(karte, p) {
+    const vorschau = karte.querySelector(".bild-vorschau");
+    const url = p.bild ? await Bilder.url(p.bild) : "";
+    vorschau.hidden = !url;
+    if (url) { vorschau.src = url; vorschau.alt = "Bild der Phase"; } else vorschau.removeAttribute("src");
+    karte.querySelector('[data-aktion="bild"]').textContent = url ? "Anderes Bild …" : "Bild wählen …";
+    karte.querySelector('[data-aktion="bild-weg"]').hidden = !p.bild;
+    karte.querySelector(".bild-fluechtig").hidden = !p.bild;
+    karte.querySelector('[data-aktion="bild-fluechtig"]').checked = p.bild.startsWith("f-");
+    if (p.bild && !url) karte.querySelector('[data-aktion="bild"]').textContent = "Bild fehlt – neu wählen …";
+  },
+
+  waehleBild(i) {
+    const eingabe = $("bild-datei");
+    eingabe.onchange = () => {
+      const datei = eingabe.files && eingabe.files[0];
+      eingabe.value = "";
+      if (datei) this.setzeBild(i, datei);
+    };
+    eingabe.click();
+  },
+
+  async setzeBild(i, datei) {
+    const p = this.daten.ablauf[i];
+    if (!p) return;
+    try {
+      const bild = await Bilder.verarbeite(datei);
+      const { id, gespeichert } = await Bilder.lege(bild, p.bild.startsWith("f-"));
+      if (!gespeichert && !p.bild.startsWith("f-"))
+        this.meldung("Das Bild ließ sich im Browser nicht dauerhaft speichern – es bleibt nur bis zum Schließen der Seite.");
+      // Phase kann sich inzwischen verschoben haben: über das Objekt suchen
+      const ziel = this.daten.ablauf.indexOf(p);
+      if (ziel < 0) return;
+      this.daten.ablauf[ziel] = { ...p, bild: id };
+      this.speichere();
+      this.renderPhasen();
+      this.raeumeBilderAuf();
+    } catch (e) {
+      this.meldung(e && e.message ? e.message : "Das Bild konnte nicht übernommen werden.");
+    }
+  },
+
+  async bildFluechtig(i, fluechtig) {
+    const p = this.daten.ablauf[i];
+    if (!p || !p.bild || p.bild.startsWith("f-") === fluechtig) return;
+    const blob = await Bilder.blob(p.bild);
+    if (!blob) { this.renderPhasen(); return; }
+    const { id, gespeichert } = await Bilder.lege({ blob, typ: blob.type }, fluechtig);
+    if (!fluechtig && !gespeichert) this.meldung("Das Bild ließ sich im Browser nicht dauerhaft speichern.");
+    const alt = p.bild;
+    this.daten.ablauf.forEach((q, j) => { if (q.bild === alt) this.daten.ablauf[j] = { ...q, bild: id }; });
+    this.speichere();
+    this.renderPhasen();
+    this.raeumeBilderAuf();
+  },
+
   phaseAktion(i, aktion) {
     const a = this.daten.ablauf;
+    if (aktion === "bild") { this.waehleBild(i); return; }
+    if (aktion === "bild-weg") {
+      a[i] = { ...a[i], bild: "" };
+      this.speichere();
+      this.renderPhasen();
+      this.raeumeBilderAuf();
+      return;
+    }
     if (aktion === "hoch" && i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]];
     else if (aktion === "runter" && i < a.length - 1) [a[i + 1], a[i]] = [a[i], a[i + 1]];
     else if (aktion === "kopie") {
@@ -201,6 +515,7 @@ const App = {
     } else if (aktion === "weg") {
       if ((a[i].aufgabe || a[i].titel) && !confirm(`Phase ${i + 1} löschen?`)) return;
       if (a.length === 1) a[0] = neuePhase(); else a.splice(i, 1);
+      this.raeumeBilderAuf();
     }
     this.speichere();
     this.renderPhasen();
@@ -292,11 +607,12 @@ const App = {
     const name = (prompt("Name der Vorlage, z. B. „Stationenlernen Geschichte 8“:") || "").trim().slice(0, 60);
     if (!name) return;
     if (Object.hasOwn(this.daten.vorlagen, name) && !confirm(`Die Vorlage „${name}“ gibt es schon. Überschreiben?`)) return;
-    this.daten.vorlagen[name] = this.daten.ablauf.map(p => ({ ...p }));
+    const fluechtig = this.daten.ablauf.filter(p => p.bild.startsWith("f-")).length;
+    this.daten.vorlagen[name] = this.daten.ablauf.map(p => ({ ...p, bild: p.bild.startsWith("f-") ? "" : p.bild }));
     this.speichere();
     this.renderVorlagen();
     $("vorlage-wahl").value = name;
-    this.meldung(`Vorlage „${name}“ gespeichert.`);
+    this.meldung(`Vorlage „${name}“ gespeichert.` + (fluechtig ? " Bilder „nur für diese Sitzung“ sind nicht darin enthalten." : ""));
   },
 
   vorlageLaden() {
@@ -306,6 +622,7 @@ const App = {
     this.daten.ablauf = this.daten.vorlagen[name].map(p => ({ ...p }));
     this.speichere();
     this.renderPhasen();
+    this.raeumeBilderAuf();
   },
 
   vorlageLoeschen() {
@@ -314,11 +631,22 @@ const App = {
     delete this.daten.vorlagen[name];
     this.speichere();
     this.renderVorlagen();
+    this.raeumeBilderAuf();
   },
 
-  exportiere() {
+  async exportiere() {
     if (!Object.keys(this.daten.vorlagen).length) { this.meldung("Es gibt noch keine Vorlagen."); return; }
-    const inhalt = JSON.stringify({ art: "browserwerkzeuge-tafel-vorlagen", version: 1, vorlagen: this.daten.vorlagen }, null, 2);
+    // Bilder der Vorlagen kommen mit in die Datei (als data:-Adressen)
+    const bilder = {};
+    for (const ablauf of Object.values(this.daten.vorlagen))
+      for (const p of ablauf)
+        if (p.bild.startsWith("b-") && !Object.hasOwn(bilder, p.bild)) {
+          const d = await Bilder.alsDaten(p.bild);
+          if (d) bilder[p.bild] = d;
+        }
+    const paket = { art: "browserwerkzeuge-tafel-vorlagen", version: 2, vorlagen: this.daten.vorlagen };
+    if (Object.keys(bilder).length) paket.bilder = bilder;
+    const inhalt = JSON.stringify(paket, null, 2);
     const url = URL.createObjectURL(new Blob([inhalt], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
@@ -332,18 +660,32 @@ const App = {
   async importiere(datei) {
     try {
       const d = JSON.parse(await datei.text());
-      if (!d || typeof d.vorlagen !== "object") throw new Error("Format");
-      let anzahl = 0;
+      if (!d || !d.vorlagen || typeof d.vorlagen !== "object" || Array.isArray(d.vorlagen)) throw new Error("Format");
+      // Bilder: jedes wird geprüft und neu berechnet; was nicht passt, fällt weg
+      const bilder = d.bilder && typeof d.bilder === "object" && !Array.isArray(d.bilder) ? d.bilder : {};
+      const neueIds = new Map();
+      const bildFuer = async alt => {
+        if (!alt.startsWith("b-")) return "";
+        if (neueIds.has(alt)) return neueIds.get(alt);
+        let neu = "";
+        try { if (Object.hasOwn(bilder, alt)) neu = await Bilder.ausDaten(bilder[alt], alt) || ""; } catch (e) { neu = ""; }
+        neueIds.set(alt, neu);
+        return neu;
+      };
+      let anzahl = 0, fehlend = 0;
       for (const [roh, ablauf] of Object.entries(d.vorlagen)) {
         if (!Array.isArray(ablauf) || !ablauf.length) continue;
         const name = String(roh).trim().slice(0, 60) || "Vorlage";
         if (Object.hasOwn(this.daten.vorlagen, name) && !confirm(`„${name}“ gibt es schon. Überschreiben?`)) continue;
-        this.daten.vorlagen[name] = ablauf.slice(0, MAX_PHASEN).map(p => this.bereinige(p));
+        const phasen = ablauf.slice(0, MAX_PHASEN).map(p => this.bereinige(p));
+        for (const p of phasen) if (p.bild) { const alt = p.bild; p.bild = await bildFuer(alt); if (!p.bild) fehlend++; }
+        this.daten.vorlagen[name] = phasen;
         anzahl++;
       }
+      if (fehlend) this.meldung(`${fehlend} Bild${fehlend === 1 ? "" : "er"} fehlte${fehlend === 1 ? "" : "n"} in der Datei oder war${fehlend === 1 ? "" : "en"} unlesbar.`);
       this.speichere();
       this.renderVorlagen();
-      this.meldung(`${anzahl} Vorlage${anzahl === 1 ? "" : "n"} geladen.`);
+      if (!this.meldungTimer || $("meldung").hidden) this.meldung(`${anzahl} Vorlage${anzahl === 1 ? "" : "n"} geladen.`);
     } catch (e) {
       this.meldung("Die Datei ist keine gültige Vorlagen-Sicherung.");
     }
@@ -367,6 +709,21 @@ const App = {
       this.renderPhasen();
     });
     knopf("btn-start", () => this.starteTafel());
+
+    // Bild aus der Zwischenablage in die Phase, in der gerade gearbeitet wird
+    document.addEventListener("paste", e => {
+      if (!$("tafel").hidden) return;
+      const ziel = document.activeElement;
+      const karte = ziel && ziel.closest && ziel.closest(".phase");
+      if (!karte || !e.clipboardData) return;
+      const datei = [...(e.clipboardData.files || [])].find(f => /^image\//.test(f.type));
+      if (!datei) return;
+      // Text aus Word & Co. bringt oft zusätzlich ein Bild mit – in Textfeldern hat der Text Vorrang
+      const textfeld = ziel.matches("textarea, input[type=text], input:not([type])");
+      if (textfeld && e.clipboardData.getData("text/plain")) return;
+      e.preventDefault();
+      this.setzeBild(Number(karte.dataset.index), datei);
+    });
 
     // Murmelgläser
     $("glas-wahl").addEventListener("change", e => { this.daten.glas = e.target.value; this.speichere(); this.renderGlaeser(); });
@@ -400,6 +757,9 @@ const App = {
     knopf("t-plus", () => this.aendereZeit(1));
     knopf("t-weiter", () => this.wechslePhase(1));
     knopf("t-vollbild", () => this.toggleVollbild());
+    knopf("t-zeit", () => this.wechsleZeitanzeige());
+    knopf("t-bild-gross", () => this.bildGross());
+    $("t-bild").addEventListener("click", () => this.bildGross());
     knopf("t-bearbeiten", () => this.beendeTafel());
     knopf("t-kalibrieren", () => this.kalibriere());
     knopf("t-glas-plus", () => this.aendereMurmeln(1));
@@ -421,6 +781,9 @@ const App = {
       else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); this.wechslePhase(-1); }
       else if (k === "+" || k === "=") this.aendereZeit(1);
       else if (k === "-") this.aendereZeit(-1);
+      else if (k === "u" || k === "U") this.wechsleZeitanzeige();
+      else if (k === "b" || k === "B") this.bildGross();
+      else if (k === "Escape" && $("tafel").classList.contains("bild-gross")) this.bildGross(false);
       else return;
       this.zeigeLeiste();
     });
@@ -460,6 +823,7 @@ const App = {
     $("t-hinweis").hidden = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.body.classList.remove("tafel-modus", "ohne-zeiger");
+    $("tafel").classList.remove("bild-gross");
     this.speichere();
     this.renderGlaeser();
     $("tafel").hidden = true;
@@ -476,6 +840,8 @@ const App = {
     this.gongGespielt = false;
     this.laeuft = p.minuten > 0;
     this.endeZeit = Date.now() + this.restMs;
+    this.anzeige = p.zeitanzeige;          // mit U für diese Phase umschaltbar
+    $("tafel").classList.remove("bild-gross");
 
     const sozial = $("t-sozial");
     sozial.innerHTML = sozialSvg(p.sozialform);
@@ -488,15 +854,61 @@ const App = {
     const link = this.normalisiereLink(p.link);
     const qr = link ? this.qrSvg(link) : "";
     $("t-qr").innerHTML = qr;
-    const hatText = !!(p.aufgabe || p.fertig);
-    $("t-mitte").classList.toggle("nur-uhr", !hatText && !qr);
-    $("t-inhalt").classList.toggle("ohne-qr", !qr);
-    $("t-inhalt").classList.toggle("ohne-text", !hatText);
+    this.hatText = !!(p.aufgabe || p.fertig);
+    this.hatQr = !!qr;
+    this.hatBild = false;
+    const img = $("t-bild");
+    img.removeAttribute("src");
+    img.alt = "";
+    const phase = this.aktuell;
+    if (p.bild) Bilder.url(p.bild).then(url => {
+      if (!url || this.aktuell !== phase || $("tafel").hidden) return;
+      img.src = url;
+      img.alt = p.titel ? `Bild zur Phase „${p.titel}“` : "Bild zur Phase";
+      this.hatBild = true;
+      this.ordneTafel();
+    });
+    this.ordneTafel();
 
     $("t-zurueck").disabled = this.aktuell === 0;
     $("t-weiter").disabled = this.aktuell === anzahl - 1;
     this.ampelFuerPhase(p);
     this.tick();
+  },
+
+  // Aufteilung der Tafel: Uhr groß/klein/aus, Text, QR-Code und Bild
+  ordneTafel() {
+    const t = $("tafel"), gross = t.classList.contains("bild-gross") && this.hatBild;
+    if (!this.hatBild) t.classList.remove("bild-gross");
+    const inhalt = this.hatText || this.hatQr || this.hatBild;
+    const uhrGross = this.anzeige === "gross" && !gross;
+    $("t-mitte").classList.toggle("nur-uhr", uhrGross && !inhalt);
+    $("t-mitte").classList.toggle("ohne-uhr", !uhrGross);
+    $("t-mitte").classList.toggle("mit-bild", this.hatBild);
+    $("t-mitte").classList.toggle("leer", !uhrGross && !inhalt);
+    $("t-inhalt").classList.toggle("ohne-qr", !this.hatQr);
+    $("t-inhalt").classList.toggle("ohne-text", !this.hatText);
+    $("t-inhalt").classList.toggle("mit-bild", this.hatBild);
+    $("t-bild-rahmen").hidden = !this.hatBild;
+    $("t-uhr-klein").hidden = !(this.anzeige === "klein" || (this.anzeige === "gross" && gross));
+    $("t-bild-gross").hidden = !this.hatBild;
+    $("t-bild-gross").textContent = gross ? "Bild verkleinern" : "Bild groß";
+    $("t-zeit").textContent = { gross: "Zeit: groß", klein: "Zeit: klein", aus: "Zeit: aus" }[this.anzeige];
+    const p = this.daten.ablauf[this.aktuell];
+    $("t-titel-gross").textContent = p ? p.titel : "";
+  },
+
+  wechsleZeitanzeige() {
+    const folge = { gross: "klein", klein: "aus", aus: "gross" };
+    this.anzeige = folge[this.anzeige] || "gross";
+    this.ordneTafel();
+    this.zeigeHinweis({ gross: "Zeit groß", klein: "Zeit klein oben", aus: "Zeit ausgeblendet (läuft weiter)" }[this.anzeige], 1500);
+  },
+
+  bildGross(an) {
+    if (!this.hatBild) return;
+    $("tafel").classList.toggle("bild-gross", an);
+    this.ordneTafel();
   },
 
   wechslePhase(richtung) {
@@ -513,9 +925,12 @@ const App = {
     $("t-balken-rahmen").hidden = ohneZeit;
     $("t-pause").disabled = $("t-minus").disabled = $("t-plus").disabled = ohneZeit;
 
+    const klein = $("t-uhr-klein");
     if (ohneZeit) {
-      uhr.textContent = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      uhr.textContent = klein.textContent = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
       uhr.className = "t-uhr";
+      klein.className = "t-uhr-klein";
+      klein.title = "Uhrzeit";
       $("t-rest").textContent = "ohne Zeitvorgabe";
       return;
     }
@@ -525,6 +940,9 @@ const App = {
     uhr.textContent = `${String(Math.floor(sek / 60)).padStart(2, "0")}:${String(sek % 60).padStart(2, "0")}`;
     const farbe = sek === 0 ? "rot" : sek <= 60 ? "gelb" : "";
     uhr.className = "t-uhr" + (farbe ? " " + farbe : "");
+    klein.textContent = uhr.textContent;
+    klein.className = "t-uhr-klein" + (farbe ? " " + farbe : "");
+    klein.title = "Restzeit";
     const balken = $("t-balken");
     balken.style.width = (this.gesamtMs ? Math.max(0, Math.min(1, rest / this.gesamtMs)) * 100 : 0) + "%";
     balken.className = farbe;
@@ -535,6 +953,7 @@ const App = {
     else if (sek <= 60) text = "noch knapp eine Minute";
     else text = `noch ${Math.ceil(sek / 60)} von ${Math.round(this.gesamtMs / 60000)} Minuten`;
     $("t-rest").textContent = text;
+    if (!this.laeuft && sek > 0) klein.textContent += " ⏸";
     $("t-pause").textContent = this.laeuft || sek === 0 ? "Pause" : "Fortsetzen";
 
     if (sek === 0 && this.laeuft && !this.gongGespielt) {
