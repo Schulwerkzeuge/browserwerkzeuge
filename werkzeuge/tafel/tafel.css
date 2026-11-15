@@ -125,3 +125,8 @@ body.ohne-zeiger{cursor:none}
 #tafel.bild-gross .t-bild img{cursor:zoom-out}
 .t-inhalt.mit-bild:not(.ohne-text) .t-bild img{object-position:50% 100%}   /* Bild direkt über der Aufgabe */
 #tafel.bild-gross .t-bild img{object-position:50% 50%}
+/* Hochformat (z. B. iPad hochkant): Uhr oben, Inhalt darunter statt zwei schmaler Spalten */
+@media (max-aspect-ratio:1/1){
+  .t-mitte:not(.nur-uhr):not(.ohne-uhr):not(.leer){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:3vh}
+  .t-mitte:not(.nur-uhr):not(.ohne-uhr):not(.leer) .t-uhr-bereich{align-self:end}
+}

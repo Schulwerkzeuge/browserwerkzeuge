@@ -258,7 +258,7 @@
         `<p>Sicherung ${datum} mit ${schluessel.length === 1 ? "einem Eintrag" : schluessel.length + " Einträgen"}.</p>` +
         (ueberschrieben ? `<p>${ueberschrieben === 1 ? "Ein vorhandener Eintrag wird" : ueberschrieben + " vorhandene Einträge werden"} durch den Stand der Sicherung ersetzt. ` +
                           "Alles, was nicht in der Sicherung steht, bleibt unverändert.</p>" : "<p>Vorhandene Daten bleiben erhalten.</p>") +
-        (uebersprungen ? `<p class="ap-klein">${uebersprungen} ${uebersprungen === 1 ? "Eintrag gehört nicht zu diesem Tool oder ist unlesbar und wird" : "Einträge gehören nicht zu diesem Tool oder sind unlesbar und werden"} übersprungen.</p>` : "") + liste(schluessel),
+        (uebersprungen ? `<p class="ap-klein">${uebersprungen} ${uebersprungen === 1 ? "Eintrag gehört nicht zu diesem Tool oder ist unlesbar und wird" : "Einträge gehören nicht zu diesem Tool oder sind unlesbar und werden"} übersprungen.</p>` : "") + liste(schluessel, mitZusatz ? ["Zusatzdaten des Werkzeugs (z. B. Bilder)"] : []),
         [{ text: "Abbrechen" }, { text: "Laden", primaer: true, aktion: async () => {
           if (mitZusatz) {                             // zuerst die Zusatzdaten (z. B. Bilder), auf die die Einträge verweisen
             try { await zusatz().laden(paket.zusatz); }
