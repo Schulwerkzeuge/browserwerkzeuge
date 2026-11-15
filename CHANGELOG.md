@@ -1,5 +1,11 @@
 # Änderungen
 
+## 15. November 2026
+
+- Tafel 1.4.0: Jede Phase kann ein Bild zeigen (auswählen, hineinziehen oder einfügen). Bilder werden beim Einfügen verkleinert und ohne Metadaten neu berechnet, im Browser in IndexedDB gespeichert und mit den Vorlagen exportiert; „nicht dauerhaft speichern“ hält ein Bild nur bis zum Schließen der Seite. An der Tafel zeigt B (oder Antippen) das Bild bildschirmfüllend.
+- Tafel 1.4.0: Neue Einstellung „Zeitanzeige“ je Phase – groß, klein oben oder ausgeblendet (die Zeit läuft dann unsichtbar weiter); an der Tafel mit U umschaltbar.
+- pwa.js 2.3.0: „Daten sichern“, „Daten laden“ und „Daten löschen“ erfassen auch Daten, die ein Werkzeug außerhalb des localStorage ablegt (bei der Tafel: die Bilder).
+
 ## 5. November 2026
 
 - Jede Fußzeile verweist einheitlich auf den Quellcode bei GitHub (beim Drucken mit Adresse).

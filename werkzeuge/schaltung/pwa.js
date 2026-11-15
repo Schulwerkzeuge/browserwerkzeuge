@@ -1,4 +1,4 @@
-/* Browserwerkzeuge · pwa.js · Version 2.2.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · pwa.js · Version 2.3.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Macht ein Tool als Web-App installierbar und offline nutzbar und ergänzt in der Fußzeile:
  *   „Als App installieren“ · „Daten sichern“ · „Daten laden“ · „Daten löschen“
@@ -20,6 +20,12 @@
  * Jeder alte Eintrag zieht nur einmal um (Liste unter „browserwerkzeuge-umzug-erledigt“, seit 2.1.0).
  * „Daten laden“ übernimmt nur Einträge dieses Tools, und Sicherungen ab Version 2 nur, wenn sie von diesem Tool stammen.
  * „Daten löschen“ (seit 2.2.0) entfernt nach Rückfrage alle Einträge dieses Tools aus dem Browser.
+ *
+ * Zusatzdaten (seit 2.3.0): Speichert ein Tool außer im localStorage noch anderes (z. B. Bilder in IndexedDB),
+ * meldet es sich so an, damit Sichern, Laden und Löschen auch diese Daten erfassen:
+ *   window.browserwerkzeugeZusatz = { beschreibung(): Promise<string[]>,   // Zeilen für die Liste im Dialog
+ *                                     sichern(): Promise<object>, laden(daten): Promise, loeschen(): Promise };
+ * Die Daten stehen in der Sicherungsdatei unter „zusatz“; Laden übergibt sie dem Tool, das sie selbst prüft.
  */
 (function () {
   "use strict";
@@ -162,25 +168,41 @@
     return daten;
   }
 
-  // Liste der Einträge zum Aufklappen – so ist sichtbar, was in der Datei steht
-  function liste(schluessel) {
-    return `<details class="ap-klein"><summary>Enthaltene Einträge anzeigen</summary><ul class="ap-liste">` +
-      schluessel.slice().sort().map(k => `<li>${esc(k)}</li>`).join("") + "</ul></details>";
+  // Zusatzdaten des Tools (seit 2.3.0) – Fehler dort dürfen Sichern, Laden und Löschen nicht verhindern
+  const zusatz = () => { const z = window.browserwerkzeugeZusatz; return z && typeof z.sichern === "function" ? z : null; };
+  async function zusatzZeilen() {
+    const z = zusatz();
+    try { const l = z ? await z.beschreibung() : []; return Array.isArray(l) ? l.map(String) : []; } catch (e) { return []; }
+  }
+  let vorbereitet = null;                              // vor dem Klick zusammengestellt: iPad erlaubt „Teilen“ nur direkt nach dem Tippen
+  async function bereiteVor() {
+    const z = zusatz();
+    try { vorbereitet = z ? await z.sichern() : null; } catch (e) { vorbereitet = null; }
   }
 
-  function sichere() {
-    const schluessel = Object.keys(toolDaten()), anzahl = schluessel.length;
+  // Liste der Einträge zum Aufklappen – so ist sichtbar, was in der Datei steht
+  function liste(schluessel, extra = []) {
+    return `<details class="ap-klein"><summary>Enthaltene Einträge anzeigen</summary><ul class="ap-liste">` +
+      schluessel.slice().sort().map(k => `<li>${esc(k)}</li>`).join("") +
+      extra.map(z => `<li><em>${esc(z)}</em></li>`).join("") + "</ul></details>";
+  }
+
+  async function sichere() {
+    const schluessel = Object.keys(toolDaten()), extra = await zusatzZeilen(), anzahl = schluessel.length + extra.length;
+    await bereiteVor();
     if (!anzahl) { dialog("Daten sichern", `<p>Auf diesem Gerät sind für „${esc(NAME)}“ noch keine Daten gespeichert.</p>`, [{ text: "OK", primaer: true }]); return; }
     dialog("Daten sichern",
       `<p>Es wird eine Datei mit den Daten von <strong>„${esc(NAME)}“</strong> erstellt (${anzahl === 1 ? "ein Eintrag" : anzahl + " Einträge"}). ` +
-      "Mit „Daten laden“ in diesem Tool holen Sie sie auf einem anderen Gerät oder in der installierten App zurück.</p>" + liste(schluessel) +
+      "Mit „Daten laden“ in diesem Tool holen Sie sie auf einem anderen Gerät oder in der installierten App zurück.</p>" + liste(schluessel, extra) +
       "<p class=\"ap-klein\">Die Datei kann personenbezogene Daten enthalten (z.&nbsp;B. Namen aus Klassenlisten). Speichern Sie sie nur auf Dienstgeräten und geben Sie sie nicht weiter.</p>",
       [{ text: "Abbrechen" }, { text: "Datei erstellen", primaer: true, aktion: speichereDatei }]);
   }
 
   async function speichereDatei() {
     const daten = toolDaten();
-    const inhalt = JSON.stringify({ format: FORMAT, version: 2, erstellt: new Date().toISOString(), tool: TOOL, name: NAME, daten }, null, 1);
+    const paket = { format: FORMAT, version: 2, erstellt: new Date().toISOString(), tool: TOOL, name: NAME, daten };
+    if (vorbereitet && typeof vorbereitet === "object") paket.zusatz = vorbereitet;
+    const inhalt = JSON.stringify(paket, null, 1);
     const heute = new Date(), zwei = n => String(n).padStart(2, "0");
     const name = `browserwerkzeuge-daten-${TOOL}-${heute.getFullYear()}-${zwei(heute.getMonth() + 1)}-${zwei(heute.getDate())}.json`;
     const datei = new File([inhalt], name, { type: "application/json" });
@@ -226,6 +248,7 @@
       // Nur Einträge, die zu diesem Tool gehören (bei Sicherungen bis Version 1.2 standen dort die Daten aller Tools)
       const alle = Object.keys(paket.daten);
       const schluessel = alle.filter(k => typeof paket.daten[k] === "string" && k.length <= 200 && gehoertDazu(k));
+      const mitZusatz = !!(zusatz() && paket.zusatz && typeof paket.zusatz === "object" && !Array.isArray(paket.zusatz));
       const uebersprungen = paket.version >= 2 ? alle.length - schluessel.length : 0;
       if (!schluessel.length) { dialog("Daten laden", `<p>Die Sicherung enthält keine Einträge für „${esc(NAME)}“.</p>`, [{ text: "OK", primaer: true }]); return; }
       const jetzt = k => original ? original.get.call(LS, k) : LS.getItem(k);
@@ -236,7 +259,11 @@
         (ueberschrieben ? `<p>${ueberschrieben === 1 ? "Ein vorhandener Eintrag wird" : ueberschrieben + " vorhandene Einträge werden"} durch den Stand der Sicherung ersetzt. ` +
                           "Alles, was nicht in der Sicherung steht, bleibt unverändert.</p>" : "<p>Vorhandene Daten bleiben erhalten.</p>") +
         (uebersprungen ? `<p class="ap-klein">${uebersprungen} ${uebersprungen === 1 ? "Eintrag gehört nicht zu diesem Tool oder ist unlesbar und wird" : "Einträge gehören nicht zu diesem Tool oder sind unlesbar und werden"} übersprungen.</p>` : "") + liste(schluessel),
-        [{ text: "Abbrechen" }, { text: "Laden", primaer: true, aktion: () => {
+        [{ text: "Abbrechen" }, { text: "Laden", primaer: true, aktion: async () => {
+          if (mitZusatz) {                             // zuerst die Zusatzdaten (z. B. Bilder), auf die die Einträge verweisen
+            try { await zusatz().laden(paket.zusatz); }
+            catch (e) { dialog("Daten laden", "<p>Die Zusatzdaten (z.&nbsp;B. Bilder) konnten nicht übernommen werden. Es wurde nichts verändert.</p>", [{ text: "OK", primaer: true }]); return; }
+          }
           const vorher = {};
           try {
             schluessel.forEach(k => { vorher[k] = original.get.call(LS, k); original.set.call(LS, k, paket.daten[k]); merke(k); });
@@ -254,19 +281,26 @@
   /* ------------------------------------------------------------ Daten löschen */
   // Alle Einträge dieses Tools aus diesem Browser entfernen – nur auf ausdrücklichen Wunsch, mit Angebot zur Sicherung.
   // Dazu gehören auch die Kopien aus Version 1.x („anton-…“). Die Einstellung hell/dunkel bleibt (gilt für alle Tools).
-  function loesche() {
+  async function loesche() {
+    const extra = await zusatzZeilen();
+    await bereiteVor();
     const eigene = Object.keys(toolDaten()).filter(k => k !== VOR + "theme");
     const alte = eigene.filter(k => k.startsWith(VOR)).map(k => ALT_VOR + k.slice(VOR.length)).filter(k => { try { return LS.getItem(k) !== null; } catch (e) { return false; } });
     const schluessel = [...eigene, ...alte];
-    if (!schluessel.length) { dialog("Daten löschen", `<p>Für „${esc(NAME)}“ sind in diesem Browser keine Daten gespeichert.</p>`, [{ text: "OK", primaer: true }]); return; }
+    if (!schluessel.length && !extra.length) { dialog("Daten löschen", `<p>Für „${esc(NAME)}“ sind in diesem Browser keine Daten gespeichert.</p>`, [{ text: "OK", primaer: true }]); return; }
     const geteilt = eigene.includes(VOR + "klassenlisten")
       ? "<p><strong>Achtung:</strong> Die Klassenlisten nutzen „Zufall &amp; Gruppen“ und der Sitzplan gemeinsam – sie sind danach in beiden gelöscht.</p>" : "";
     dialog("Daten löschen",
-      `<p>Alle Daten von <strong>„${esc(NAME)}“</strong> werden aus diesem Browser gelöscht (${schluessel.length === 1 ? "ein Eintrag" : schluessel.length + " Einträge"}). ` +
-      "Das lässt sich nicht rückgängig machen.</p>" + geteilt + liste(schluessel) +
+      `<p>Alle Daten von <strong>„${esc(NAME)}“</strong> werden aus diesem Browser gelöscht (${schluessel.length + extra.length === 1 ? "ein Eintrag" : schluessel.length + extra.length + " Einträge"}). ` +
+      "Das lässt sich nicht rückgängig machen.</p>" + geteilt + liste(schluessel, extra) +
       "<p class=\"ap-klein\">Tipp: Mit „Erst sichern“ entsteht vorher eine Datei, die sich später mit „Daten laden“ zurückholen lässt.</p>",
       [{ text: "Abbrechen" }, { text: "Erst sichern", aktion: speichereDatei },
-       { text: "Endgültig löschen", primaer: true, aktion: () => { schluessel.forEach(k => { try { LS.removeItem(k); } catch (e) { /* weiter */ } }); location.reload(); } }]);
+       { text: "Endgültig löschen", primaer: true, aktion: async () => {
+         schluessel.forEach(k => { try { LS.removeItem(k); } catch (e) { /* weiter */ } });
+         const z = zusatz();
+         if (z) { try { await z.loeschen(); } catch (e) { /* weiter */ } }
+         location.reload();
+       } }]);
   }
 
   /* ------------------------------------------------------------ Rücklink zur Übersicht */

@@ -3,12 +3,12 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=047848ca45" data-tool="tafel" data-name="Tafel" data-daten="ja" data-schluessel=""></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=eef24ab8b4" data-tool="tafel" data-name="Tafel" data-daten="ja" data-schluessel=""></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <title>Tafel</title>
-<link rel="stylesheet" href="tafel.css?v=d223788753">
+<link rel="stylesheet" href="tafel.css?v=53d28f8c4b">
 <style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
 <!-- pwa -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -38,7 +38,7 @@
         <h2 class="wachsen">Ablauf der Stunde</h2>
         <button type="button" class="primaer" id="btn-start">Tafel starten ▶</button>
       </div>
-      <p class="dezent klein">Jede Phase erscheint an der Tafel mit ihrer Restzeit. Aufgabe, Material-Link und Lärmampel werden nur angezeigt, wenn sie ausgefüllt bzw. eingeschaltet sind. 0 Minuten bedeutet „ohne Zeitvorgabe“ – dann zeigt die Tafel die Uhrzeit.</p>
+      <p class="dezent klein">Jede Phase erscheint an der Tafel mit ihrer Restzeit. Aufgabe, Bild, Material-Link und Lärmampel werden nur angezeigt, wenn sie ausgefüllt bzw. eingeschaltet sind. 0 Minuten bedeutet „ohne Zeitvorgabe“ – dann zeigt die Tafel die Uhrzeit. Mit „Zeitanzeige“ steht die Zeit groß, klein oben oder gar nicht an der Tafel; ausgeblendet läuft sie trotzdem weiter, und der Gong kommt wie gewohnt.</p>
       <div id="phasen"></div>
       <div class="zeile">
         <button type="button" id="btn-phase-neu">+ Phase hinzufügen</button>
@@ -81,6 +81,7 @@
         <button type="button" id="btn-export">Vorlagen als Datei sichern</button>
         <button type="button" id="btn-import">Vorlagen aus Datei laden</button>
         <input type="file" id="datei" accept=".json,application/json" hidden>
+        <input type="file" id="bild-datei" accept="image/*" hidden>
       </div>
     </section>
 
@@ -92,13 +93,13 @@
     </section>
 
     <section class="klein dezent">
-      <strong>Bedienung an der Tafel:</strong> Leertaste Pause · Pfeil rechts bzw. Bild ab nächste Phase · Pfeil links bzw. Bild auf vorige Phase · + und − ändern die Zeit um eine Minute. Die Bedienleiste blendet sich nach einigen Sekunden aus und erscheint bei Mausbewegung oder Berührung wieder.<br>
-      <strong>Datenschutz:</strong> Abläufe, Vorlagen und Murmelgläser werden nur in diesem Browser gespeichert. Die Lärmampel misst über das Mikrofon ausschließlich die Lautstärke; es wird nichts aufgezeichnet oder übertragen.
+      <strong>Bedienung an der Tafel:</strong> Leertaste Pause · Pfeil rechts bzw. Bild ab nächste Phase · Pfeil links bzw. Bild auf vorige Phase · + und − ändern die Zeit um eine Minute · U Zeitanzeige groß / klein / aus · B Bild groß (oder auf das Bild tippen), Esc zurück. Die Bedienleiste blendet sich nach einigen Sekunden aus und erscheint bei Mausbewegung oder Berührung wieder.<br>
+      <strong>Datenschutz:</strong> Abläufe, Vorlagen, Bilder und Murmelgläser werden nur in diesem Browser gespeichert. Bilder werden beim Einfügen verkleinert und ohne Metadaten (z.&nbsp;B. Aufnahmeort) neu berechnet; mit „nicht dauerhaft speichern“ bleiben sie nur, bis die Seite geschlossen wird – das empfiehlt sich für Fotos von Schülerarbeiten. Die Lärmampel misst über das Mikrofon ausschließlich die Lautstärke; es wird nichts aufgezeichnet oder übertragen.
     </section>
   </main>
 
   <footer>
-    Tafel · Version 1.3.4 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+    Tafel · Version 1.4.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
   </footer>
 </div>
 
@@ -107,6 +108,7 @@
     <div id="t-sozial" class="t-sozial"></div>
     <div id="t-phase" class="t-phase"></div>
     <div class="t-rechts">
+      <div id="t-uhr-klein" class="t-uhr-klein" hidden></div>
       <div id="t-ampel" class="t-ampel" hidden>
         <span id="t-ampel-text"></span>
         <span class="licht" data-stufe="gruen"></span>
@@ -121,12 +123,14 @@
   </div>
 
   <div id="t-mitte" class="t-mitte">
+    <div id="t-titel-gross" class="t-titel-gross"></div>
     <div class="t-uhr-bereich">
       <div id="t-uhr" class="t-uhr">00:00</div>
       <div id="t-balken-rahmen" class="t-balken"><div id="t-balken"></div></div>
       <div id="t-rest" class="t-rest"></div>
     </div>
     <div id="t-inhalt" class="t-inhalt">
+      <figure id="t-bild-rahmen" class="t-bild" hidden><img id="t-bild" alt=""></figure>
       <div class="t-text">
         <div id="t-aufgabe" class="t-aufgabe"></div>
         <div id="t-fertig" class="t-fertig"></div>
@@ -150,6 +154,8 @@
       <label>Empfindlichkeit <input type="range" id="t-empfindlichkeit" min="-10" max="10" step="1"></label>
       <button type="button" id="t-kalibrieren">Ruhe neu messen</button>
     </span>
+    <button type="button" id="t-zeit" title="Zeitanzeige groß, klein oder aus (U)">Zeit: groß</button>
+    <button type="button" id="t-bild-gross" title="Bild bildschirmfüllend (B)" hidden>Bild groß</button>
     <button type="button" id="t-vollbild">Vollbild</button>
     <button type="button" id="t-bearbeiten">Bearbeiten</button>
   </div>
@@ -160,6 +166,6 @@
 <div id="meldung" role="status" hidden></div>
 
 <script src="qr-kodierung.js?v=6b02ba6db4"></script>
-<script src="tafel.js?v=faeef8357d"></script>
+<script src="tafel.js?v=511cf7c989"></script>
 </body>
 </html>

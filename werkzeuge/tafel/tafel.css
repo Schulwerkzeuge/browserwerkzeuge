@@ -94,3 +94,34 @@ body.ohne-zeiger{cursor:none}
 .t-hinweis{white-space:pre-line}
 /* Platz für die erste Phase freihalten, bis das Skript sie zeichnet (sonst springt die Seite beim Laden) */
 #phasen:empty{min-height:560px}
+
+/* Zeitanzeige und Bild (1.4.0) */
+.bild-zeile{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bild-vorschau{height:72px;width:auto;max-width:160px;object-fit:contain;border:1px solid var(--rand);border-radius:4px;background:#fff}
+.phase:focus{outline:none}
+.phase.ziel{outline:3px dashed var(--akzent);outline-offset:2px}
+.t-uhr-klein{font-size:1.6em;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.t-uhr-klein.gelb{color:var(--gelb)}
+.t-uhr-klein.rot{color:var(--rot)}
+.t-titel-gross{display:none}
+.t-mitte.ohne-uhr{grid-template-columns:minmax(0,1fr)}
+.t-mitte.ohne-uhr .t-uhr-bereich{display:none}
+.t-mitte.leer{grid-template-columns:minmax(0,1fr);place-items:center}
+.t-mitte.leer .t-inhalt{display:none}
+.t-mitte.leer .t-titel-gross{display:block;font-size:clamp(2rem,6vw,7rem);font-weight:700;text-align:center;color:var(--dezent)}
+.t-mitte.mit-bild{align-items:stretch;grid-template-rows:minmax(0,1fr)}
+.t-mitte.mit-bild .t-uhr-bereich{align-self:center}
+.t-inhalt.mit-bild{height:100%;justify-content:stretch;align-items:stretch;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bild qr" "text qr"}
+.t-inhalt.mit-bild.ohne-qr{grid-template-columns:minmax(0,1fr);grid-template-areas:"bild" "text"}
+.t-inhalt.mit-bild.ohne-text{grid-template-rows:minmax(0,1fr);grid-template-areas:"bild qr"}
+.t-inhalt.mit-bild.ohne-text.ohne-qr{grid-template-areas:"bild"}
+.t-inhalt.mit-bild .t-bild{grid-area:bild}
+.t-inhalt.mit-bild .t-text{grid-area:text;max-height:40vh;overflow:auto}
+.t-inhalt.mit-bild .t-qr{grid-area:qr;align-self:end}
+.t-bild{margin:0;position:relative;min-height:0;min-width:0}
+.t-bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+#tafel.bild-gross .t-text,#tafel.bild-gross .t-qr{display:none}
+#tafel.bild-gross .t-inhalt{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"bild"}
+#tafel.bild-gross .t-bild img{cursor:zoom-out}
+.t-inhalt.mit-bild:not(.ohne-text) .t-bild img{object-position:50% 100%}   /* Bild direkt über der Aufgabe */
+#tafel.bild-gross .t-bild img{object-position:50% 50%}
