@@ -57,6 +57,7 @@ function neuePhase(teil = {}) {
 // allen Werkzeugen derselben Adresse geteilt). Kennungen: „b-…“ = gespeichert, „f-…“ = nur für diese Sitzung.
 const BILD_MAX = 1920;
 const BILD_DATEI_MAX = 40 * 1024 * 1024;     // größere Dateien gar nicht erst öffnen
+const BILD_PIXEL_MAX = 60e6;                 // 60 Megapixel (aktuelle Handy-Kameras haben 48) – schützt vor „Bildbomben“
 const BILD_ID = /^[bf]-[0-9a-z]{8,64}$/;
 const BILD_DATEN = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 
@@ -99,9 +100,14 @@ const Bilder = {
     const url = URL.createObjectURL(datei);
     try {
       const img = new Image();
-      img.src = url;
-      try { await img.decode(); } catch (e) { throw new Error("Das Bild kann dieser Browser nicht öffnen – bitte als JPG oder PNG speichern."); }
+      // „load“ liefert die Maße, bevor das Bild vollständig entpackt wird – so lassen sich riesige Bilder vorher abweisen
+      await new Promise((ok, fehler) => {
+        img.onload = ok;
+        img.onerror = () => fehler(new Error("Das Bild kann dieser Browser nicht öffnen – bitte als JPG oder PNG speichern."));
+        img.src = url;
+      });
       let w = img.naturalWidth || 1600, h = img.naturalHeight || 1200;
+      if (w * h > BILD_PIXEL_MAX) throw new Error("Das Bild ist zu groß (mehr als 60 Megapixel).");
       const faktor = Math.min(1, BILD_MAX / Math.max(w, h));
       w = Math.max(1, Math.round(w * faktor)); h = Math.max(1, Math.round(h * faktor));
       const c = document.createElement("canvas");
@@ -214,8 +220,11 @@ const Bilder = {
     const bin = atob(text.slice(text.indexOf(",") + 1));
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const gueltig = id && /^b-[0-9a-z]{8,64}$/.test(id);
+    // Gleiche Kennung = dasselbe Bild: Ein vorhandenes wird nie durch den Inhalt einer Datei ersetzt
+    if (gueltig && await this.blob(id)) return id;
     const bild = await this.verarbeite(new Blob([bytes], { type: typ }));
-    return (await this.lege(bild, false, id && /^b-[0-9a-z]{8,64}$/.test(id) ? id : null)).id;
+    return (await this.lege(bild, false, gueltig ? id : null)).id;
   }
 };
 
@@ -283,8 +292,12 @@ const App = {
   // ------------------------------------------------ Speichern
 
   lade() {
+    this.speicherLesbar = true;
+    let roh = null;
+    try { roh = localStorage.getItem(SPEICHER); } catch (e) { this.speicherLesbar = false; }
     try {
-      const d = JSON.parse(localStorage.getItem(SPEICHER));
+      const d = JSON.parse(roh);
+      if (roh !== null && !(d && Array.isArray(d.ablauf))) throw new Error("Format");
       if (d && Array.isArray(d.ablauf)) {
         this.daten.ablauf = d.ablauf.slice(0, MAX_PHASEN).map(p => this.bereinige(p));
         if (d.vorlagen && typeof d.vorlagen === "object") {
@@ -299,7 +312,12 @@ const App = {
         if (typeof d.gong === "boolean") this.daten.gong = d.gong;
         if (typeof d.empfindlichkeit === "number") this.daten.empfindlichkeit = Math.max(-10, Math.min(10, d.empfindlichkeit));
       }
-    } catch (e) { /* beschädigte Daten ignorieren */ }
+    } catch (e) {
+      // Beschädigter Stand: nicht stillschweigend überschreiben, sondern daneben aufheben
+      this.speicherLesbar = false;
+      try { localStorage.setItem(`${SPEICHER}-unlesbar-${Date.now()}`, roh); } catch (e2) { /* Speicher voll */ }
+      this.meldung("Der gespeicherte Stand der Tafel war beschädigt. Er liegt unverändert im Browser; die Tafel beginnt neu.");
+    }
     if (!this.daten.ablauf.length) this.daten.ablauf = [neuePhase()];
     // Bilder „nur für diese Sitzung“ gibt es nach dem Neuladen nicht mehr
     const ohneFluechtige = p => { if (p.bild.startsWith("f-")) p.bild = ""; };
@@ -317,13 +335,25 @@ const App = {
         Object.values(d.vorlagen).forEach(a => Array.isArray(a) && a.forEach(p => p && typeof p.bild === "string" && ids.add(p.bild)));
     };
     sammle(this.daten);
-    try { sammle(JSON.parse(localStorage.getItem(SPEICHER))); } catch (e) { /* ohne */ }
+    try {
+      sammle(JSON.parse(localStorage.getItem(SPEICHER)));
+      // Aufgehobene beschädigte Stände: Kennungen herauslesen, damit ihre Bilder erhalten bleiben
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(SPEICHER + "-unlesbar-")) (localStorage.getItem(k) || "").replace(/[bf]-[0-9a-z]{8,64}/g, id => ids.add(id));
+      }
+    } catch (e) { return null; }
     return ids;
   },
 
+  // Nur aufräumen, wenn der gespeicherte Stand sicher lesbar ist – sonst lieber ein Bild zu viel behalten
   raeumeBilderAuf() {
+    if (!this.speicherLesbar) return;
     clearTimeout(this.aufraeumTimer);
-    this.aufraeumTimer = setTimeout(() => Bilder.raeumeAuf(this.bildVerweise()), 300);
+    this.aufraeumTimer = setTimeout(() => {
+      const verweise = this.bildVerweise();
+      if (verweise) Bilder.raeumeAuf(verweise);
+    }, 300);
   },
 
   speichere() {
@@ -472,9 +502,10 @@ const App = {
       if (!gespeichert && !p.bild.startsWith("f-"))
         this.meldung("Das Bild ließ sich im Browser nicht dauerhaft speichern – es bleibt nur bis zum Schließen der Seite.");
       // Phase kann sich inzwischen verschoben haben: über das Objekt suchen
-      const ziel = this.daten.ablauf.indexOf(p);
+      let ziel = this.daten.ablauf.indexOf(p);
+      if (ziel < 0) ziel = i < this.daten.ablauf.length ? i : -1;   // inzwischen weitergetippt: gleiche Stelle
       if (ziel < 0) return;
-      this.daten.ablauf[ziel] = { ...p, bild: id };
+      this.daten.ablauf[ziel] = { ...this.daten.ablauf[ziel], bild: id };
       this.speichere();
       this.renderPhasen();
       this.raeumeBilderAuf();
@@ -638,12 +669,16 @@ const App = {
     if (!Object.keys(this.daten.vorlagen).length) { this.meldung("Es gibt noch keine Vorlagen."); return; }
     // Bilder der Vorlagen kommen mit in die Datei (als data:-Adressen)
     const bilder = {};
-    for (const ablauf of Object.values(this.daten.vorlagen))
-      for (const p of ablauf)
-        if (p.bild.startsWith("b-") && !Object.hasOwn(bilder, p.bild)) {
-          const d = await Bilder.alsDaten(p.bild);
-          if (d) bilder[p.bild] = d;
-        }
+    try {
+      for (const ablauf of Object.values(this.daten.vorlagen))
+        for (const p of ablauf)
+          if (p.bild.startsWith("b-") && !Object.hasOwn(bilder, p.bild)) {
+            const d = await Bilder.alsDaten(p.bild);
+            if (d) bilder[p.bild] = d;
+          }
+    } catch (e) {
+      this.meldung("Die Bilder ließen sich nicht lesen – die Datei enthält die Vorlagen ohne Bilder.");
+    }
     const paket = { art: "browserwerkzeuge-tafel-vorlagen", version: 2, vorlagen: this.daten.vorlagen };
     if (Object.keys(bilder).length) paket.bilder = bilder;
     const inhalt = JSON.stringify(paket, null, 2);
@@ -682,10 +717,11 @@ const App = {
         this.daten.vorlagen[name] = phasen;
         anzahl++;
       }
-      if (fehlend) this.meldung(`${fehlend} Bild${fehlend === 1 ? "" : "er"} fehlte${fehlend === 1 ? "" : "n"} in der Datei oder war${fehlend === 1 ? "" : "en"} unlesbar.`);
+
       this.speichere();
       this.renderVorlagen();
-      if (!this.meldungTimer || $("meldung").hidden) this.meldung(`${anzahl} Vorlage${anzahl === 1 ? "" : "n"} geladen.`);
+      this.meldung(`${anzahl} Vorlage${anzahl === 1 ? "" : "n"} geladen.` + (fehlend
+        ? ` ${fehlend} Bild${fehlend === 1 ? " fehlte" : "er fehlten"} in der Datei oder ${fehlend === 1 ? "war" : "waren"} unlesbar.` : ""));
     } catch (e) {
       this.meldung("Die Datei ist keine gültige Vorlagen-Sicherung.");
     }
@@ -709,6 +745,11 @@ const App = {
       this.renderPhasen();
     });
     knopf("btn-start", () => this.starteTafel());
+
+    // Eine Datei, die neben einer Phase losgelassen wird, öffnet sonst der Browser – und die Tafel ist weg
+    ["dragover", "drop"].forEach(art => document.addEventListener(art, e => {
+      if ([...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files")) e.preventDefault();
+    }));
 
     // Bild aus der Zwischenablage in die Phase, in der gerade gearbeitet wird
     document.addEventListener("paste", e => {
