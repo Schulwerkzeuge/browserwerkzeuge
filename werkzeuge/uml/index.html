@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- UML-Editor · Version 1.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<!-- UML-Editor · Version 1.3.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=b818870e2d" data-tool="uml" data-name="UML-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-uml"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=769e639517" data-tool="uml" data-name="UML-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-uml"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UML-Editor</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -192,14 +192,14 @@ svg.zeichnung polygon.markiert{stroke:var(--akzent)}
 </main>
 
 <footer>
-  UML-Editor · Version 1.3.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  UML-Editor · Version 1.3.3 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="druck"></div>
 <div id="meldung" role="status" hidden></div>
 <script>
 /* ==== diagramm-kern: Anfang – gemeinsamer Teil aller Diagramm-Werkzeuge, hier nicht ändern ==== */
-/* Browserwerkzeuge · Diagrammkern · Version 1.6.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · Diagrammkern · Version 1.6.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Gemeinsame Bausteine der Diagramm-Tools (Struktogramm, Automat, UML …):
  * Design, Meldungen, Rückgängig, Dateien, SVG/PNG-Export, Teilen per Link, Textmessung.
@@ -381,7 +381,11 @@ const Kern = (() => {
   /* ---------------------------------------------------------------- Teilen per Link
    * Der Inhalt steckt komprimiert im #-Teil der Adresse. Dieser Teil wird vom Browser
    * nie an den Server geschickt – geteilt wird also nur zwischen den Geräten. */
-  const b64url = bytes => { let s = ""; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const b64url = bytes => {
+    let s = "";
+    bytes.forEach(b => { s += String.fromCharCode(b); });
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
   const vonB64url = text => { const s = atob(text.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, z => z.charCodeAt(0)); };
 
   async function strom(bytes, art) {
@@ -593,7 +597,11 @@ const Kern = (() => {
         this.letzterKlick = doppel ? null : { t: jetzt, x: e.clientX, y: e.clientY, id: a.ziel ? a.ziel.id : "" };
         const modus = this.o.modus ? this.o.modus() : "auswahl";
         if (a.ziel && a.ziel.griff) {                                         // Griff antippen
-          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) { const von = this.verbindeVon; this.setzeVerbindeVon(null); this.o.onVerbinde(von.id, a.ziel.id); }
+          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) {
+            const von = this.verbindeVon;
+            this.setzeVerbindeVon(null);
+            this.o.onVerbinde(von.id, a.ziel.id);
+          }
           else this.setzeVerbindeVon(this.verbindeVon ? null : a.ziel);          // erneut antippen = abbrechen
           return;
         }
@@ -613,7 +621,10 @@ const Kern = (() => {
         this.band.style.display = "none";
         const el = document.elementFromPoint(e.clientX, e.clientY);
         let g = el && el.closest && el.closest("[data-griff]");
-        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) { const nah = this.naechsterGriff(e.clientX, e.clientY, 22); if (nah) g = nah.el; }
+        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) {
+          const nah = this.naechsterGriff(e.clientX, e.clientY, 22);
+          if (nah) g = nah.el;
+        }
         const unten = g ? { id: g.dataset.griff, knoten: true } : this.ziel(el);
         if (unten && unten.knoten) { this.setzeVerbindeVon(null); this.o.onVerbinde(a.ziel.id, unten.id); }
       }
@@ -818,7 +829,10 @@ const Kern = (() => {
   // Zwei Formate in die Zwischenablage (z. B. unterstrichene Schlüssel für Word)
   async function kopiereFormatiert(html, text) {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      })]);
       return true;
     } catch (e) { return kopiere(text); }
   }
@@ -839,13 +853,16 @@ const Kern = (() => {
       [{ text: "Nicht öffnen", aktion: verwerfen }, { text: "Öffnen", primaer: true, aktion: oeffnen }]);
   }
 
-  return { $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, Verlauf, speicher, speichereDatei, oeffneDatei, dateiname, Flaeche, bildAus, kopiereFormatiert,
-           exportiereSVG, exportierePNG, kopiere, kodiere, dekodiere, textBreite, umbrechen, dialog };
+  return {
+    $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, dialog,
+    Verlauf, Flaeche, speicher, speichereDatei, oeffneDatei, dateiname,
+    bildAus, exportiereSVG, exportierePNG, kopiere, kopiereFormatiert, kodiere, dekodiere, textBreite, umbrechen
+  };
 })();
 /* ==== diagramm-kern: Ende ==== */
 </script>
 <script>
-/* UML-Editor · Version 1.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* UML-Editor · Version 1.3.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * UML-Klassendiagramme als Entwurfs- oder Implementationsdiagramm zeichnen, Abiturklassen (NRW) als Vorlagen,
  * Export als SVG/PNG und Java-Gerüst. Alles bleibt im Browser.
  */
@@ -969,7 +986,9 @@ function zeichne(m, z = {}) {
       ux = -1; uy = 0;
       teile.push(`<g data-ziel="b:${b.id}"><path d="${d}" fill="none" stroke="transparent" stroke-width="14"/><path d="${d}" fill="none" stroke="#000" stroke-width="1.5"${art.strich ? ' stroke-dasharray="6 4"' : ""} class="${kl}"/>` +
         spitze(art.ende, e[0], e[1], ux, uy, kl) + spitze(art.anfang, s[0], s[1], 0, 1, kl) +
-        (b.beschriftung ? halo(x + 30, y - 26, b.beschriftung) : "") + (b.kardNach ? halo(e[0] + 10, e[1] + 12, b.kardNach, "start") : "") + (b.kardVon ? halo(s[0] - 14, s[1] - 12, b.kardVon, "end") : "") + "</g>");
+        (b.beschriftung ? halo(x + 30, y - 26, b.beschriftung) : "") +
+        (b.kardNach ? halo(e[0] + 10, e[1] + 12, b.kardNach, "start") : "") +
+        (b.kardVon ? halo(s[0] - 14, s[1] - 12, b.kardVon, "end") : "") + "</g>");
       return;
     }
     const liste = paare.get([b.von, b.nach].sort().join("|")), nr = liste.indexOf(b.id), versatz = (nr - (liste.length - 1) / 2) * 18;
@@ -1008,12 +1027,18 @@ function zeichne(m, z = {}) {
         name ? ` font-weight="bold"${k.art === "abstrakt" || k.art === "interface" ? ' font-style="italic"' : ""}` : ' font-size="12"');
     });
     g.i.attr.forEach((a, i) => { s += text(x + PAD, y + g.kh + PAD / 2 + i * ZH + ZH * 0.75, a.t, "start"); });
-    g.i.meth.forEach((a, i) => { s += text(x + PAD, y + g.kh + g.ah + PAD / 2 + i * ZH + ZH * 0.75, a.t, "start", "u-text", a.abstrakt ? ' font-style="italic"' : ""); });
+    g.i.meth.forEach((a, i) => {
+      const zeileY = y + g.kh + g.ah + PAD / 2 + i * ZH + ZH * 0.75;
+      s += text(x + PAD, zeileY, a.t, "start", "u-text", a.abstrakt ? ' font-style="italic"' : "");
+    });
     teile.push(s + "</g>");
   });
   const sel = m.klassen.find(k => z.auswahl === "k:" + k.id);
   const f = v => v.toFixed(1);
-  if (sel) { const g = groessen.get(sel.id), k = Math.min(1.6, Math.max(1, 1 / (z.skala || 1))); teile.push(Kern.griff("k:" + sel.id, sel.x + g.w + 6 * k, sel.y - 6 * k, z.skala || 1)); }
+  if (sel) {
+    const g = groessen.get(sel.id), k = Math.min(1.6, Math.max(1, 1 / (z.skala || 1)));
+    teile.push(Kern.griff("k:" + sel.id, sel.x + g.w + 6 * k, sel.y - 6 * k, z.skala || 1));
+  }
   if (m.titel.trim() && m.klassen.length) {
     const minX = Math.min(...m.klassen.map(k => k.x)), minY = Math.min(...m.klassen.map(k => k.y));
     teile.push(`<text x="${minX}" y="${minY - 22}" ${SVGSCHRIFT} font-size="16" font-weight="bold" fill="#000" class="u-text">${esc(m.titel)}</text>`);
@@ -1128,7 +1153,12 @@ const App = {
       },
       onZiehStart: () => this.verlauf.merke(),
       onZiehen: (z, dx, dy) => { const k = this.klasse(z.id); if (k) { k.x += dx; k.y += dy; this.zeichneNur(); } },
-      onZiehEnde: () => { this.m.klassen.forEach(k => { k.x = Math.round(k.x / 5) * 5; k.y = Math.round(k.y / 5) * 5; }); this.zeichneNur(); this.speichere(); this.knoepfe(); },
+      onZiehEnde: () => {
+        this.m.klassen.forEach(k => { k.x = Math.round(k.x / 5) * 5; k.y = Math.round(k.y / 5) * 5; });
+        this.zeichneNur();
+        this.speichere();
+        this.knoepfe();
+      },
       onVerbinde: (von, nach) => this.verbinde(von, nach),
       onVerbindeStart: () => this.zeichneNur(),
       beschreibe: zid => {
@@ -1150,9 +1180,14 @@ const App = {
     d = d && typeof d === "object" ? d : {};
     m.titel = P.text(d.titel).slice(0, 200); m.ansicht = P.wahl(d.ansicht, ["implementation", "entwurf"], "implementation");
     const ids = new Set();
-    m.klassen = P.liste(d.klassen).filter(k => P.id(k.id) && !ids.has(k.id) && ids.add(k.id)).slice(0, 300)
-      .map(k => ({ id: k.id, name: P.text(k.name).slice(0, 120), x: P.zahl(k.x), y: P.zahl(k.y), art: P.wahl(k.art, ["klasse", "abstrakt", "interface"], "klasse"),
-        attribute: P.text(k.attribute), methoden: P.text(k.methoden) }));
+    m.klassen = P.liste(d.klassen)
+      .filter(k => P.id(k.id) && !ids.has(k.id) && ids.add(k.id))
+      .slice(0, 300)
+      .map(k => ({
+        id: k.id, name: P.text(k.name).slice(0, 120), x: P.zahl(k.x), y: P.zahl(k.y),
+        art: P.wahl(k.art, ["klasse", "abstrakt", "interface"], "klasse"),
+        attribute: P.text(k.attribute), methoden: P.text(k.methoden)
+      }));
     const bids = new Set();
     m.beziehungen = P.liste(d.beziehungen).filter(b => P.id(b.id) && !bids.has(b.id) && bids.add(b.id) && ids.has(b.von) && ids.has(b.nach)).slice(0, 1000)
       .map(b => ({ id: b.id, von: b.von, nach: b.nach, art: P.wahl(b.art, Object.keys(ARTEN), "assoziation"),
@@ -1167,7 +1202,11 @@ const App = {
   speichere() { Kern.speicher.schreib(SPEICHER, this.m); },
 
   zeichneNur() {
-    this.flaeche.inhalt(zeichne(this.m, { auswahl: this.auswahl, verbindeVon: this.flaeche.verbindeVon ? this.flaeche.verbindeVon.id : null, skala: this.flaeche.s }));
+    this.flaeche.inhalt(zeichne(this.m, {
+      auswahl: this.auswahl,
+      verbindeVon: this.flaeche.verbindeVon ? this.flaeche.verbindeVon.id : null,
+      skala: this.flaeche.s
+    }));
     $("modus-hinweis").hidden = this.modus !== "verbinden" && !this.flaeche.verbindeVon;
     $("modus-hinweis").textContent = this.flaeche.verbindeVon ? "Jetzt die Zielklasse antippen" : `${ARTEN[this.neueArt].name}: von Klasse zu Klasse ziehen oder nacheinander antippen`;
   },
@@ -1183,10 +1222,15 @@ const App = {
   /* ---------- Bearbeiten */
   freierPlatz() {                                 // freie Stelle im sichtbaren Bereich suchen
     const mi = this.flaeche.mitte();
-    const belegt = (x, y) => this.m.klassen.some(k => { const g = kasten(k, this.m.ansicht); return x < k.x + g.w + 30 && x + 170 > k.x - 30 && y < k.y + g.h + 30 && y + 120 > k.y - 30; });
+    const belegt = (x, y) => this.m.klassen.some(k => {
+      const g = kasten(k, this.m.ansicht);
+      return x < k.x + g.w + 30 && x + 170 > k.x - 30 && y < k.y + g.h + 30 && y + 120 > k.y - 30;
+    });
     for (let ring = 0; ring < 12; ring++)
       for (let i = 0; i < Math.max(1, ring * 8); i++) {
-        const w = i / Math.max(1, ring * 8) * 2 * Math.PI, x = Math.round((mi.x - 85 + Math.cos(w) * ring * 90) / 5) * 5, y = Math.round((mi.y - 60 + Math.sin(w) * ring * 70) / 5) * 5;
+        const w = i / Math.max(1, ring * 8) * 2 * Math.PI;
+        const x = Math.round((mi.x - 85 + Math.cos(w) * ring * 90) / 5) * 5;
+        const y = Math.round((mi.y - 60 + Math.sin(w) * ring * 70) / 5) * 5;
         if (!belegt(x, y)) return [x, y];
       }
     let x = Math.round(mi.x - 70), y = Math.round(mi.y - 50);
@@ -1196,7 +1240,10 @@ const App = {
   neueKlasse(x, y, vorlage) {
     if (x === undefined) [x, y] = this.freierPlatz();
     let n = 1; while (this.m.klassen.some(k => k.name === "Klasse" + n)) n++;
-    const k = Object.assign({ id: this.neueId("k", this.m.klassen), name: "Klasse" + n, x: Math.round(x), y: Math.round(y), art: "klasse", attribute: "", methoden: "" }, vorlage || {});
+    const k = Object.assign({
+      id: this.neueId("k", this.m.klassen), name: "Klasse" + n, x: Math.round(x), y: Math.round(y),
+      art: "klasse", attribute: "", methoden: ""
+    }, vorlage || {});
     this.aendere(() => { this.m.klassen.push(k); this.auswahl = "k:" + k.id; });
     if (!vorlage) { const f = $("eigenschaften").querySelector("input"); if (f) { f.focus(); f.select(); } }
   },
@@ -1225,11 +1272,21 @@ const App = {
   feld(text, wert, setzen, hinweis = "", art = "input", zeilenzahl = 4) {
     const h = document.createElement("div"); h.className = "feld";
     const id = "f" + Math.random().toString(36).slice(2, 8);
-    h.innerHTML = `<label for="${id}">${esc(text)}</label>${art === "textarea" ? `<textarea id="${id}" rows="${zeilenzahl}" spellcheck="false" wrap="off"></textarea>` : `<input id="${id}" type="text" spellcheck="false" autocomplete="off">`}${hinweis ? `<small class="dezent">${hinweis}</small>` : ""}`;
+    const eingabe = art === "textarea"
+      ? `<textarea id="${id}" rows="${zeilenzahl}" spellcheck="false" wrap="off"></textarea>`
+      : `<input id="${id}" type="text" spellcheck="false" autocomplete="off">`;
+    h.innerHTML = `<label for="${id}">${esc(text)}</label>${eingabe}${hinweis ? `<small class="dezent">${hinweis}</small>` : ""}`;
     const e = h.querySelector("input,textarea"); e.value = wert || "";
     let gemerkt = false;
     e.addEventListener("focus", () => { gemerkt = false; });
-    e.addEventListener("input", () => { if (!gemerkt) { this.verlauf.merke(); gemerkt = true; } setzen(e.value); this.zeichneNur(); this.zeigeCode(); this.knoepfe(); this.speichere(); });
+    e.addEventListener("input", () => {
+      if (!gemerkt) { this.verlauf.merke(); gemerkt = true; }
+      setzen(e.value);
+      this.zeichneNur();
+      this.zeigeCode();
+      this.knoepfe();
+      this.speichere();
+    });
     if (art === "input") e.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); e.blur(); } });
     return h;
   },
@@ -1268,13 +1325,17 @@ const App = {
       r.appendChild(this.feld(`Kardinalität bei ${n(b.nach)}`, b.kardNach, v => { b.kardNach = v; }, "z. B. 1, 0..1, *"));
       p.appendChild(r);
       const z = document.createElement("div"); z.className = "zeile";
-      z.appendChild(this.knopf("Richtung umdrehen", () => this.aendere(() => { [b.von, b.nach] = [b.nach, b.von]; [b.kardVon, b.kardNach] = [b.kardNach, b.kardVon]; })));
+      z.appendChild(this.knopf("Richtung umdrehen", () => this.aendere(() => {
+        [b.von, b.nach] = [b.nach, b.von];
+        [b.kardVon, b.kardNach] = [b.kardNach, b.kardVon];
+      })));
       z.appendChild(this.knopf("Löschen", () => this.loesche()));
       p.appendChild(z);
     } else {
       h.textContent = "Diagramm";
       p.appendChild(this.feld("Titel", this.m.titel, v => { this.m.titel = v; }));
-      p.appendChild(this.auswahlFeld("Darstellung", this.m.ansicht, [["implementation", "Implementationsdiagramm (mit Datentypen)"], ["entwurf", "Entwurfsdiagramm (ohne Datentypen)"]], v => { this.m.ansicht = v; }));
+      const darstellungen = [["implementation", "Implementationsdiagramm (mit Datentypen)"], ["entwurf", "Entwurfsdiagramm (ohne Datentypen)"]];
+      p.appendChild(this.auswahlFeld("Darstellung", this.m.ansicht, darstellungen, v => { this.m.ansicht = v; }));
       const t = document.createElement("p"); t.className = "dezent klein";
       t.innerHTML = "Doppelt auf die Fläche tippen: neue Klasse. Klasse ziehen: verschieben. Beziehungen: Art oben wählen, Klasse antippen und am blauen Pfeil zur Zielklasse ziehen. Vererbung zeigt zur Oberklasse, Aggregation/Komposition beginnt am Ganzen.";
       p.appendChild(t);
@@ -1317,7 +1378,12 @@ const App = {
 
   binde() {
     $("btn-klasse").addEventListener("click", () => this.neueKlasse());
-    $("btn-verbinden").addEventListener("click", () => { this.modus = this.modus === "verbinden" ? "auswahl" : "verbinden"; this.flaeche.setzeVerbindeVon(null); this.knoepfe(); this.zeichneNur(); });
+    $("btn-verbinden").addEventListener("click", () => {
+      this.modus = this.modus === "verbinden" ? "auswahl" : "verbinden";
+      this.flaeche.setzeVerbindeVon(null);
+      this.knoepfe();
+      this.zeichneNur();
+    });
     Object.entries(ARTEN).forEach(([w, a]) => $("neue-art").add(new Option(a.name, w, false, w === this.neueArt)));
     $("neue-art").addEventListener("change", ev => { this.neueArt = ev.target.value; this.knoepfe(); this.zeichneNur(); });
     Object.keys(ABI).forEach(n => $("abitur").add(new Option(n.replace(/ extends .*>>$/, ">"), n)));
@@ -1330,20 +1396,33 @@ const App = {
       const d = await Kern.oeffneDatei(".uml,.json,application/json"); if (!d) return;
       try { this.lade(JSON.parse(d.text), `„${d.name}“ geöffnet.`); } catch (e) { Kern.meldung("Diese Datei ist kein Diagramm dieses Editors."); }
     });
-    $("btn-speichern").addEventListener("click", () => Kern.speichereDatei(Kern.dateiname(this.m.titel || "klassendiagramm", "uml"), JSON.stringify(this.m, null, 1), "application/json"));
+    $("btn-speichern").addEventListener("click", () => {
+      const name = Kern.dateiname(this.m.titel || "klassendiagramm", "uml");
+      Kern.speichereDatei(name, JSON.stringify(this.m, null, 1), "application/json");
+    });
     $("beispiele").addEventListener("change", ev => {
       const b = BEISPIELE[ev.target.value]; ev.target.value = "";
-      if (b) this.lade(JSON.parse(JSON.stringify(Object.assign(leer(), b, { ansicht: this.m.ansicht }))), "Beispiel geladen – „Rückgängig“ stellt Ihr Diagramm wieder her.");
+      if (b) {
+        const kopie = JSON.parse(JSON.stringify(Object.assign(leer(), b, { ansicht: this.m.ansicht })));
+        this.lade(kopie, "Beispiel geladen – „Rückgängig“ stellt Ihr Diagramm wieder her.");
+      }
     });
     $("btn-svg").addEventListener("click", () => Kern.exportiereSVG(this.exportBild().svg, Kern.dateiname(this.m.titel || "klassendiagramm", "svg")));
-    $("btn-png").addEventListener("click", async () => { const b = this.exportBild(); try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, Kern.dateiname(this.m.titel || "klassendiagramm", "png")); } catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); } });
+    $("btn-png").addEventListener("click", async () => {
+      const b = this.exportBild();
+      try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, Kern.dateiname(this.m.titel || "klassendiagramm", "png")); }
+      catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); }
+    });
     $("btn-drucken").addEventListener("click", () => { $("druck").innerHTML = this.exportBild().svg; window.print(); });
     $("btn-teilen").addEventListener("click", () => this.teile());
     $("zoom-plus").addEventListener("click", () => this.flaeche.zoom(1.25));
     $("zoom-minus").addEventListener("click", () => this.flaeche.zoom(0.8));
     $("zoom-passend").addEventListener("click", () => this.flaeche.einpassen());
     $("code-bereich").addEventListener("toggle", () => this.zeigeCode());
-    $("btn-code-kopieren").addEventListener("click", async () => Kern.meldung(await Kern.kopiere($("code-text").textContent) ? "Code kopiert." : "Kopieren war nicht möglich."));
+    $("btn-code-kopieren").addEventListener("click", async () => {
+      const kopiert = await Kern.kopiere($("code-text").textContent);
+      Kern.meldung(kopiert ? "Code kopiert." : "Kopieren war nicht möglich.");
+    });
     document.addEventListener("keydown", ev => {
       const imFeld = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
       const strg = ev.ctrlKey || ev.metaKey;

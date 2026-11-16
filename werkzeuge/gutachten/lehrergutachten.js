@@ -3,6 +3,21 @@
  * Gutachten-Generator (Lehrergutachten) – Version 2.1.2
  * © 2025–2026 St.-Antonius-Gymnasium Lüdinghausen – Apache License 2.0 (SPDX-License-Identifier: Apache-2.0)
  * Benötigt saetze.js (Satzbank), die vor dieser Datei geladen wird.
+ *
+ * Aufbau dieser Datei (die Abschnitte tragen dieselben Überschriften – danach suchen):
+ *   Festwerte            NOTEN, FAECHER, Speichernamen
+ *   App                  ein Objekt mit allem Übrigen, in dieser Reihenfolge:
+ *     Start                    init(), binde…(): verdrahtet Knöpfe und Fenster; Einstellungen
+ *     Navigation               zeige(): Wechsel zwischen den Schritten
+ *     Allgemeine Angaben       Schritt 1
+ *     Bewertung                Schritt 2: Handlungsfelder und Aussagen
+ *     Abschluss                Schritt 3
+ *     Textgenerierung          aus den gewählten Aussagen entsteht der Gutachtentext
+ *     Vorschau                 Schritt 4: anzeigen, nachbearbeiten
+ *     Export                   Text, ODT, Drucken
+ *     Satzbank-Prüfung         prüft saetze.js auf Lücken
+ *     Speichern und Laden      Browserspeicher, Sicherungsdatei, Prüfung geladener Daten
+ *     Verschlüsselung          optionales Passwort, automatische Sperre
  */
 
 const NOTEN = ["sehr gut", "gut", "befriedigend", "ausreichend", "mangelhaft", "ungenügend"];
@@ -155,6 +170,17 @@ const App = {
   },
 
   bindeEreignisse() {
+    this.bindeKopfleiste();
+    this.bindeAllgemein();
+    this.bindeBewertung();
+    this.bindeAbschluss();
+    this.bindeVorschau();
+    this.bindeEinstellungen();
+    this.bindeFenster();
+  },
+
+  // Navigation, Schloss, Sicherung
+  bindeKopfleiste() {
     $("info-form").addEventListener("submit", e => e.preventDefault());   // Eingabetaste schickt nichts ab
     document.querySelectorAll("nav button[data-ziel]").forEach(b =>
       b.addEventListener("click", () => this.zeige(b.dataset.ziel)));
@@ -169,8 +195,10 @@ const App = {
       if (datei) this.sicherungLaden(datei);
     });
     $("btn-einstellungen").addEventListener("click", () => this.oeffneEinstellungen());
+  },
 
-    // Allgemeine Angaben
+  // Schritt „Allgemeine Angaben“
+  bindeAllgemein() {
     const infoGeaendert = () => {
       this.leseInfo();
       $("info-fehler").textContent = "";
@@ -188,8 +216,10 @@ const App = {
       this.zustand.ansicht.feld = 0;
       this.zeige("bewertung");
     });
+  },
 
-    // Bewertung (jeweils genau ein Listener pro Schaltfläche)
+  // Schritt „Bewertung“ (jeweils genau ein Listener pro Schaltfläche)
+  bindeBewertung() {
     $("feld-zurueck").addEventListener("click", () => {
       if (this.zustand.ansicht.feld > 0) {
         this.zustand.ansicht.feld--;
@@ -206,8 +236,10 @@ const App = {
         this.zeige("abschluss");
       }
     });
+  },
 
-    // Abschluss
+  // Schritt „Abschluss“
+  bindeAbschluss() {
     $("gesamtnote").addEventListener("change", () => {
       this.zustand.gesamtnote = parseInt($("gesamtnote").value, 10) || 0;
       this.speichern();
@@ -225,8 +257,10 @@ const App = {
       this.zeige("bewertung");
     });
     $("abschluss-weiter").addEventListener("click", () => this.zeige("vorschau"));
+  },
 
-    // Vorschau
+  // Schritt „Vorschau“
+  bindeVorschau() {
     $("vorschau-zurueck").addEventListener("click", () => this.zeige("abschluss"));
     $("btn-neu-erzeugen").addEventListener("click", () => this.neuErzeugen());
     $("veraltet-erzeugen").addEventListener("click", () => this.neuErzeugen());
@@ -234,14 +268,18 @@ const App = {
     $("btn-txt").addEventListener("click", () => this.exportiereText());
     $("btn-odt").addEventListener("click", () => this.exportiereOdt());
     $("btn-drucken").addEventListener("click", () => this.drucken());
+  },
 
-    // Einstellungen
+  bindeEinstellungen() {
     $("e-verschl").addEventListener("change", () => {
       $("e-pw-block").hidden = !($("e-verschl").checked && !this.schluessel);
     });
     $("e-abbrechen").addEventListener("click", () => $("dlg-einstellungen").close());
     $("e-speichern").addEventListener("click", () => this.speichereEinstellungen());
+  },
 
+  // Inaktivität, Schließen der Seite, Änderungen in einem anderen Tab
+  bindeFenster() {
     // Inaktivität – "capture", damit auch Scrollen innerhalb von Bereichen zählt
     ["mousedown", "keydown", "touchstart", "scroll"].forEach(ereignis =>
       document.addEventListener(ereignis, () => { if (this.sperrTimer) this.starteSperrTimer(); },

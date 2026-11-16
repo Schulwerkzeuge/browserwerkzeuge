@@ -2,6 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
 // Tafel: Arbeitsphasen mit Uhr, Aufgabe, Bild, Sozialform, Material-QR,
 // Lärmampel und Murmelglas. Benötigt qr-kodierung.js (stellt QR.erzeuge bereit).
+//
+// Aufbau dieser Datei (die Abschnitte tragen dieselben Überschriften – danach suchen):
+//   Festwerte      SOZIALFORMEN, LAUTSTAERKEN, SYMBOLE, ZEITANZEIGEN, neuePhase()
+//   Bilder         Objekt „Bilder“: Bild neu berechnen, in IndexedDB speichern, aufräumen, in Dateien aus- und einpacken
+//   App            ein Objekt mit allem Übrigen, in dieser Reihenfolge:
+//     Speichern              lade(), bereinige(), speichere(), Verweise auf Bilder
+//     Planung: Phasen        Phasenkarten, Bild wählen und entfernen
+//     Planung: Murmelgläser
+//     Vorlagen               speichern, laden, als Datei weitergeben
+//     Ereignisse             binde…(): verdrahtet Knöpfe, Tastatur und Fenster
+//     Tafel                  Anzeige einer Phase, Uhr (tick), Zeitanzeige, Bild groß
+//     Murmelglas an der Tafel
+//     Ton                    Gong
+//     Lärmampel              Mikrofon, nur lokal ausgewertet
+//     Allgemeines            Design, Meldungen, Start (init)
 
 const SPEICHER = "browserwerkzeuge-tafel";
 const DESIGN = "browserwerkzeuge-theme";   // gemeinsam mit allen Tools: "dark" / "light"
@@ -201,7 +216,12 @@ const Bilder = {
     const grenze = Date.now() - 120000;
     const weg = eintraege.filter(e => !verweise.has(e.id) && (this.eigene.has(e.id) || e.erstellt < grenze)).map(e => e.id);
     await this.loesche(weg);
-    [...this.fluechtig.keys()].forEach(id => { if (!verweise.has(id)) { this.fluechtig.delete(id); const u = this.urls.get(id); if (u) URL.revokeObjectURL(u); this.urls.delete(id); } });
+    [...this.fluechtig.keys()].filter(id => !verweise.has(id)).forEach(id => {
+      this.fluechtig.delete(id);
+      const u = this.urls.get(id);
+      if (u) URL.revokeObjectURL(u);
+      this.urls.delete(id);
+    });
   },
 
   async alsDaten(id) {
@@ -729,8 +749,24 @@ const App = {
 
   // ------------------------------------------------ Ereignisse
 
+  // Klick auf einen Knopf; danach den Fokus lösen, damit die Leertaste nicht denselben Knopf erneut auslöst
+  beiKlick(id, fn) {
+    $(id).addEventListener("click", e => { fn(); e.currentTarget.blur(); });
+  },
+
   binde() {
-    const knopf = (id, fn) => $(id).addEventListener("click", e => { fn(); e.currentTarget.blur(); });
+    this.bindePlanung();
+    this.bindeBildEingabe();
+    this.bindeGlaeser();
+    this.bindeVorlagenUndEinstellungen();
+    this.bindeTafelKnoepfe();
+    this.bindeTastatur();
+    this.bindeFenster();
+  },
+
+  // Planung: Phasen anlegen, Ablauf leeren, Tafel starten
+  bindePlanung() {
+    const knopf = (id, fn) => this.beiKlick(id, fn);
 
     knopf("btn-phase-neu", () => {
       if (this.daten.ablauf.length >= MAX_PHASEN) { this.meldung(`Höchstens ${MAX_PHASEN} Phasen.`); return; }
@@ -745,7 +781,10 @@ const App = {
       this.renderPhasen();
     });
     knopf("btn-start", () => this.starteTafel());
+  },
 
+  // Bilder per Ziehen und Ablegen oder aus der Zwischenablage
+  bindeBildEingabe() {
     // Eine Datei, die neben einer Phase losgelassen wird, öffnet sonst der Browser – und die Tafel ist weg
     ["dragover", "drop"].forEach(art => document.addEventListener(art, e => {
       if ([...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files")) e.preventDefault();
@@ -765,15 +804,21 @@ const App = {
       e.preventDefault();
       this.setzeBild(Number(karte.dataset.index), datei);
     });
+  },
 
-    // Murmelgläser
+  bindeGlaeser() {
+    const knopf = (id, fn) => this.beiKlick(id, fn);
+
     $("glas-wahl").addEventListener("change", e => { this.daten.glas = e.target.value; this.speichere(); this.renderGlaeser(); });
     knopf("btn-glas-neu", () => this.glasNeu());
     knopf("btn-glas-loeschen", () => this.glasLoeschen());
     knopf("btn-glas-leeren", () => this.glasLeeren());
     ["glas-groesse", "glas-minuten", "glas-belohnung"].forEach(id => $(id).addEventListener("change", () => this.glasEinstellung()));
+  },
 
-    // Vorlagen und Einstellungen
+  bindeVorlagenUndEinstellungen() {
+    const knopf = (id, fn) => this.beiKlick(id, fn);
+
     knopf("btn-vorlage-laden", () => this.vorlageLaden());
     knopf("btn-vorlage-speichern", () => this.vorlageSpeichern());
     knopf("btn-vorlage-loeschen", () => this.vorlageLoeschen());
@@ -790,8 +835,12 @@ const App = {
       this.setzeDesign(neu);
       try { localStorage.setItem(DESIGN, neu === "dunkel" ? "dark" : "light"); } catch (e) { /* ohne Folgen */ }
     });
+  },
 
-    // Tafel
+  // Bedienleiste der Tafel
+  bindeTafelKnoepfe() {
+    const knopf = (id, fn) => this.beiKlick(id, fn);
+
     knopf("t-zurueck", () => this.wechslePhase(-1));
     knopf("t-pause", () => this.pausieren());
     knopf("t-minus", () => this.aendereZeit(-1));
@@ -811,8 +860,10 @@ const App = {
     });
 
     ["pointermove", "pointerdown"].forEach(art => $("tafel").addEventListener(art, () => this.zeigeLeiste()));
+  },
 
-    // Tastatur und Presenter
+  // Tastatur und Presenter (nur solange die Tafel gezeigt wird)
+  bindeTastatur() {
     document.addEventListener("keydown", e => {
       if ($("tafel").hidden) return;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
@@ -828,7 +879,10 @@ const App = {
       else return;
       this.zeigeLeiste();
     });
+  },
 
+  // Vollbild und Tab-Wechsel
+  bindeFenster() {
     document.addEventListener("fullscreenchange", () => {
       $("t-vollbild").textContent = document.fullscreenElement ? "Vollbild beenden" : "Vollbild";
     });

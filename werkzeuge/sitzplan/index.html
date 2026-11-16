@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=1e4a72a181" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel=""></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=ac163788eb" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel=""></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -165,7 +165,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Sitzplan · Version 1.4.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Sitzplan · Version 1.4.3 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -653,7 +653,13 @@ const App = {
   // Kurze Ansage für Screenreader (unsichtbar)
   ansage(text) {
     let a = $("ansage");
-    if (!a) { a = document.createElement("div"); a.id = "ansage"; a.className = "nur-vorlesen"; a.setAttribute("aria-live", "polite"); document.body.appendChild(a); }
+    if (!a) {
+      a = document.createElement("div");
+      a.id = "ansage";
+      a.className = "nur-vorlesen";
+      a.setAttribute("aria-live", "polite");
+      document.body.appendChild(a);
+    }
     a.textContent = "";
     setTimeout(() => { a.textContent = text; }, 30);
   },
@@ -691,7 +697,36 @@ const App = {
     const el = document.createElement("div");
     el.className = "tisch";
     Object.assign(el.style, { left: pos.x + "px", top: pos.y + "px", width: b + "px", height: h + "px" });
+    el.appendChild(this.baueGriff(t, el));
 
+    if (t.typ === "pult") {
+      const text = document.createElement("div");
+      text.className = "pult-text";
+      text.textContent = "Pult";
+      el.appendChild(text);
+      return el;
+    }
+
+    t.plaetze.forEach((name, i) => {
+      let spalte = i % spalten, reihe = Math.floor(i / spalten);
+      if (this.lehrersicht) { spalte = spalten - 1 - spalte; reihe = reihen - 1 - reihe; }
+      const platz = document.createElement("div");
+      platz.className = "platz";
+      platz.dataset.tisch = t.id;
+      platz.dataset.index = String(i);
+      Object.assign(platz.style, {
+        left: spalte * SITZ_B + "px", top: GRIFF + reihe * SITZ_H + "px",
+        width: SITZ_B + "px", height: SITZ_H + "px"
+      });
+      if (name) platz.appendChild(this.baueNamensschild(t, i, name, karte));
+      else this.richteFreienPlatzEin(platz, t, i);
+      el.appendChild(platz);
+    });
+    return el;
+  },
+
+  // Balken oben am Tisch: verschieben (Maus, Finger, Pfeiltasten), drehen, entfernen
+  baueGriff(t, el) {
     const griff = document.createElement("div");
     griff.className = "griff";
     // Tastatur: Balken fokussieren, mit den Pfeiltasten verschieben (mit Umschalt in größeren Schritten)
@@ -718,70 +753,52 @@ const App = {
     weg.addEventListener("click", () => this.entferneTisch(t));
     griff.appendChild(weg);
     griff.addEventListener("pointerdown", e => this.starteTischZiehen(e, t, el));
-    el.appendChild(griff);
+    return griff;
+  },
 
-    if (t.typ === "pult") {
-      const text = document.createElement("div");
-      text.className = "pult-text";
-      text.textContent = "Pult";
-      el.appendChild(text);
-      return el;
+  // Besetzter Platz: Namensschild zum Ziehen, Auswählen (Tastatur) und Entfernen
+  baueNamensschild(t, i, name, karte) {
+    const schild = document.createElement("button");
+    schild.type = "button";
+    schild.className = "name";
+    const gewaehlt = !!(this.auswahl && this.auswahl.name === name);
+    if (gewaehlt) schild.classList.add("gewaehlt");
+    schild.setAttribute("aria-pressed", gewaehlt ? "true" : "false");
+    let hinweis = "";
+    if (karte.has(name)) {
+      schild.classList.add("konflikt");
+      schild.title = `Sollte nicht neben ${karte.get(name).join(", ")} sitzen`;
+      hinweis = ", " + schild.title;
     }
-
-    t.plaetze.forEach((name, i) => {
-      let spalte = i % spalten, reihe = Math.floor(i / spalten);
-      if (this.lehrersicht) { spalte = spalten - 1 - spalte; reihe = reihen - 1 - reihe; }
-      const platz = document.createElement("div");
-      platz.className = "platz";
-      platz.dataset.tisch = t.id;
-      platz.dataset.index = String(i);
-      Object.assign(platz.style, {
-        left: spalte * SITZ_B + "px", top: GRIFF + reihe * SITZ_H + "px",
-        width: SITZ_B + "px", height: SITZ_H + "px"
-      });
-      if (name) {
-        const schild = document.createElement("button");
-        schild.type = "button";
-        schild.className = "name";
-        const gewaehlt = !!(this.auswahl && this.auswahl.name === name);
-        if (gewaehlt) schild.classList.add("gewaehlt");
-        schild.setAttribute("aria-pressed", gewaehlt ? "true" : "false");
-        let hinweis = "";
-        if (karte.has(name)) {
-          schild.classList.add("konflikt");
-          schild.title = `Sollte nicht neben ${karte.get(name).join(", ")} sitzen`;
-          hinweis = ", " + schild.title;
-        }
-        schild.textContent = name;
-        schild.setAttribute("aria-label", `${name}, ${this.platzText(t, i)}${hinweis}`);
-        schild.dataset.fokus = "name:" + name;
-        schild.dataset.fokus2 = `platz:${t.id}:${i}`;
-        const quelle = { art: "platz", tischId: t.id, index: i, name };
-        schild.addEventListener("pointerdown", e => this.starteNamenZiehen(e, quelle));
-        schild.addEventListener("click", e => { if (e.detail === 0) this.waehleAus(quelle); });   // Tastatur (Maus: siehe pointerdown)
-        schild.addEventListener("keydown", e => {
-          if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); this.entferne(quelle); this.ansage(`${name} hat jetzt keinen Platz.`); }
-        });
-        platz.appendChild(schild);
-      } else {
-        platz.classList.add("frei");
-        platz.textContent = "frei";
-        platz.tabIndex = 0;
-        platz.setAttribute("role", "button");
-        platz.setAttribute("aria-label", `${this.platzText(t, i)}, frei`);
-        platz.dataset.fokus = `platz:${t.id}:${i}`;
-        const setzen = () => {
-          if (!this.auswahl) { this.ansage("Erst einen Namen wählen, dann den Platz."); return; }
-          const name = this.auswahl.name;
-          this.setze(this.auswahl, t.id, i);
-          this.ansage(`${name} sitzt jetzt an ${this.platzText(t, i)}.`);
-        };
-        platz.addEventListener("click", setzen);
-        platz.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setzen(); } });
-      }
-      el.appendChild(platz);
+    schild.textContent = name;
+    schild.setAttribute("aria-label", `${name}, ${this.platzText(t, i)}${hinweis}`);
+    schild.dataset.fokus = "name:" + name;
+    schild.dataset.fokus2 = `platz:${t.id}:${i}`;
+    const quelle = { art: "platz", tischId: t.id, index: i, name };
+    schild.addEventListener("pointerdown", e => this.starteNamenZiehen(e, quelle));
+    schild.addEventListener("click", e => { if (e.detail === 0) this.waehleAus(quelle); });   // Tastatur (Maus: siehe pointerdown)
+    schild.addEventListener("keydown", e => {
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); this.entferne(quelle); this.ansage(`${name} hat jetzt keinen Platz.`); }
     });
-    return el;
+    return schild;
+  },
+
+  // Freier Platz: Klick oder Eingabetaste setzt den gewählten Namen hierher
+  richteFreienPlatzEin(platz, t, i) {
+    platz.classList.add("frei");
+    platz.textContent = "frei";
+    platz.tabIndex = 0;
+    platz.setAttribute("role", "button");
+    platz.setAttribute("aria-label", `${this.platzText(t, i)}, frei`);
+    platz.dataset.fokus = `platz:${t.id}:${i}`;
+    const setzen = () => {
+      if (!this.auswahl) { this.ansage("Erst einen Namen wählen, dann den Platz."); return; }
+      const name = this.auswahl.name;
+      this.setze(this.auswahl, t.id, i);
+      this.ansage(`${name} sitzt jetzt an ${this.platzText(t, i)}.`);
+    };
+    platz.addEventListener("click", setzen);
+    platz.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setzen(); } });
   },
 
   renderUnplatziert() {

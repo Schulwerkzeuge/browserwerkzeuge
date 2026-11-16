@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Struktogramm-Editor · Version 1.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<!-- Struktogramm-Editor · Version 1.3.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=b299cec8d9" data-tool="struktogramm" data-name="Struktogramm-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-struktogramm"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=844eec657b" data-tool="struktogramm" data-name="Struktogramm-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-struktogramm"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Struktogramm-Editor</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -222,14 +222,14 @@ input[type=range]{width:160px}
 </main>
 
 <footer>
-  Struktogramm-Editor · Version 1.3.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Struktogramm-Editor · Version 1.3.3 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="druck"></div>
 <div id="meldung" role="status" hidden></div>
 <script>
 /* ==== diagramm-kern: Anfang – gemeinsamer Teil aller Diagramm-Werkzeuge, hier nicht ändern ==== */
-/* Browserwerkzeuge · Diagrammkern · Version 1.6.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · Diagrammkern · Version 1.6.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Gemeinsame Bausteine der Diagramm-Tools (Struktogramm, Automat, UML …):
  * Design, Meldungen, Rückgängig, Dateien, SVG/PNG-Export, Teilen per Link, Textmessung.
@@ -411,7 +411,11 @@ const Kern = (() => {
   /* ---------------------------------------------------------------- Teilen per Link
    * Der Inhalt steckt komprimiert im #-Teil der Adresse. Dieser Teil wird vom Browser
    * nie an den Server geschickt – geteilt wird also nur zwischen den Geräten. */
-  const b64url = bytes => { let s = ""; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const b64url = bytes => {
+    let s = "";
+    bytes.forEach(b => { s += String.fromCharCode(b); });
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
   const vonB64url = text => { const s = atob(text.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, z => z.charCodeAt(0)); };
 
   async function strom(bytes, art) {
@@ -623,7 +627,11 @@ const Kern = (() => {
         this.letzterKlick = doppel ? null : { t: jetzt, x: e.clientX, y: e.clientY, id: a.ziel ? a.ziel.id : "" };
         const modus = this.o.modus ? this.o.modus() : "auswahl";
         if (a.ziel && a.ziel.griff) {                                         // Griff antippen
-          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) { const von = this.verbindeVon; this.setzeVerbindeVon(null); this.o.onVerbinde(von.id, a.ziel.id); }
+          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) {
+            const von = this.verbindeVon;
+            this.setzeVerbindeVon(null);
+            this.o.onVerbinde(von.id, a.ziel.id);
+          }
           else this.setzeVerbindeVon(this.verbindeVon ? null : a.ziel);          // erneut antippen = abbrechen
           return;
         }
@@ -643,7 +651,10 @@ const Kern = (() => {
         this.band.style.display = "none";
         const el = document.elementFromPoint(e.clientX, e.clientY);
         let g = el && el.closest && el.closest("[data-griff]");
-        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) { const nah = this.naechsterGriff(e.clientX, e.clientY, 22); if (nah) g = nah.el; }
+        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) {
+          const nah = this.naechsterGriff(e.clientX, e.clientY, 22);
+          if (nah) g = nah.el;
+        }
         const unten = g ? { id: g.dataset.griff, knoten: true } : this.ziel(el);
         if (unten && unten.knoten) { this.setzeVerbindeVon(null); this.o.onVerbinde(a.ziel.id, unten.id); }
       }
@@ -848,7 +859,10 @@ const Kern = (() => {
   // Zwei Formate in die Zwischenablage (z. B. unterstrichene Schlüssel für Word)
   async function kopiereFormatiert(html, text) {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      })]);
       return true;
     } catch (e) { return kopiere(text); }
   }
@@ -869,13 +883,16 @@ const Kern = (() => {
       [{ text: "Nicht öffnen", aktion: verwerfen }, { text: "Öffnen", primaer: true, aktion: oeffnen }]);
   }
 
-  return { $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, Verlauf, speicher, speichereDatei, oeffneDatei, dateiname, Flaeche, bildAus, kopiereFormatiert,
-           exportiereSVG, exportierePNG, kopiere, kodiere, dekodiere, textBreite, umbrechen, dialog };
+  return {
+    $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, dialog,
+    Verlauf, Flaeche, speicher, speichereDatei, oeffneDatei, dateiname,
+    bildAus, exportiereSVG, exportierePNG, kopiere, kopiereFormatiert, kodiere, dekodiere, textBreite, umbrechen
+  };
 })();
 /* ==== diagramm-kern: Ende ==== */
 </script>
 <script>
-/* Struktogramm-Editor · Version 1.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Struktogramm-Editor · Version 1.3.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Struktogramme (Nassi-Shneiderman, angelehnt an DIN 66261) zeichnen, als SVG/PNG exportieren
  * und als Java- oder Pseudocode-Gerüst ausgeben. Alles bleibt im Browser.
  */
@@ -1658,7 +1675,11 @@ const App = {
     document.addEventListener("keydown", ev => {
       const imFeld = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
       const strg = ev.ctrlKey || ev.metaKey;
-      if (strg && ev.key.toLowerCase() === "z" && !imFeld) { ev.preventDefault(); ev.shiftKey ? this.verlauf.wiederholen() : this.verlauf.rueckgaengig(); return; }
+      if (strg && ev.key.toLowerCase() === "z" && !imFeld) {
+        ev.preventDefault();
+        if (ev.shiftKey) this.verlauf.wiederholen(); else this.verlauf.rueckgaengig();
+        return;
+      }
       if (strg && ev.key.toLowerCase() === "y" && !imFeld) { ev.preventDefault(); this.verlauf.wiederholen(); return; }
       if (imFeld || document.querySelector("dialog[open]")) return;
       if (ev.key === "Delete" || ev.key === "Backspace") { if (this.istBlock(this.auswahl)) { ev.preventDefault(); this.loesche(); } }
