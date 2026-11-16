@@ -2,7 +2,7 @@
 <!--
   Tastaturtrainer
   Copyright 2026 St.-Antonius-Gymnasium Lüdinghausen
-  Version: 1.3.4 (2026-11-05)
+  Version: 1.3.5 (2026-11-16)
   SPDX-License-Identifier: Apache-2.0
 
   Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,10 +15,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- pwa --><script src="pwa.js?v=300aa1c136" data-tool="tastaturtrainer" data-name="Tastaturtrainer" data-daten="ja" data-schluessel=""></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=18495b7bcf" data-tool="tastaturtrainer" data-name="Tastaturtrainer" data-daten="ja" data-schluessel=""></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tastaturtrainer</title>
-<meta name="version" content="1.3.4">
+<meta name="version" content="1.3.5">
 <meta name="description" content="Neun Übungen für den sicheren Umgang mit der Tastatur: Großbuchstaben, Umlaute, Satzzeichen, das @-Zeichen, E-Mail-Adressen und Tastenkürzel.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%8C%A8%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <script>try{var t=localStorage.getItem("browserwerkzeuge-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -426,15 +426,15 @@ kbd {
 
 <script>
 'use strict';
-const APP_VERSION = '1.3.4', APP_DATE = '2026-11-05';
+const APP_VERSION = '1.3.5', APP_DATE = '2026-11-16';
 
 /* =========================================================
    Hilfsfunktionen
    ========================================================= */
 const $ = (s, r = document) => r.querySelector(s);
-function el(tag, attrs = {}, ...kids) {
+function el(tag, attribute = {}, ...kinder) {
   const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
+  for (const [k, v] of Object.entries(attribute)) {
     if (v === null || v === undefined || v === false) continue;
     if (k === 'class') n.className = v;
     else if (k === 'text') n.textContent = v;
@@ -442,519 +442,551 @@ function el(tag, attrs = {}, ...kids) {
     else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v);
   }
-  for (const c of kids) if (c !== null && c !== undefined && c !== false) n.append(c);
+  for (const c of kinder) if (c !== null && c !== undefined && c !== false) n.append(c);
   return n;
 }
-const rand = n => Math.floor(Math.random() * n);
+const zufall = n => Math.floor(Math.random() * n);
 /* matchMedia: ältere Browser kennen nur addListener */
-function onMediaChange(mq, fn) {
-  if (mq.addEventListener) { mq.addEventListener('change', fn); return () => mq.removeEventListener('change', fn); }
-  if (mq.addListener) { mq.addListener(fn); return () => mq.removeListener(fn); }
+function beiAenderung(abfrage, funktion) {
+  if (abfrage.addEventListener) { abfrage.addEventListener('change', funktion); return () => abfrage.removeEventListener('change', funktion); }
+  if (abfrage.addListener) { abfrage.addListener(funktion); return () => abfrage.removeListener(funktion); }
   return () => {};
 }
-function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function fmt(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function mische(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = zufall(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function zeitText(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function cssWert(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
 /* Fortschritt: bleibt nur in diesem Browser gespeichert */
-const STORE_KEY = 'tastaturtrainer-v1';
-let progress = {};
-try { progress = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { progress = {}; }
-function saveProgress() { try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) {} }
+const SPEICHER = 'tastaturtrainer-v1';
+let fortschritt = {};
+try { fortschritt = JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch (e) { fortschritt = {}; }
+function speichereFortschritt() { try { localStorage.setItem(SPEICHER, JSON.stringify(fortschritt)); } catch (e) {} }
 
 /* =========================================================
    Tastatur-Layout: Deutsch (QWERTZ, ISO)
    ========================================================= */
-const LAYOUT_KEY = 'tastaturtrainer-layout';
-const detectedMac = /Mac|iPad|iPhone/.test(navigator.platform || '') || (navigator.userAgentData && navigator.userAgentData.platform === 'macOS');
-let layout = detectedMac ? 'mac' : 'win';
-try { const l = localStorage.getItem(LAYOUT_KEY); if (l === 'mac' || l === 'win') layout = l; } catch (e) {}
-const isMac = () => layout === 'mac';
-const MOD = () => (isMac() ? '⌘ cmd' : 'Strg');
+const LAYOUT_SPEICHER = 'tastaturtrainer-layout';
+const macErkannt = /Mac|iPad|iPhone/.test(navigator.platform || '') || (navigator.userAgentData && navigator.userAgentData.platform === 'macOS');
+let layout = macErkannt ? 'mac' : 'win';
+try { const l = localStorage.getItem(LAYOUT_SPEICHER); if (l === 'mac' || l === 'win') layout = l; } catch (e) {}
+const istMac = () => layout === 'mac';
+const BEFEHLSTASTE = () => (istMac() ? '⌘ cmd' : 'Strg');
 
-const letterCode = c => (c === 'z' ? 'KeyY' : c === 'y' ? 'KeyZ' : 'Key' + c.toUpperCase());
-const K = (code, n, s, w, extra) => Object.assign({ code, n, s, w: w || 1 }, extra || {});
-const LK = c => K(letterCode(c), c, c.toUpperCase(), 1, { letter: true, home: c === 'f' || c === 'j' });
-const ROWS = [
+const buchstabenCode = c => (c === 'z' ? 'KeyY' : c === 'y' ? 'KeyZ' : 'Key' + c.toUpperCase());
+const K = (code, n, s, w, zusatz) => Object.assign({ code, n, s, w: w || 1 }, zusatz || {});
+const buchstabenTaste = c => K(buchstabenCode(c), c, c.toUpperCase(), 1, { letter: true, home: c === 'f' || c === 'j' });
+const REIHEN = [
   [K('Backquote', '^', '°'), K('Digit1', '1', '!'), K('Digit2', '2', '"'), K('Digit3', '3', '§'), K('Digit4', '4', '$'), K('Digit5', '5', '%'),
    K('Digit6', '6', '&'), K('Digit7', '7', '/'), K('Digit8', '8', '('), K('Digit9', '9', ')'), K('Digit0', '0', '='), K('Minus', 'ß', '?'),
    K('Equal', '´', '`'), K('Backspace', '⌫ Rücktaste', null, 2, { special: true })],
-  [K('Tab', 'Tab ↹', null, 1.5, { special: true }), ...'qwertzuiop'.split('').map(LK), K('BracketLeft', 'ü', 'Ü', 1, { letter: true }),
+  [K('Tab', 'Tab ↹', null, 1.5, { special: true }), ...'qwertzuiop'.split('').map(buchstabenTaste), K('BracketLeft', 'ü', 'Ü', 1, { letter: true }),
    K('BracketRight', '+', '*'), K('Enter', 'Enter', null, 1.5, { special: true })],
-  [K('CapsLock', '⇩ Feststell', null, 1.75, { special: true }), ...'asdfghjkl'.split('').map(LK), K('Semicolon', 'ö', 'Ö', 1, { letter: true }),
+  [K('CapsLock', '⇩ Feststell', null, 1.75, { special: true }), ...'asdfghjkl'.split('').map(buchstabenTaste), K('Semicolon', 'ö', 'Ö', 1, { letter: true }),
    K('Quote', 'ä', 'Ä', 1, { letter: true }), K('Backslash', '#', "'"), K('Enter', '↵', null, 1.25, { special: true })],
-  [K('ShiftLeft', '⇧', null, 1.25, { special: true }), K('IntlBackslash', '<', '>'), ...'yxcvbnm'.split('').map(LK),
+  [K('ShiftLeft', '⇧', null, 1.25, { special: true }), K('IntlBackslash', '<', '>'), ...'yxcvbnm'.split('').map(buchstabenTaste),
    K('Comma', ',', ';'), K('Period', '.', ':'), K('Slash', '-', '_'), K('ShiftRight', '⇧ Umschalt', null, 2.75, { special: true })]
 ];
-const BOTTOM = {
-  win: [K('ControlLeft', 'Strg', null, 1.5, { special: true }), K('MetaLeft', 'Win', null, 1.25, { special: true }), K('AltLeft', 'Alt', null, 1.25, { special: true }),
-        K('Space', 'Leertaste', null, 8.25, { special: true }), K('AltRight', 'AltGr', null, 1.25, { special: true }), K('ControlRight', 'Strg', null, 1.5, { special: true })],
-  mac: [K('Fn', 'fn', null, 1, { special: true }), K('ControlLeft', 'ctrl', null, 1, { special: true }), K('AltLeft', '⌥ option', null, 1.25, { special: true }),
-        K('MetaLeft', '⌘ cmd', null, 1.5, { special: true }), K('Space', 'Leertaste', null, 7.5, { special: true }),
-        K('MetaRight', '⌘ cmd', null, 1.5, { special: true }), K('AltRight', '⌥ option', null, 1.25, { special: true })]
+const UNTEN = {
+  win: [
+    K('ControlLeft', 'Strg', null, 1.5, { special: true }), K('MetaLeft', 'Win', null, 1.25, { special: true }),
+    K('AltLeft', 'Alt', null, 1.25, { special: true }), K('Space', 'Leertaste', null, 8.25, { special: true }),
+    K('AltRight', 'AltGr', null, 1.25, { special: true }), K('ControlRight', 'Strg', null, 1.5, { special: true })],
+  mac: [
+    K('Fn', 'fn', null, 1, { special: true }), K('ControlLeft', 'ctrl', null, 1, { special: true }),
+    K('AltLeft', '⌥ option', null, 1.25, { special: true }),
+    K('MetaLeft', '⌘ cmd', null, 1.5, { special: true }), K('Space', 'Leertaste', null, 7.5, { special: true }),
+    K('MetaRight', '⌘ cmd', null, 1.5, { special: true }), K('AltRight', '⌥ option', null, 1.25, { special: true })]
 };
 /* Dritte Belegung: AltGr (Windows/Linux) bzw. ⌥ Option (Mac/iPad) */
-const ALT = {
-  win: { KeyQ: '@', KeyE: '€', Digit2: '²', Digit3: '³', Digit7: '{', Digit8: '[', Digit9: ']', Digit0: '}', Minus: '\\', BracketRight: '~', IntlBackslash: '|', KeyM: 'µ' },
+const ZUSATZ = {
+  win: {
+    KeyQ: '@', KeyE: '€', Digit2: '²', Digit3: '³', Digit7: '{', Digit8: '[', Digit9: ']', Digit0: '}',
+    Minus: '\\', BracketRight: '~', IntlBackslash: '|', KeyM: 'µ'
+  },
   mac: { KeyL: '@', KeyE: '€', Digit5: '[', Digit6: ']', Digit7: '|', Digit8: '{', Digit9: '}' }
 };
-const LEFT_HAND = new Set(['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT',
+const LINKE_HAND = new Set(['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT',
   'CapsLock', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'ShiftLeft', 'IntlBackslash', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB']);
-const DEAD = new Set(['^', '´', '`', '~']);
+const TOTTASTEN = new Set(['^', '´', '`', '~']);
 
-function charMap() {
+function zeichenTabelle() {
   const m = {};
-  const alt = ALT[layout];
-  ROWS.flat().forEach(k => {
+  const zusatzZeichen = ZUSATZ[layout];
+  REIHEN.flat().forEach(k => {
     if (k.special) return;
     if (!m[k.n]) m[k.n] = { code: k.code, mod: null, k };
     if (k.s && !m[k.s]) m[k.s] = { code: k.code, mod: 'shift', k };
-    if (alt[k.code] && !m[alt[k.code]]) m[alt[k.code]] = { code: k.code, mod: 'alt', k };
+    if (zusatzZeichen[k.code] && !m[zusatzZeichen[k.code]]) m[zusatzZeichen[k.code]] = { code: k.code, mod: 'alt', k };
   });
   m[' '] = { code: 'Space', mod: null };
-  if (isMac()) m['\\'] = { code: 'Digit7', mod: 'altshift', k: ROWS[0][7] };
+  if (istMac()) m['\\'] = { code: 'Digit7', mod: 'altshift', k: REIHEN[0][7] };
   return m;
 }
-function keyName(k) { return k.letter ? k.n.toUpperCase() : k.n; }
-function describe(ch) {
-  if (ch === ' ') return '<kbd>Leertaste</kbd>';
-  const e = charMap()[ch]; if (!e || !e.k) return '';
-  const name = '<kbd>' + esc(keyName(e.k)) + '</kbd>';
+function tastenName(k) { return k.letter ? k.n.toUpperCase() : k.n; }
+function beschreibe(zeichen) {
+  if (zeichen === ' ') return '<kbd>Leertaste</kbd>';
+  const e = zeichenTabelle()[zeichen]; if (!e || !e.k) return '';
+  const name = '<kbd>' + esc(tastenName(e.k)) + '</kbd>';
   if (e.mod === 'shift') return '<kbd>⇧ Umschalt</kbd> + ' + name;
-  if (e.mod === 'alt') return (isMac() ? '<kbd>⌥ option</kbd> + ' : '<kbd>AltGr</kbd> + ') + name;
+  if (e.mod === 'alt') return (istMac() ? '<kbd>⌥ option</kbd> + ' : '<kbd>AltGr</kbd> + ') + name;
   if (e.mod === 'altshift') return '<kbd>⌥ option</kbd> + <kbd>⇧ Umschalt</kbd> + ' + name;
   return 'Taste ' + name;
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
-const showChar = ch => (ch === ' ' ? 'Leerzeichen' : ch);
+const zeigeZeichen = zeichen => (zeichen === ' ' ? 'Leerzeichen' : zeichen);
 
 /* Bildschirmtastatur: zeigt, welche Taste(n) als Nächstes gebraucht werden */
-function makeKeyboard() {
-  const box = el('div', { class: 'kbd', 'aria-hidden': 'true' });
-  const byCode = {};
-  const alt = ALT[layout];
-  ROWS.concat([BOTTOM[layout]]).forEach(row => {
+function baueTastatur() {
+  const kasten = el('div', { class: 'kbd', 'aria-hidden': 'true' });
+  const nachCode = {};
+  const zusatzZeichen = ZUSATZ[layout];
+  REIHEN.concat([UNTEN[layout]]).forEach(reihe => {
     const r = el('div', { class: 'krow' });
-    row.forEach(k => {
+    reihe.forEach(k => {
       const d = el('div', { class: 'key' + (k.special ? ' special' : '') + (k.home ? ' home' : ''), style: '--w:' + k.w });
       if (k.special || k.letter) d.append(el('span', { class: 'kc', text: k.letter ? k.n.toUpperCase() : k.n }));
       else { d.append(el('span', { class: 'ks', text: k.s || '' }), el('span', { class: 'kn', text: k.n })); }
-      if (alt[k.code]) d.append(el('span', { class: 'ka', text: alt[k.code] }));
+      if (zusatzZeichen[k.code]) d.append(el('span', { class: 'ka', text: zusatzZeichen[k.code] }));
       r.append(d);
-      (byCode[k.code] = byCode[k.code] || []).push(d);
+      (nachCode[k.code] = nachCode[k.code] || []).push(d);
     });
-    box.append(r);
+    kasten.append(r);
   });
-  const mark = (code, cls) => (byCode[code] || []).forEach(d => d.classList.add(cls));
-  function clear() { box.querySelectorAll('.hl, .mod').forEach(d => d.classList.remove('hl', 'mod')); }
-  function show(what) {
-    clear();
-    if (!what) return;
-    if (what === 'Backspace' || what === 'Enter' || what === 'Space') { mark(what, 'hl'); return; }
-    const e = charMap()[what]; if (!e) return;
-    mark(e.code, 'hl');
-    if (e.mod === 'shift' || e.mod === 'altshift') mark(LEFT_HAND.has(e.code) ? 'ShiftRight' : 'ShiftLeft', 'mod');
-    if (e.mod === 'alt' || e.mod === 'altshift') { if (isMac()) { mark('AltLeft', 'mod'); mark('AltRight', 'mod'); } else mark('AltRight', 'mod'); }
+  const markiere = (code, klasse) => (nachCode[code] || []).forEach(d => d.classList.add(klasse));
+  function leere() { kasten.querySelectorAll('.hl, .mod').forEach(d => d.classList.remove('hl', 'mod')); }
+  function zeige(was) {
+    leere();
+    if (!was) return;
+    if (was === 'Backspace' || was === 'Enter' || was === 'Space') { markiere(was, 'hl'); return; }
+    const e = zeichenTabelle()[was]; if (!e) return;
+    markiere(e.code, 'hl');
+    if (e.mod === 'shift' || e.mod === 'altshift') markiere(LINKE_HAND.has(e.code) ? 'ShiftRight' : 'ShiftLeft', 'mod');
+    if (e.mod === 'alt' || e.mod === 'altshift') {
+      if (istMac()) markiere('AltLeft', 'mod');       // Mac: beide Wahltasten, sonst nur AltGr
+      markiere('AltRight', 'mod');
+    }
   }
-  const down = e => (byCode[e.code] || []).forEach(d => d.classList.add('pressed'));
-  const up = e => (byCode[e.code] || []).forEach(d => d.classList.remove('pressed'));
-  const blur = () => box.querySelectorAll('.pressed').forEach(d => d.classList.remove('pressed'));
-  document.addEventListener('keydown', down); document.addEventListener('keyup', up); window.addEventListener('blur', blur);
-  return { el: box, show, clear, destroy() { document.removeEventListener('keydown', down); document.removeEventListener('keyup', up); window.removeEventListener('blur', blur); } };
+  const druecken = e => (nachCode[e.code] || []).forEach(d => d.classList.add('pressed'));
+  const loslassen = e => (nachCode[e.code] || []).forEach(d => d.classList.remove('pressed'));
+  const beiFokusverlust = () => kasten.querySelectorAll('.pressed').forEach(d => d.classList.remove('pressed'));
+  document.addEventListener('keydown', druecken); document.addEventListener('keyup', loslassen); window.addEventListener('blur', beiFokusverlust);
+  return {
+    el: kasten, zeige, leere,
+    entferne() {
+      document.removeEventListener('keydown', druecken);
+      document.removeEventListener('keyup', loslassen);
+      window.removeEventListener('blur', beiFokusverlust);
+    }
+  };
 }
 
 /* =========================================================
    Übungen
    ========================================================= */
-const LEVELS = [
-  { id: 'tasten', title: 'Tasten finden', short: 'Buchstaben, Zahlen und wichtige Tasten',
-    intro: 'Auf der Tastatur sind die Buchstaben nicht nach dem Alphabet sortiert. Hier lernst du, wo die wichtigsten Tasten liegen.', run: levelKeys },
-  { id: 'gross', title: 'Großbuchstaben', short: 'Mit der Umschalttaste ⇧ groß schreiben',
-    intro: 'Für einen Großbuchstaben hältst du die Umschalttaste ⇧ gedrückt und tippst dann den Buchstaben. Nimm am besten die Umschalttaste auf der anderen Seite der Tastatur.',
-    run: (s, a) => typingLevel(s, a, ['Hund', 'Katze', 'Schule', 'Der Ball ist rot.', 'Am Montag haben wir Sport.']) },
-  { id: 'umlaute', title: 'Umlaute und ß', short: 'ä, ö, ü und das scharfe S',
-    intro: 'Die Umlaute ä, ö und ü haben eigene Tasten rechts auf der Tastatur. Das ß liegt oben rechts neben der Null.',
-    run: (s, a) => typingLevel(s, a, ['Käse', 'Tür', 'Öl', 'Straße', 'Größe', 'Äpfel und Möhren schmecken süß.']) },
-  { id: 'satzzeichen', title: 'Satzzeichen', short: 'Zeichen, die oben auf den Tasten stehen',
-    intro: 'Viele Zeichen stehen oben auf den Tasten, zum Beispiel ! ? oder :. Um sie zu tippen, hältst du die Umschalttaste ⇧ gedrückt.',
-    run: (s, a) => typingLevel(s, a, ['Hallo!', 'Wie spät ist es?', 'Uhrzeit: 8:15', '"Guten Morgen", sagt sie.', 'Rechne: (3 + 4) / 7 = 1']) },
-  { id: 'sonderzeichen', title: 'Das @ und mehr', short: 'Sonderzeichen mit AltGr oder ⌥',
-    intro: () => isMac()
+const UEBUNGEN = [
+  { id: 'tasten', titel: 'Tasten finden', kurz: 'Buchstaben, Zahlen und wichtige Tasten',
+    einleitung: 'Auf der Tastatur sind die Buchstaben nicht nach dem Alphabet sortiert. Hier lernst du, wo die wichtigsten Tasten liegen.', starte: uebungTasten },
+  { id: 'gross', titel: 'Großbuchstaben', kurz: 'Mit der Umschalttaste ⇧ groß schreiben',
+    einleitung: 'Für einen Großbuchstaben hältst du die Umschalttaste ⇧ gedrückt und tippst dann den Buchstaben. Nimm am besten die Umschalttaste auf der anderen Seite der Tastatur.',
+    starte: (s, a) => uebungAbtippen(s, a, ['Hund', 'Katze', 'Schule', 'Der Ball ist rot.', 'Am Montag haben wir Sport.']) },
+  { id: 'umlaute', titel: 'Umlaute und ß', kurz: 'ä, ö, ü und das scharfe S',
+    einleitung: 'Die Umlaute ä, ö und ü haben eigene Tasten rechts auf der Tastatur. Das ß liegt oben rechts neben der Null.',
+    starte: (s, a) => uebungAbtippen(s, a, ['Käse', 'Tür', 'Öl', 'Straße', 'Größe', 'Äpfel und Möhren schmecken süß.']) },
+  { id: 'satzzeichen', titel: 'Satzzeichen', kurz: 'Zeichen, die oben auf den Tasten stehen',
+    einleitung: 'Viele Zeichen stehen oben auf den Tasten, zum Beispiel ! ? oder :. Um sie zu tippen, hältst du die Umschalttaste ⇧ gedrückt.',
+    starte: (s, a) => uebungAbtippen(s, a, ['Hallo!', 'Wie spät ist es?', 'Uhrzeit: 8:15', '"Guten Morgen", sagt sie.', 'Rechne: (3 + 4) / 7 = 1']) },
+  { id: 'sonderzeichen', titel: 'Das @ und mehr', kurz: 'Sonderzeichen mit AltGr oder ⌥',
+    einleitung: () => istMac()
       ? 'Manche Zeichen sind auf der Taste gar nicht abgebildet. Auf dem Mac und dem iPad erreichst du sie mit der Wahltaste ⌥ (option) – das @ zum Beispiel mit ⌥ + L.'
       : 'Manche Zeichen stehen klein unten rechts auf der Taste. Du erreichst sie mit der Taste AltGr rechts neben der Leertaste – das @ zum Beispiel mit AltGr + Q.',
-    run: (s, a) => typingLevel(s, a, ['@', '€', 'Das Buch kostet 12 €.', 'lea@beispiel.de', '[ ]', '{ }', 'ja | nein']) },
-  { id: 'email', title: 'E-Mail-Adressen', short: 'Adressen fehlerfrei eintippen',
-    intro: 'Eine E-Mail-Adresse besteht aus einem Namen, dem @ und einer Adresse wie beispiel.de. Sie enthält keine Leerzeichen und wird meist kleingeschrieben. Schon ein falsches Zeichen, und die Mail kommt nicht an!',
-    run: (s, a) => typingLevel(s, a, ['info@beispiel.de', 'lea.schmidt@beispiel.de', 'fussball-fan@beispiel.de', 'tom_becker@beispiel.de', 'hausaufgaben.6a@beispiel.de']) },
-  { id: 'verbessern', title: 'Fehler verbessern', short: 'Mit Pfeiltasten, Rücktaste und Entf',
-    intro: 'Tippfehler passieren jedem. Du musst dann nicht alles neu schreiben: Setze den Schreibstrich an die richtige Stelle und verbessere nur den Fehler.', run: levelFix, noErrors: true },
-  { id: 'kuerzel', title: 'Tastenkürzel', short: 'Markieren, kopieren, einfügen, rückgängig',
-    intro: () => `Mit Tastenkürzeln geht vieles schneller. Du hältst ${isMac() ? 'die Befehlstaste ⌘ (cmd)' : 'die Taste Strg'} gedrückt und tippst dazu einen Buchstaben. Das funktioniert in fast allen Programmen.`,
-    run: levelShortcuts, noErrors: true },
-  { id: 'abschluss', title: 'Abschlusstext', short: 'Einen ganzen Text abschreiben',
-    intro: 'Zum Schluss schreibst du einen ganzen Text ab. Achte zuerst darauf, genau zu tippen – schneller wirst du mit der Übung von ganz allein.',
-    run: (s, a) => typingLevel(s, a, ['Mit der Tastatur kannst du Texte schreiben, E-Mails an info@beispiel.de schicken und im Internet suchen. Übung macht den Meister!'], { speed: true }) }
+    starte: (s, a) => uebungAbtippen(s, a, ['@', '€', 'Das Buch kostet 12 €.', 'lea@beispiel.de', '[ ]', '{ }', 'ja | nein']) },
+  { id: 'email', titel: 'E-Mail-Adressen', kurz: 'Adressen fehlerfrei eintippen',
+    einleitung: 'Eine E-Mail-Adresse besteht aus einem Namen, dem @ und einer Adresse wie beispiel.de. Sie enthält keine Leerzeichen und wird meist kleingeschrieben. Schon ein falsches Zeichen, und die Mail kommt nicht an!',
+    starte: (s, a) => uebungAbtippen(s, a, ['info@beispiel.de', 'lea.schmidt@beispiel.de', 'fussball-fan@beispiel.de', 'tom_becker@beispiel.de', 'hausaufgaben.6a@beispiel.de']) },
+  { id: 'verbessern', titel: 'Fehler verbessern', kurz: 'Mit Pfeiltasten, Rücktaste und Entf',
+    einleitung: 'Tippfehler passieren jedem. Du musst dann nicht alles neu schreiben: Setze den Schreibstrich an die richtige Stelle und verbessere nur den Fehler.', starte: uebungVerbessern, ohneFehler: true },
+  { id: 'kuerzel', titel: 'Tastenkürzel', kurz: 'Markieren, kopieren, einfügen, rückgängig',
+    einleitung: () => `Mit Tastenkürzeln geht vieles schneller. Du hältst ${istMac() ? 'die Befehlstaste ⌘ (cmd)' : 'die Taste Strg'} gedrückt und tippst dazu einen Buchstaben. Das funktioniert in fast allen Programmen.`,
+    starte: uebungTastenkuerzel, ohneFehler: true },
+  { id: 'abschluss', titel: 'Abschlusstext', kurz: 'Einen ganzen Text abschreiben',
+    einleitung: 'Zum Schluss schreibst du einen ganzen Text ab. Achte zuerst darauf, genau zu tippen – schneller wirst du mit der Übung von ganz allein.',
+    starte: (s, a) => uebungAbtippen(s, a, ['Mit der Tastatur kannst du Texte schreiben, E-Mails an info@beispiel.de schicken und im Internet suchen. Übung macht den Meister!'], { tempo: true }) }
 ];
 
 /* ---------- Gemeinsame Tipp-Übung ---------- */
-function typingLevel(stage, api, items, opts = {}) {
-  const total = items.length;
-  let idx = 0, wasWrong = false, busy = false, startT = null, spans = [];
-  const line = el('p', { class: 'type-target' });
-  const input = el('input', { class: 'type-input', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Hier tippst du' });
-  const caps = el('p', { class: 'caps-warn', hidden: 'hidden', text: '⚠️ Die Feststelltaste ⇩ ist eingeschaltet. Drücke sie einmal, um sie wieder auszuschalten.' });
-  const hint = el('p', { class: 'key-hint', 'aria-live': 'polite' });
-  const kb = makeKeyboard();
-  stage.append(el('p', { class: 'fix-label', text: 'Vorlage:' }), line, input, caps, hint, kb.el);
-  api.task(opts.speed
+function uebungAbtippen(buehne, api, vorlagen, optionen = {}) {
+  const gesamt = vorlagen.length;
+  let index = 0, warFalsch = false, beschaeftigt = false, tippBeginn = null, zeichenFelder = [];
+  const vorlage = el('p', { class: 'type-target' });
+  const eingabe = el('input', {
+    class: 'type-input', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
+    'aria-label': 'Hier tippst du'
+  });
+  const feststellWarnung = el('p', { class: 'caps-warn', hidden: 'hidden', text: '⚠️ Die Feststelltaste ⇩ ist eingeschaltet. Drücke sie einmal, um sie wieder auszuschalten.' });
+  const hinweis = el('p', { class: 'key-hint', 'aria-live': 'polite' });
+  const tastatur = baueTastatur();
+  buehne.append(el('p', { class: 'fix-label', text: 'Vorlage:' }), vorlage, eingabe, feststellWarnung, hinweis, tastatur.el);
+  api.aufgabe(optionen.tempo
     ? 'Tippe den Text in das blaue Feld. Die Zeit läuft ab deinem ersten Tastendruck.'
     : 'Tippe die Vorlage genau ab – mit großen und kleinen Buchstaben. Das gelbe Zeichen ist als Nächstes dran; die Bildschirmtastatur zeigt dir, welche Tasten du brauchst.');
-  const norm = s => s.replace(/[„“”]/g, '"').replace(/[‚‘’]/g, "'");
+  const normiere = s => s.replace(/[„“”]/g, '"').replace(/[‚‘’]/g, "'");
 
-  function load() {
-    const t = items[idx];
-    spans = [...t].map(ch => el('span', { class: 'ch', text: ch }));
-    line.replaceChildren(...spans);
-    input.value = ''; wasWrong = false;
-    api.steps(idx, total); update(); input.focus();
+  function lade() {
+    const t = vorlagen[index];
+    zeichenFelder = [...t].map(zeichen => el('span', { class: 'ch', text: zeichen }));
+    vorlage.replaceChildren(...zeichenFelder);
+    eingabe.value = ''; warFalsch = false;
+    api.schritte(index, gesamt); aktualisiere(); eingabe.focus();
   }
-  function update() {
-    const t = items[idx], v = norm(input.value);
+  function aktualisiere() {
+    const t = vorlagen[index], v = normiere(eingabe.value);
     let k = 0; while (k < v.length && k < t.length && v[k] === t[k]) k++;
-    const wrong = v.length > k;
-    spans.forEach((sp, i) => { sp.className = 'ch' + (i < k ? ' ok' : '') + (wrong && i === k ? ' bad' : '') + (!wrong && i === k ? ' cur' : ''); });
-    input.classList.toggle('wrong', wrong);
-    if (wrong) {
-      if (!wasWrong) {
-        const typed = v[k];
-        let msg = 'Tippfehler! Lösche das Zeichen mit der Rücktaste ⌫.';
-        if (t[k] && typed && typed.toLowerCase() === t[k].toLowerCase()) msg = typed === typed.toUpperCase() ? 'Hier muss ein kleiner Buchstabe hin. Lösche ihn mit der Rücktaste ⌫.' : 'Hier muss ein Großbuchstabe hin. Lösche ihn mit der Rücktaste ⌫.';
-        api.miss(msg);
+    const falsch = v.length > k;
+    zeichenFelder.forEach((sp, i) => { sp.className = 'ch' + (i < k ? ' ok' : '') + (falsch && i === k ? ' bad' : '') + (!falsch && i === k ? ' cur' : ''); });
+    eingabe.classList.toggle('wrong', falsch);
+    if (falsch) {
+      if (!warFalsch) {
+        const getippt = v[k];
+        let meldung = 'Tippfehler! Lösche das Zeichen mit der Rücktaste ⌫.';
+        if (t[k] && getippt && getippt.toLowerCase() === t[k].toLowerCase()) {
+          meldung = getippt === getippt.toUpperCase()
+            ? 'Hier muss ein kleiner Buchstabe hin. Lösche ihn mit der Rücktaste ⌫.'
+            : 'Hier muss ein Großbuchstabe hin. Lösche ihn mit der Rücktaste ⌫.';
+        }
+        api.tippfehler(meldung);
       }
-      wasWrong = true;
-      kb.show('Backspace');
-      hint.innerHTML = 'Lösche das falsche Zeichen mit der Taste <kbd>⌫ Rücktaste</kbd>.';
+      warFalsch = true;
+      tastatur.zeige('Backspace');
+      hinweis.innerHTML = 'Lösche das falsche Zeichen mit der Taste <kbd>⌫ Rücktaste</kbd>.';
       return;
     }
-    if (wasWrong) api.say('');
-    wasWrong = false;
+    if (warFalsch) api.sage('');
+    warFalsch = false;
     if (k < t.length) {
-      kb.show(t[k]);
-      hint.innerHTML = 'Als Nächstes: <b>' + esc(showChar(t[k])) + '</b> – ' + (describe(t[k]) || 'diese Taste');
+      tastatur.zeige(t[k]);
+      hinweis.innerHTML = 'Als Nächstes: <b>' + esc(zeigeZeichen(t[k])) + '</b> – ' + (beschreibe(t[k]) || 'diese Taste');
       return;
     }
-    if (busy) return;
-    busy = true; kb.clear(); hint.textContent = ''; input.blur();
-    idx++; api.steps(idx, total);
-    if (idx >= total) {
-      let extra;
-      if (opts.speed && startT) {
-        const min = (performance.now() - startT) / 60000;
-        extra = `Dein Tempo: etwa ${Math.round(items.join('').length / min)} Anschläge pro Minute.`;
+    if (beschaeftigt) return;
+    beschaeftigt = true; tastatur.leere(); hinweis.textContent = ''; eingabe.blur();
+    index++; api.schritte(index, gesamt);
+    if (index >= gesamt) {
+      let zusatz;
+      if (optionen.tempo && tippBeginn) {
+        const minuten = (performance.now() - tippBeginn) / 60000;
+        zusatz = `Dein Tempo: etwa ${Math.round(vorlagen.join('').length / minuten)} Anschläge pro Minute.`;
       }
-      api.later(() => api.done(extra), 500);
+      api.spaeter(() => api.fertig(zusatz), 500);
       return;
     }
-    api.good(idx === total - 1 ? 'Richtig! Noch eine Zeile.' : 'Richtig!');
-    api.later(() => { busy = false; load(); }, 700);
+    api.lob(index === gesamt - 1 ? 'Richtig! Noch eine Zeile.' : 'Richtig!');
+    api.spaeter(() => { beschaeftigt = false; lade(); }, 700);
   }
-  input.addEventListener('input', () => { if (!startT) startT = performance.now(); update(); });
-  input.addEventListener('keydown', e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); });
-  input.addEventListener('paste', e => { e.preventDefault(); api.say('Einfügen gilt hier nicht – bitte selbst tippen. 😉', 'bad'); });
-  input.addEventListener('drop', e => e.preventDefault());
-  stage.addEventListener('click', () => { if (!busy) input.focus(); });
-  load();
-  return () => kb.destroy();
+  eingabe.addEventListener('input', () => { if (!tippBeginn) tippBeginn = performance.now(); aktualisiere(); });
+  eingabe.addEventListener('keydown', e => { if (e.getModifierState) feststellWarnung.hidden = !e.getModifierState('CapsLock'); });
+  eingabe.addEventListener('paste', e => { e.preventDefault(); api.sage('Einfügen gilt hier nicht – bitte selbst tippen. 😉', 'bad'); });
+  eingabe.addEventListener('drop', e => e.preventDefault());
+  buehne.addEventListener('click', () => { if (!beschaeftigt) eingabe.focus(); });
+  lade();
+  return () => tastatur.entferne();
 }
 
 /* ---------- 1 Tasten finden ---------- */
-function levelKeys(stage, api) {
-  const letters = shuffle(['a', 's', 'd', 'f', 'j', 'k', 'l', 'e', 'r', 'u', 'i', 'n', 'm', 'z', 'y', '4', '7', '0']).slice(0, 7);
-  const seq = shuffle(letters.concat(['Leertaste', 'Enter', 'Rücktaste']));
-  const total = seq.length; let idx = 0, busy = false;
-  const big = el('div', { class: 'big-key', 'aria-live': 'polite' });
-  const kb = makeKeyboard();
-  stage.append(big, kb.el);
-  const SPECIAL = { 'Leertaste': 'Space', 'Enter': 'Enter', 'Rücktaste': 'Backspace' };
-  function load() {
-    const t = seq[idx];
-    big.textContent = SPECIAL[t] ? (t === 'Rücktaste' ? '⌫ Rücktaste' : t === 'Enter' ? 'Enter ↵' : 'Leertaste') : t.toUpperCase();
-    big.classList.toggle('word', !!SPECIAL[t]);
-    if (idx < 5) { kb.show(SPECIAL[t] || t); api.task('Drücke auf deiner Tastatur die Taste, die oben groß angezeigt wird. Auf der Bildschirmtastatur ist sie gelb markiert.'); }
-    else { kb.clear(); api.task('Jetzt ohne gelbe Hilfe: Finde die angezeigte Taste allein.'); }
-    api.steps(idx, total);
+function uebungTasten(buehne, api) {
+  const buchstaben = mische(['a', 's', 'd', 'f', 'j', 'k', 'l', 'e', 'r', 'u', 'i', 'n', 'm', 'z', 'y', '4', '7', '0']).slice(0, 7);
+  const folge = mische(buchstaben.concat(['Leertaste', 'Enter', 'Rücktaste']));
+  const gesamt = folge.length; let index = 0, beschaeftigt = false;
+  const grossanzeige = el('div', { class: 'big-key', 'aria-live': 'polite' });
+  const tastatur = baueTastatur();
+  buehne.append(grossanzeige, tastatur.el);
+  const SONDERTASTEN = { 'Leertaste': 'Space', 'Enter': 'Enter', 'Rücktaste': 'Backspace' };
+  function lade() {
+    const t = folge[index];
+    grossanzeige.textContent = SONDERTASTEN[t] ? (t === 'Rücktaste' ? '⌫ Rücktaste' : t === 'Enter' ? 'Enter ↵' : 'Leertaste') : t.toUpperCase();
+    grossanzeige.classList.toggle('word', !!SONDERTASTEN[t]);
+    if (index < 5) { tastatur.zeige(SONDERTASTEN[t] || t); api.aufgabe('Drücke auf deiner Tastatur die Taste, die oben groß angezeigt wird. Auf der Bildschirmtastatur ist sie gelb markiert.'); }
+    else { tastatur.leere(); api.aufgabe('Jetzt ohne gelbe Hilfe: Finde die angezeigte Taste allein.'); }
+    api.schritte(index, gesamt);
   }
-  const ignore = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Tab', 'Escape', 'Dead', 'Fn', 'OS'];
-  function nameOf(e) {
+  const ignoriert = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Tab', 'Escape', 'Dead', 'Fn', 'OS'];
+  function nenneTaste(e) {
     if (e.key === ' ') return 'die Leertaste';
     if (e.key === 'Enter') return 'Enter';
     if (e.key === 'Backspace') return 'die Rücktaste';
     return e.key.length === 1 ? `die Taste »${e.key.toUpperCase()}«` : `die Taste »${e.key}«`;
   }
-  function onKey(e) {
-    if (e.repeat || busy || typeof e.key !== 'string' || ignore.includes(e.key) || e.ctrlKey || e.metaKey) return;
+  function beiTaste(e) {
+    if (e.repeat || beschaeftigt || typeof e.key !== 'string' || ignoriert.includes(e.key) || e.ctrlKey || e.metaKey) return;
     if (e.target && e.target.closest && e.target.closest('input, textarea')) return;
     /* Pfeil-, Funktions- und sonstige Steuertasten einfach übergehen */
     if (e.key.length > 1 && e.key !== 'Enter' && e.key !== 'Backspace') return;
-    const t = seq[idx];
+    const t = folge[index];
     if (e.key === ' ' || e.key === 'Backspace' || e.key === 'Enter') e.preventDefault();
-    const ok = SPECIAL[t] ? (t === 'Leertaste' ? e.key === ' ' : e.key === (t === 'Enter' ? 'Enter' : 'Backspace')) : e.key.toLowerCase() === t;
-    if (!ok) { api.miss(`Das war ${nameOf(e)}. Gesucht ist ${SPECIAL[t] ? 'die Taste ' + t : '»' + t.toUpperCase() + '«'}.`); return; }
-    idx++; api.steps(idx, total);
-    if (idx >= total) { busy = true; kb.clear(); api.later(() => api.done(), 300); return; }
-    api.good(idx === 5 ? 'Klasse! Ab jetzt ohne gelbe Hilfe.' : 'Richtig!');
-    load();
+    const ok = SONDERTASTEN[t] ? (t === 'Leertaste' ? e.key === ' ' : e.key === (t === 'Enter' ? 'Enter' : 'Backspace')) : e.key.toLowerCase() === t;
+    if (!ok) { api.tippfehler(`Das war ${nenneTaste(e)}. Gesucht ist ${SONDERTASTEN[t] ? 'die Taste ' + t : '»' + t.toUpperCase() + '«'}.`); return; }
+    index++; api.schritte(index, gesamt);
+    if (index >= gesamt) { beschaeftigt = true; tastatur.leere(); api.spaeter(() => api.fertig(), 300); return; }
+    api.lob(index === 5 ? 'Klasse! Ab jetzt ohne gelbe Hilfe.' : 'Richtig!');
+    lade();
   }
-  document.addEventListener('keydown', onKey);
-  load();
-  return () => { document.removeEventListener('keydown', onKey); kb.destroy(); };
+  document.addEventListener('keydown', beiTaste);
+  lade();
+  return () => { document.removeEventListener('keydown', beiTaste); tastatur.entferne(); };
 }
 
 /* ---------- 7 Fehler verbessern ---------- */
-function levelFix(stage, api) {
-  const items = [
+function uebungVerbessern(buehne, api) {
+  const vorlagen = [
     ['Der Hunt bellt laut.', 'Der Hund bellt laut.'],
     ['Ich gehe gerne zur Schulle.', 'Ich gehe gerne zur Schule.'],
     ['Heute ist Montga.', 'Heute ist Montag.'],
     ['wir lernen tippen.', 'Wir lernen tippen.'],
     ['Meine Adresse: lea@beispeil.de', 'Meine Adresse: lea@beispiel.de']
   ];
-  const total = items.length; let idx = 0, busy = false;
-  const target = el('p', { class: 'type-target' });
-  const input = el('input', { class: 'type-input', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Text zum Verbessern' });
-  stage.append(el('p', { class: 'fix-label', text: 'So soll es richtig heißen:' }), target, el('p', { class: 'fix-label', text: 'Verbessere diesen Text:' }), input);
-  api.task('Im blauen Feld steckt ein Fehler. Schreibe nicht alles neu, sondern verbessere nur den Fehler: Klicke an die Stelle oder bewege den Schreibstrich mit den Pfeiltasten <kbd>←</kbd> <kbd>→</kbd>. Die <kbd>⌫ Rücktaste</kbd> löscht links vom Strich, <kbd>Entf</kbd> löscht rechts davon.');
-  const norm = s => s.replace(/[„“”]/g, '"');
-  function load() {
-    const [wrong, right] = items[idx];
-    target.textContent = right; input.value = wrong;
-    input.focus(); input.setSelectionRange(wrong.length, wrong.length);
-    api.steps(idx, total);
+  const gesamt = vorlagen.length; let index = 0, beschaeftigt = false;
+  const ziel = el('p', { class: 'type-target' });
+  const eingabe = el('input', {
+    class: 'type-input', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
+    'aria-label': 'Text zum Verbessern'
+  });
+  buehne.append(el('p', { class: 'fix-label', text: 'So soll es richtig heißen:' }), ziel, el('p', { class: 'fix-label', text: 'Verbessere diesen Text:' }), eingabe);
+  api.aufgabe('Im blauen Feld steckt ein Fehler. Schreibe nicht alles neu, sondern verbessere nur den Fehler: Klicke an die Stelle oder bewege den Schreibstrich mit den Pfeiltasten <kbd>←</kbd> <kbd>→</kbd>. Die <kbd>⌫ Rücktaste</kbd> löscht links vom Strich, <kbd>Entf</kbd> löscht rechts davon.');
+  const normiere = s => s.replace(/[„“”]/g, '"');
+  function lade() {
+    const [falsch, richtig] = vorlagen[index];
+    ziel.textContent = richtig; eingabe.value = falsch;
+    eingabe.focus(); eingabe.setSelectionRange(falsch.length, falsch.length);
+    api.schritte(index, gesamt);
   }
-  input.addEventListener('input', () => {
-    if (busy) return;
-    if (input.value.length === 0) { api.say('Nicht alles löschen – nur den Fehler verbessern. Mit Strg + Z bekommst du den Text zurück.', 'bad'); return; }
-    if (norm(input.value) === items[idx][1]) {
-      busy = true; idx++; api.steps(idx, total);
-      if (idx >= total) { api.later(() => api.done(), 500); return; }
-      api.good('Verbessert!');
-      api.later(() => { busy = false; load(); }, 800);
+  eingabe.addEventListener('input', () => {
+    if (beschaeftigt) return;
+    if (eingabe.value.length === 0) { api.sage('Nicht alles löschen – nur den Fehler verbessern. Mit Strg + Z bekommst du den Text zurück.', 'bad'); return; }
+    if (normiere(eingabe.value) === vorlagen[index][1]) {
+      beschaeftigt = true; index++; api.schritte(index, gesamt);
+      if (index >= gesamt) { api.spaeter(() => api.fertig(), 500); return; }
+      api.lob('Verbessert!');
+      api.spaeter(() => { beschaeftigt = false; lade(); }, 800);
     }
   });
-  load();
+  lade();
 }
 
 /* ---------- 8 Tastenkürzel ---------- */
-function levelShortcuts(stage, api) {
-  const M = MOD();
+function uebungTastenkuerzel(buehne, api) {
+  const M = BEFEHLSTASTE();
   const text = 'Mit Tastenkürzeln arbeitest du viel schneller.';
-  const src = el('textarea', { class: 'sc-area', rows: '2', readonly: 'readonly', 'aria-label': 'Text zum Kopieren' });
-  src.value = text;
-  const dst = el('textarea', { class: 'sc-area', rows: '2', placeholder: 'Hier einfügen …', 'aria-label': 'Feld zum Einfügen' });
-  stage.append(el('p', { class: 'fix-label', text: 'Oberes Feld:' }), src, el('p', { class: 'fix-label', text: 'Unteres Feld:' }), dst);
-  const TASKS = [
+  const oberesFeld = el('textarea', { class: 'sc-area', rows: '2', readonly: 'readonly', 'aria-label': 'Text zum Kopieren' });
+  oberesFeld.value = text;
+  const unteresFeld = el('textarea', { class: 'sc-area', rows: '2', placeholder: 'Hier einfügen …', 'aria-label': 'Feld zum Einfügen' });
+  buehne.append(el('p', { class: 'fix-label', text: 'Oberes Feld:' }), oberesFeld, el('p', { class: 'fix-label', text: 'Unteres Feld:' }), unteresFeld);
+  const AUFGABEN = [
     `Klicke in das <b>obere Feld</b> und markiere den ganzen Text mit <kbd>${M}</kbd> + <kbd>A</kbd> (A wie »alles«).`,
     `Kopiere den markierten Text mit <kbd>${M}</kbd> + <kbd>C</kbd> (C wie »copy«).`,
     `Klicke in das <b>untere Feld</b> und füge den Text mit <kbd>${M}</kbd> + <kbd>V</kbd> ein.`,
     `Oh, das war doch falsch! Mache das Einfügen mit <kbd>${M}</kbd> + <kbd>Z</kbd> wieder rückgängig.`
   ];
-  let step = 0;
-  const isMod = e => e.ctrlKey || e.metaKey;
-  function next(msg) {
-    step++; api.steps(step, TASKS.length);
-    if (step >= TASKS.length) { api.later(() => api.done(), 500); return; }
-    api.good(msg); api.task(TASKS[step]);
+  let schritt = 0;
+  const mitBefehlstaste = e => e.ctrlKey || e.metaKey;
+  function naechste(meldung) {
+    schritt++; api.schritte(schritt, AUFGABEN.length);
+    if (schritt >= AUFGABEN.length) { api.spaeter(() => api.fertig(), 500); return; }
+    api.lob(meldung); api.aufgabe(AUFGABEN[schritt]);
   }
-  src.addEventListener('keydown', e => {
-    if (step === 0 && isMod(e) && e.key.toLowerCase() === 'a') {
-      setTimeout(() => { if (src.selectionStart === 0 && src.selectionEnd === src.value.length) next('Alles markiert!'); }, 30);
+  oberesFeld.addEventListener('keydown', e => {
+    if (schritt === 0 && mitBefehlstaste(e) && e.key.toLowerCase() === 'a') {
+      setTimeout(() => { if (oberesFeld.selectionStart === 0 && oberesFeld.selectionEnd === oberesFeld.value.length) naechste('Alles markiert!'); }, 30);
     }
   });
-  src.addEventListener('copy', () => {
-    if (step === 1) {
-      if (src.selectionStart === 0 && src.selectionEnd === src.value.length) next('Kopiert! Der Text liegt jetzt in der Zwischenablage.');
-      else api.say(`Markiere zuerst den ganzen Text mit ${M} + A.`, 'bad');
+  oberesFeld.addEventListener('copy', () => {
+    if (schritt === 1) {
+      const allesMarkiert = oberesFeld.selectionStart === 0 && oberesFeld.selectionEnd === oberesFeld.value.length;
+      if (allesMarkiert) naechste('Kopiert! Der Text liegt jetzt in der Zwischenablage.');
+      else api.sage(`Markiere zuerst den ganzen Text mit ${M} + A.`, 'bad');
     }
   });
-  dst.addEventListener('paste', () => {
-    if (step < 2) api.say('Erst markieren und kopieren, dann einfügen.', 'bad');
+  unteresFeld.addEventListener('paste', () => {
+    if (schritt < 2) api.sage('Erst markieren und kopieren, dann einfügen.', 'bad');
   });
   /* Prüft das Ergebnis statt der Tasten – klappt auch, wenn die Zwischenablage anders bedient wird */
-  dst.addEventListener('input', () => {
-    if (step === 2 && dst.value.includes(text)) next('Eingefügt!');
-    else if (step === 3 && !dst.value.includes(text)) next('Rückgängig gemacht!');
+  unteresFeld.addEventListener('input', () => {
+    if (schritt === 2 && unteresFeld.value.includes(text)) naechste('Eingefügt!');
+    else if (schritt === 3 && !unteresFeld.value.includes(text)) naechste('Rückgängig gemacht!');
   });
-  api.later(() => { if (step === 2) api.say('Tipp: Klicke zuerst in das untere Feld, dann ' + M + ' + V.'); }, 15000);
-  api.steps(0, TASKS.length); api.task(TASKS[0]);
-  src.focus();
+  api.spaeter(() => { if (schritt === 2) api.sage('Tipp: Klicke zuerst in das untere Feld, dann ' + M + ' + V.'); }, 15000);
+  api.schritte(0, AUFGABEN.length); api.aufgabe(AUFGABEN[0]);
+  oberesFeld.focus();
 }
 
 /* =========================================================
    Ablauf, Navigation, Seiten
    ========================================================= */
-const main = $('#main');
-let cleanup = null, timers = [], currentView = null;
+const hauptbereich = $('#main');
+let aufraeumen = null, timerListe = [], ansicht = null;
 
-function stopLevel() {
-  if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
-  timers.forEach(clearTimeout); timers = [];
+function beendeUebung() {
+  if (aufraeumen) { try { aufraeumen(); } catch (e) {} aufraeumen = null; }
+  timerListe.forEach(clearTimeout); timerListe = [];
 }
 
-function runLevel(idx) {
-  const L = LEVELS[idx];
-  currentView = idx;
-  document.title = `${idx + 1}. ${L.title} – Tastaturtrainer`;
-  const task = el('p', { class: 'task', 'aria-live': 'polite' });
-  const steps = el('div', { class: 'steps', 'aria-hidden': 'true' });
-  const feedback = el('span', { class: 'feedback', role: 'status', 'aria-live': 'polite' });
-  const stage = el('div', { class: 'stage' });
-  const sheet = el('section', { class: 'sheet' },
-    el('div', { class: 'level-head' }, el('span', { class: 'level-no', 'aria-hidden': 'true', text: String(idx + 1) }),
-      el('div', {}, el('h1', { text: L.title }), el('p', { class: 'lead', text: typeof L.intro === 'function' ? L.intro() : L.intro }))),
-    task, el('div', { class: 'meta' }, steps, feedback,
-      el('button', { type: 'button', class: 'ghost restart', title: 'Diese Übung von vorn beginnen', text: '↻ Neu starten', onclick: () => route() })), stage);
-  main.replaceChildren(sheet);
+function starteUebung(index) {
+  const L = UEBUNGEN[index];
+  ansicht = index;
+  document.title = `${index + 1}. ${L.titel} – Tastaturtrainer`;
+  const aufgabe = el('p', { class: 'task', 'aria-live': 'polite' });
+  const schritte = el('div', { class: 'steps', 'aria-hidden': 'true' });
+  const rueckmeldung = el('span', { class: 'feedback', role: 'status', 'aria-live': 'polite' });
+  const buehne = el('div', { class: 'stage' });
+  const blatt = el('section', { class: 'sheet' },
+    el('div', { class: 'level-head' }, el('span', { class: 'level-no', 'aria-hidden': 'true', text: String(index + 1) }),
+      el('div', {}, el('h1', { text: L.titel }), el('p', { class: 'lead', text: typeof L.einleitung === 'function' ? L.einleitung() : L.einleitung }))),
+    aufgabe, el('div', { class: 'meta' }, schritte, rueckmeldung,
+      el('button', { type: 'button', class: 'ghost restart', title: 'Diese Übung von vorn beginnen', text: '↻ Neu starten', onclick: () => leite() })), buehne);
+  hauptbereich.replaceChildren(blatt);
 
-  const t0 = performance.now();
-  let errors = 0, finished = false;
+  const beginn = performance.now();
+  let fehlerzahl = 0, abgeschlossen = false;
   const api = {
-    task(html) { task.innerHTML = html; },
-    steps(cur, total) {
-      steps.replaceChildren();
-      for (let i = 0; i < total; i++) steps.append(el('span', { class: 'dot' + (i < cur ? ' done' : i === cur ? ' now' : '') }));
+    aufgabe(html) { aufgabe.innerHTML = html; },
+    schritte(aktuell, gesamt) {
+      schritte.replaceChildren();
+      for (let i = 0; i < gesamt; i++) schritte.append(el('span', { class: 'dot' + (i < aktuell ? ' done' : i === aktuell ? ' now' : '') }));
     },
-    say(t, kind) { feedback.textContent = t; feedback.className = 'feedback' + (kind ? ' ' + kind : ''); },
-    good(t) { api.say(t, 'good'); },
-    miss(t) { if (finished) return; errors++; api.say(t, 'bad'); },
-    error(t) {
-      if (finished) return;
-      errors++; api.say(t || 'Nicht ganz – versuch es noch einmal.', 'bad');
-      stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
+    sage(t, sorte) { rueckmeldung.textContent = t; rueckmeldung.className = 'feedback' + (sorte ? ' ' + sorte : ''); },
+    lob(t) { api.sage(t, 'good'); },
+    tippfehler(t) { if (abgeschlossen) return; fehlerzahl++; api.sage(t, 'bad'); },
+    fehler(t) {
+      if (abgeschlossen) return;
+      fehlerzahl++; api.sage(t || 'Nicht ganz – versuch es noch einmal.', 'bad');
+      buehne.classList.remove('shake'); void buehne.offsetWidth; buehne.classList.add('shake');
     },
-    later(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); return id; },
-    done(extra) {
-      if (finished) return; finished = true;
-      const secs = (performance.now() - t0) / 1000;
+    spaeter(funktion, ms) { const id = setTimeout(funktion, ms); timerListe.push(id); return id; },
+    fertig(zusatz) {
+      if (abgeschlossen) return; abgeschlossen = true;
+      const sekunden = (performance.now() - beginn) / 1000;
       /* Die Weiter-Schaltfläche hat Vorrang: erst die Karte, dann Speichern und Seitenleiste */
-      showDone(sheet, idx, secs, errors, extra);
+      zeigeGeschafft(blatt, index, sekunden, fehlerzahl, zusatz);
       try {
-        const prev = progress[L.id];
-        progress[L.id] = { best: prev ? Math.min(prev.best, secs) : secs, errors };
-        saveProgress(); renderNav();
-      } catch (err) { console.error(err); }
+        const vorher = fortschritt[L.id];
+        fortschritt[L.id] = { best: vorher ? Math.min(vorher.best, sekunden) : sekunden, errors: fehlerzahl };
+        speichereFortschritt(); zeigeNavigation();
+      } catch (fehler) { console.error(fehler); }
     }
   };
   try {
-    cleanup = L.run(stage, api) || null;
-  } catch (err) {
-    console.error('Fehler in Übung ' + L.id, err, err && err.stack);
-    cleanup = null;
-    showTrouble(stage, err);
+    aufraeumen = L.starte(buehne, api) || null;
+  } catch (fehler) {
+    console.error('Fehler in Übung ' + L.id, fehler, fehler && fehler.stack);
+    aufraeumen = null;
+    zeigeStoerung(buehne, fehler);
   }
 }
 
-function showDone(sheet, idx, secs, errors, extra) {
-  const L = LEVELS[idx], last = idx === LEVELS.length - 1;
-  const primary = el('a', { class: 'btn primary', href: last ? '#/urkunde' : '#/' + (idx + 2), text: last ? 'Zur Urkunde' : `Weiter: ${LEVELS[idx + 1].title}` });
-  const card = el('div', { class: 'done-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'doneTitle' },
+function zeigeGeschafft(blatt, index, sekunden, fehlerzahl, zusatz) {
+  const L = UEBUNGEN[index], letzte = index === UEBUNGEN.length - 1;
+  const hauptknopf = el('a', {
+    class: 'btn primary', href: letzte ? '#/urkunde' : '#/' + (index + 2),
+    text: letzte ? 'Zur Urkunde' : `Weiter: ${UEBUNGEN[index + 1].titel}`
+  });
+  const karte = el('div', { class: 'done-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'doneTitle' },
     el('p', { class: 'done-emoji', 'aria-hidden': 'true', text: '🎉' }),
     el('h2', { id: 'doneTitle', text: 'Geschafft!' }),
-    el('p', { text: `Du hast »${L.title}« in ${fmt(secs)} Minuten gelöst.` }),
-    L.noErrors ? null : el('p', { text: errors === 0 ? 'Und das ganz ohne Fehlversuch!' : `Fehlversuche: ${errors}` }),
-    extra ? el('p', { text: extra }) : null,
-    el('div', { class: 'done-actions' }, el('button', { type: 'button', class: 'btn', text: 'Noch einmal', onclick: () => route() }), primary));
-  sheet.append(el('div', { class: 'done-wrap' }, card));
-  primary.focus();
+    el('p', { text: `Du hast »${L.titel}« in ${zeitText(sekunden)} Minuten gelöst.` }),
+    L.ohneFehler ? null : el('p', { text: fehlerzahl === 0 ? 'Und das ganz ohne Fehlversuch!' : `Fehlversuche: ${fehlerzahl}` }),
+    zusatz ? el('p', { text: zusatz }) : null,
+    el('div', { class: 'done-actions' }, el('button', { type: 'button', class: 'btn', text: 'Noch einmal', onclick: () => leite() }), hauptknopf));
+  blatt.append(el('div', { class: 'done-wrap' }, karte));
+  hauptknopf.focus();
 }
 
-function renderNav() {
+function zeigeNavigation() {
   const ol = $('#levelNav'); ol.replaceChildren();
-  LEVELS.forEach((L, i) => {
-    const a = el('a', { href: '#/' + (i + 1), class: 'nav-link' + (progress[L.id] ? ' is-done' : '') },
-      el('span', { class: 'nav-no', text: progress[L.id] ? '✓' : String(i + 1) }), el('span', { text: L.title }));
-    if (progress[L.id]) a.setAttribute('aria-label', `${i + 1}. ${L.title}, geschafft`);
-    if (currentView === i) a.setAttribute('aria-current', 'page');
+  UEBUNGEN.forEach((L, i) => {
+    const a = el('a', { href: '#/' + (i + 1), class: 'nav-link' + (fortschritt[L.id] ? ' is-done' : '') },
+      el('span', { class: 'nav-no', text: fortschritt[L.id] ? '✓' : String(i + 1) }), el('span', { text: L.titel }));
+    if (fortschritt[L.id]) a.setAttribute('aria-label', `${i + 1}. ${L.titel}, geschafft`);
+    if (ansicht === i) a.setAttribute('aria-current', 'page');
     ol.append(el('li', {}, a));
   });
   ol.append(el('li', { class: 'nav-sep', 'aria-hidden': 'true' }));
-  const cert = el('a', { href: '#/urkunde', class: 'nav-link' }, el('span', { class: 'nav-no', 'aria-hidden': 'true', text: '★' }), el('span', { text: 'Urkunde' }));
-  if (currentView === 'urkunde') cert.setAttribute('aria-current', 'page');
-  ol.append(el('li', {}, cert));
-  const n = LEVELS.filter(L => progress[L.id]).length;
-  const pt = $('#progressText'), pb = $('#progressBar');
-  if (pt) pt.textContent = `${n} von ${LEVELS.length} geschafft`;
-  if (pb) pb.style.width = (n / LEVELS.length * 100) + '%';
+  const urkunde = el('a', { href: '#/urkunde', class: 'nav-link' },
+    el('span', { class: 'nav-no', 'aria-hidden': 'true', text: '★' }), el('span', { text: 'Urkunde' }));
+  if (ansicht === 'urkunde') urkunde.setAttribute('aria-current', 'page');
+  ol.append(el('li', {}, urkunde));
+  const n = UEBUNGEN.filter(L => fortschritt[L.id]).length;
+  const fortschrittText = $('#progressText'), balken = $('#progressBar');
+  if (fortschrittText) fortschrittText.textContent = `${n} von ${UEBUNGEN.length} geschafft`;
+  if (balken) balken.style.width = (n / UEBUNGEN.length * 100) + '%';
 }
 
-function renderHome() {
-  currentView = 'home';
+function zeigeStart() {
+  ansicht = 'home';
   document.title = 'Tastaturtrainer';
-  const doneCount = LEVELS.filter(L => progress[L.id]).length;
-  const next = LEVELS.findIndex(L => !progress[L.id]);
-  const cta = next === -1
+  const anzahlGeschafft = UEBUNGEN.filter(L => fortschritt[L.id]).length;
+  const naechste = UEBUNGEN.findIndex(L => !fortschritt[L.id]);
+  const startKnopf = naechste === -1
     ? el('a', { class: 'btn primary', href: '#/urkunde', text: 'Alle Übungen geschafft! Zur Urkunde' })
-    : el('a', { class: 'btn primary', href: '#/' + (next + 1), text: doneCount ? `Weiter mit Übung ${next + 1}: ${LEVELS[next].title}` : 'Mit Übung 1 starten' });
-  const list = el('ol', { class: 'level-list' });
-  LEVELS.forEach((L, i) => {
-    const p = progress[L.id];
-    list.append(el('li', {}, el('a', { class: 'level-row', href: '#/' + (i + 1) },
+    : el('a', { class: 'btn primary', href: '#/' + (naechste + 1), text: anzahlGeschafft ? `Weiter mit Übung ${naechste + 1}: ${UEBUNGEN[naechste].titel}` : 'Mit Übung 1 starten' });
+  const liste = el('ol', { class: 'level-list' });
+  UEBUNGEN.forEach((L, i) => {
+    const p = fortschritt[L.id];
+    liste.append(el('li', {}, el('a', { class: 'level-row', href: '#/' + (i + 1) },
       el('span', { class: 'n', text: String(i + 1) }),
-      el('span', { class: 't' }, L.title, el('span', { class: 's', text: L.short })),
-      el('span', { class: 'st', text: p ? '✓ ' + fmt(p.best) : '' }))));
+      el('span', { class: 't' }, L.titel, el('span', { class: 's', text: L.kurz })),
+      el('span', { class: 'st', text: p ? '✓ ' + zeitText(p.best) : '' }))));
   });
-  const reset = el('button', { type: 'button', class: 'btn danger', text: 'Fortschritt löschen', disabled: doneCount ? null : 'disabled',
-    onclick: () => { if (confirm('Soll der gesamte Fortschritt auf diesem Gerät gelöscht werden?')) { progress = {}; saveProgress(); route(); } } });
-  const teacher = el('details', { class: 'teacher' }, el('summary', { text: 'Hinweise für Lehrkräfte' }));
-  teacher.insertAdjacentHTML('beforeend',
+  const zuruecksetzen = el('button', { type: 'button', class: 'btn danger', text: 'Fortschritt löschen', disabled: anzahlGeschafft ? null : 'disabled',
+    onclick: () => { if (confirm('Soll der gesamte Fortschritt auf diesem Gerät gelöscht werden?')) { fortschritt = {}; speichereFortschritt(); leite(); } } });
+  const lehrkraft = el('details', { class: 'teacher' }, el('summary', { text: 'Hinweise für Lehrkräfte' }));
+  lehrkraft.insertAdjacentHTML('beforeend',
     '<p>Jede Übung hat eine eigene Adresse, zum Beispiel <code>#/5</code> für »Das @ und mehr«. So lassen sich einzelne Übungen direkt verlinken.</p>' +
     '<p>Der Fortschritt wird nur im Browser des jeweiligen Geräts gespeichert (localStorage). Es werden keine Daten übertragen, und die Seite lädt keine externen Schriften, Skripte oder Bilder. Namen auf der Urkunde werden nicht gespeichert.</p>' +
     '<p>Die Übungen gehen von einer deutschen Tastatur (QWERTZ) aus. Oben rechts lässt sich zwischen PC-Tastatur (Windows, Linux) und Mac-Tastatur (Mac, iPad) umschalten, weil Sonderzeichen wie das @ dort auf anderen Tasten liegen. Die Einstellung wird beim ersten Besuch automatisch erkannt.</p>' +
     '<p>In den Tipp-Übungen ist Einfügen aus der Zwischenablage gesperrt, damit wirklich getippt wird.</p>' +
     '<p>Mehr zu Entstehung, Lizenz und Datenschutz steht unter <a href="#/info">Über dieses Projekt</a>.</p>' +
     '<p>Auf gemeinsam genutzten Rechnern können die Schülerinnen und Schüler ihren Stand am Ende mit »Fortschritt löschen« zurücksetzen. Die Schaltfläche »A+« oben vergrößert alle Schaltflächen und Texte.</p>');
-  main.replaceChildren(el('section', { class: 'sheet home' },
+  hauptbereich.replaceChildren(el('section', { class: 'sheet home' },
     el('h1', { class: 'hero-title' }, el('span', { class: 'swash', text: 'Tastaturtrainer' })),
     el('p', { class: 'lead', text: 'Neun kurze Übungen für die Tastatur: Großbuchstaben, Umlaute, Satzzeichen, das @-Zeichen, E-Mail-Adressen und praktische Tastenkürzel. Mach sie der Reihe nach oder such dir eine aus.' }),
-    el('div', { class: 'home-actions' }, cta, reset),
-    list, teacher));
+    el('div', { class: 'home-actions' }, startKnopf, zuruecksetzen),
+    liste, lehrkraft));
 }
 
-function renderCertificate() {
-  currentView = 'urkunde';
+function zeigeUrkunde() {
+  ansicht = 'urkunde';
   document.title = 'Urkunde – Tastaturtrainer';
-  const done = LEVELS.filter(L => progress[L.id]);
-  const sheet = el('section', { class: 'sheet' });
-  if (!done.length) {
-    sheet.append(el('h1', { text: 'Urkunde' }), el('p', { class: 'lead', text: 'Sobald du die erste Übung geschafft hast, kannst du hier deine Urkunde ausdrucken.' }),
+  const geschafft = UEBUNGEN.filter(L => fortschritt[L.id]);
+  const blatt = el('section', { class: 'sheet' });
+  if (!geschafft.length) {
+    blatt.append(el('h1', { text: 'Urkunde' }), el('p', { class: 'lead', text: 'Sobald du die erste Übung geschafft hast, kannst du hier deine Urkunde ausdrucken.' }),
       el('p', {}, el('a', { class: 'btn primary', href: '#/1', text: 'Mit Übung 1 starten' })));
-    main.replaceChildren(sheet); return;
+    hauptbereich.replaceChildren(blatt); return;
   }
-  const date = new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
-  const nameOut = el('span', { class: 'cert-name', text: '\u00A0' });
-  const input = el('input', { type: 'text', id: 'certName', autocomplete: 'off', maxlength: '60' });
-  input.addEventListener('input', () => { nameOut.textContent = input.value.trim() || '\u00A0'; });
-  const all = done.length === LEVELS.length;
-  sheet.append(
+  const datum = new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+  const namensfeld = el('span', { class: 'cert-name', text: '\u00A0' });
+  const eingabe = el('input', { type: 'text', id: 'certName', autocomplete: 'off', maxlength: '60' });
+  eingabe.addEventListener('input', () => { namensfeld.textContent = eingabe.value.trim() || '\u00A0'; });
+  const alle = geschafft.length === UEBUNGEN.length;
+  blatt.append(
     el('div', { class: 'cert-controls no-print' },
-      el('label', { for: 'certName' }, 'Dein Name', input),
+      el('label', { for: 'certName' }, 'Dein Name', eingabe),
       el('button', { type: 'button', class: 'btn primary', text: 'Urkunde drucken', onclick: () => window.print() })),
     el('div', { class: 'certificate' },
       el('h2', { text: 'Urkunde' }),
       el('p', { text: 'Hiermit wird bestätigt, dass' }),
-      nameOut,
-      el('p', { text: `am ${date} beim Tastaturtraining ${done.length} von ${LEVELS.length} Übungen erfolgreich geschafft hat:` }),
-      el('ul', { class: 'cert-list' }, ...done.map(L => el('li', { text: '✓ ' + L.title }))),
-      all ? el('p', {}, el('b', { text: 'Herzlichen Glückwunsch – du bist jetzt ein echter Tastatur-Profi!' })) : null,
+      namensfeld,
+      el('p', { text: `am ${datum} beim Tastaturtraining ${geschafft.length} von ${UEBUNGEN.length} Übungen erfolgreich geschafft hat:` }),
+      el('ul', { class: 'cert-list' }, ...geschafft.map(L => el('li', { text: '✓ ' + L.titel }))),
+      alle ? el('p', {}, el('b', { text: 'Herzlichen Glückwunsch – du bist jetzt ein echter Tastatur-Profi!' })) : null,
       el('div', { class: 'cert-sign' }, el('span', { text: 'Datum' }), el('span', { text: 'Unterschrift' }))));
-  main.replaceChildren(sheet);
-  input.focus();
+  hauptbereich.replaceChildren(blatt);
+  eingabe.focus();
 }
 
-function renderInfo() {
-  currentView = 'info';
+function zeigeInfo() {
+  ansicht = 'info';
   document.title = 'Über dieses Projekt – Tastaturtrainer';
-  const sheet = el('section', { class: 'sheet info' });
-  sheet.innerHTML =
+  const blatt = el('section', { class: 'sheet info' });
+  blatt.innerHTML =
     '<h1>Über dieses Projekt</h1>' +
     '<p class="lead">Der Tastaturtrainer ist eine Sammlung kurzer Übungen, mit denen Schülerinnen und Schüler den sicheren Umgang mit der Tastatur lernen – von Großbuchstaben bis zum @.</p>' +
     '<h2>🛠 Wie diese Seite entstanden ist</h2>' +
@@ -972,79 +1004,79 @@ function renderInfo() {
     '</ul>' +
     '<p>Weitere Informationen stehen in der Datenschutzerklärung der Schule, die dieses Angebot bereitstellt.</p>' +
     '<p><a class="btn primary" href="#/">Zur Übersicht</a></p>';
-  main.replaceChildren(sheet);
+  hauptbereich.replaceChildren(blatt);
 }
 
-function showTrouble(where, err) {
-  where.append(el('div', { class: 'crash' },
+function zeigeStoerung(ort, fehler) {
+  ort.append(el('div', { class: 'crash' },
     el('p', { text: 'Diese Übung hat sich verhakt. Meistens hilft ein Neustart.' }),
-    el('p', { class: 'crash-detail', text: err ? String(err && err.message ? err.message : err) : '' }),
+    el('p', { class: 'crash-detail', text: fehler ? String(fehler && fehler.message ? fehler.message : fehler) : '' }),
     el('div', { class: 'done-actions' },
-      el('button', { type: 'button', class: 'btn primary', text: 'Übung neu starten', onclick: () => route() }),
+      el('button', { type: 'button', class: 'btn primary', text: 'Übung neu starten', onclick: () => leite() }),
       el('a', { class: 'btn', href: '#/', text: 'Zur Übersicht' }))));
 }
 
-function route() {
-  try { routeInner(); } catch (err) { console.error(err); }
+function leite() {
+  try { leiteIntern(); } catch (fehler) { console.error(fehler); }
 }
 
-function routeInner() {
-  stopLevel();
+function leiteIntern() {
+  beendeUebung();
   const h = location.hash.replace(/^#\/?/, '');
-  if (h === 'urkunde') renderCertificate();
-  else if (h === 'info') renderInfo();
-  else if (/^\d+$/.test(h) && +h >= 1 && +h <= LEVELS.length) runLevel(+h - 1);
-  else renderHome();
-  renderNav();
+  if (h === 'urkunde') zeigeUrkunde();
+  else if (h === 'info') zeigeInfo();
+  else if (/^\d+$/.test(h) && +h >= 1 && +h <= UEBUNGEN.length) starteUebung(+h - 1);
+  else zeigeStart();
+  zeigeNavigation();
   window.scrollTo(0, 0);
-  if (!main.contains(document.activeElement) || document.activeElement === main) main.focus({ preventScroll: true });
+  if (!hauptbereich.contains(document.activeElement) || document.activeElement === hauptbereich) hauptbereich.focus({ preventScroll: true });
 }
 
 /* Große Ansicht */
-const sizeBtn = $('#sizeToggle');
-function applySize(on) { document.documentElement.classList.toggle('big', on); sizeBtn.setAttribute('aria-pressed', String(on)); }
-try { applySize(localStorage.getItem('tastaturtrainer-gross') === '1'); } catch (e) {}
-sizeBtn.addEventListener('click', () => {
-  const on = !document.documentElement.classList.contains('big'); applySize(on);
-  try { localStorage.setItem('tastaturtrainer-gross', on ? '1' : '0'); } catch (e) {}
+const groesseKnopf = $('#sizeToggle');
+function setzeGrossansicht(an) { document.documentElement.classList.toggle('big', an); groesseKnopf.setAttribute('aria-pressed', String(an)); }
+try { setzeGrossansicht(localStorage.getItem('tastaturtrainer-gross') === '1'); } catch (e) {}
+groesseKnopf.addEventListener('click', () => {
+  const an = !document.documentElement.classList.contains('big'); setzeGrossansicht(an);
+  try { localStorage.setItem('tastaturtrainer-gross', an ? '1' : '0'); } catch (e) {}
 });
 
 /* Farbschema: folgt dem System, bis man selbst umschaltet */
-const themeBtn = $('#themeToggle');
-const darkMq = matchMedia('(prefers-color-scheme: dark)');
-function effectiveTheme() { return document.documentElement.dataset.theme || (darkMq.matches ? 'dark' : 'light'); }
-function updateThemeBtn() {
-  const dark = effectiveTheme() === 'dark';
-  themeBtn.textContent = dark ? '☀️' : '🌙';
-  themeBtn.setAttribute('aria-label', dark ? 'Helles Farbschema einschalten' : 'Dunkles Farbschema einschalten');
-  themeBtn.title = themeBtn.getAttribute('aria-label');
+const designKnopf = $('#themeToggle');
+const dunkelAbfrage = matchMedia('(prefers-color-scheme: dark)');
+function wirksamesDesign() { return document.documentElement.dataset.theme || (dunkelAbfrage.matches ? 'dark' : 'light'); }
+function aktualisiereDesignKnopf() {
+  const dunkel = wirksamesDesign() === 'dark';
+  designKnopf.textContent = dunkel ? '☀️' : '🌙';
+  designKnopf.setAttribute('aria-label', dunkel ? 'Helles Farbschema einschalten' : 'Dunkles Farbschema einschalten');
+  designKnopf.title = designKnopf.getAttribute('aria-label');
 }
-themeBtn.addEventListener('click', () => {
-  const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem('browserwerkzeuge-theme', next); } catch (e) {}
-  updateThemeBtn();
+designKnopf.addEventListener('click', () => {
+  const naechste = wirksamesDesign() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = naechste;
+  try { localStorage.setItem('browserwerkzeuge-theme', naechste); } catch (e) {}
+  aktualisiereDesignKnopf();
   document.dispatchEvent(new Event('themechange'));
 });
-onMediaChange(darkMq, updateThemeBtn);
-updateThemeBtn();
+beiAenderung(dunkelAbfrage, aktualisiereDesignKnopf);
+aktualisiereDesignKnopf();
 
 /* Tastaturbelegung: PC-Tastatur (Windows, Linux) oder Mac-Tastatur (Mac, iPad) */
-const layoutBtn = $('#layoutToggle');
-function updateLayoutBtn() {
-  layoutBtn.textContent = isMac() ? '⌨️ Mac-Tastatur' : '⌨️ PC-Tastatur';
-  layoutBtn.title = isMac() ? 'Mac-Tastatur (Mac, iPad) – klicken für PC-Tastatur' : 'PC-Tastatur (Windows, Linux) – klicken für Mac-Tastatur';
-  layoutBtn.setAttribute('aria-label', 'Tastaturbelegung: ' + layoutBtn.title);
+const layoutKnopf = $('#layoutToggle');
+function aktualisiereLayoutKnopf() {
+  layoutKnopf.textContent = istMac() ? '⌨️ Mac-Tastatur' : '⌨️ PC-Tastatur';
+  layoutKnopf.title = istMac() ? 'Mac-Tastatur (Mac, iPad) – klicken für PC-Tastatur' : 'PC-Tastatur (Windows, Linux) – klicken für Mac-Tastatur';
+  layoutKnopf.setAttribute('aria-label', 'Tastaturbelegung: ' + layoutKnopf.title);
 }
-layoutBtn.addEventListener('click', () => {
-  layout = isMac() ? 'win' : 'mac';
-  try { localStorage.setItem(LAYOUT_KEY, layout); } catch (e) {}
-  updateLayoutBtn(); route();
+layoutKnopf.addEventListener('click', () => {
+  layout = istMac() ? 'win' : 'mac';
+  try { localStorage.setItem(LAYOUT_SPEICHER, layout); } catch (e) {}
+  aktualisiereLayoutKnopf(); leite();
 });
-updateLayoutBtn();
+aktualisiereLayoutKnopf();
 
-window.addEventListener('hashchange', route);
-route();
+window.addEventListener('hashchange', leite);
+leite();
 /* Versionsanzeige: zeigt in der Fußzeile und in der Konsole, welcher Stand online ist */
 (function () {
   var v = document.getElementById('appVersion');

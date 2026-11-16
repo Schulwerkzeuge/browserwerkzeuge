@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "maustrainer";
-const STAND = "8a4183761d";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "2915e17f56";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -16,7 +16,7 @@ const DATEIEN = [
   "icons/icon.svg",
   "./",
   "manifest.webmanifest",
-  "pwa.js?v=8a4183761d"
+  "pwa.js?v=2915e17f56"
 ];
 const WARTEZEIT_MS = 3500;
 const STARTSEITE = new URL(self.registration.scope).pathname;
