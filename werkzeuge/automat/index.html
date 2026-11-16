@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Automaten-Editor · Version 1.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<!-- Automaten-Editor · Version 1.3.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=69f2f761bb" data-tool="automat" data-name="Automaten-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-automat"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=47179b74c9" data-tool="automat" data-name="Automaten-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-automat"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Automaten-Editor</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -230,14 +230,14 @@ textarea#woerter{width:100%;font-family:ui-monospace,monospace;padding:6px;borde
 </main>
 
 <footer>
-  Automaten-Editor · Version 1.3.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Automaten-Editor · Version 1.3.3 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="druck"></div>
 <div id="meldung" role="status" hidden></div>
 <script>
 /* ==== diagramm-kern: Anfang – gemeinsamer Teil aller Diagramm-Werkzeuge, hier nicht ändern ==== */
-/* Browserwerkzeuge · Diagrammkern · Version 1.6.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · Diagrammkern · Version 1.6.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Gemeinsame Bausteine der Diagramm-Tools (Struktogramm, Automat, UML …):
  * Design, Meldungen, Rückgängig, Dateien, SVG/PNG-Export, Teilen per Link, Textmessung.
@@ -419,7 +419,11 @@ const Kern = (() => {
   /* ---------------------------------------------------------------- Teilen per Link
    * Der Inhalt steckt komprimiert im #-Teil der Adresse. Dieser Teil wird vom Browser
    * nie an den Server geschickt – geteilt wird also nur zwischen den Geräten. */
-  const b64url = bytes => { let s = ""; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const b64url = bytes => {
+    let s = "";
+    bytes.forEach(b => { s += String.fromCharCode(b); });
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
   const vonB64url = text => { const s = atob(text.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, z => z.charCodeAt(0)); };
 
   async function strom(bytes, art) {
@@ -631,7 +635,11 @@ const Kern = (() => {
         this.letzterKlick = doppel ? null : { t: jetzt, x: e.clientX, y: e.clientY, id: a.ziel ? a.ziel.id : "" };
         const modus = this.o.modus ? this.o.modus() : "auswahl";
         if (a.ziel && a.ziel.griff) {                                         // Griff antippen
-          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) { const von = this.verbindeVon; this.setzeVerbindeVon(null); this.o.onVerbinde(von.id, a.ziel.id); }
+          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) {
+            const von = this.verbindeVon;
+            this.setzeVerbindeVon(null);
+            this.o.onVerbinde(von.id, a.ziel.id);
+          }
           else this.setzeVerbindeVon(this.verbindeVon ? null : a.ziel);          // erneut antippen = abbrechen
           return;
         }
@@ -651,7 +659,10 @@ const Kern = (() => {
         this.band.style.display = "none";
         const el = document.elementFromPoint(e.clientX, e.clientY);
         let g = el && el.closest && el.closest("[data-griff]");
-        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) { const nah = this.naechsterGriff(e.clientX, e.clientY, 22); if (nah) g = nah.el; }
+        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) {
+          const nah = this.naechsterGriff(e.clientX, e.clientY, 22);
+          if (nah) g = nah.el;
+        }
         const unten = g ? { id: g.dataset.griff, knoten: true } : this.ziel(el);
         if (unten && unten.knoten) { this.setzeVerbindeVon(null); this.o.onVerbinde(a.ziel.id, unten.id); }
       }
@@ -856,7 +867,10 @@ const Kern = (() => {
   // Zwei Formate in die Zwischenablage (z. B. unterstrichene Schlüssel für Word)
   async function kopiereFormatiert(html, text) {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      })]);
       return true;
     } catch (e) { return kopiere(text); }
   }
@@ -877,13 +891,16 @@ const Kern = (() => {
       [{ text: "Nicht öffnen", aktion: verwerfen }, { text: "Öffnen", primaer: true, aktion: oeffnen }]);
   }
 
-  return { $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, Verlauf, speicher, speichereDatei, oeffneDatei, dateiname, Flaeche, bildAus, kopiereFormatiert,
-           exportiereSVG, exportierePNG, kopiere, kodiere, dekodiere, textBreite, umbrechen, dialog };
+  return {
+    $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, dialog,
+    Verlauf, Flaeche, speicher, speichereDatei, oeffneDatei, dateiname,
+    bildAus, exportiereSVG, exportierePNG, kopiere, kopiereFormatiert, kodiere, dekodiere, textBreite, umbrechen
+  };
 })();
 /* ==== diagramm-kern: Ende ==== */
 </script>
 <script>
-/* Automaten-Editor · Version 1.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Automaten-Editor · Version 1.3.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Endliche Automaten (DEA/NEA) zeichnen, Wörter Schritt für Schritt prüfen, Übergangstabelle,
  * Eigenschaften, reguläre Grammatik und Umwandlung NEA → DEA. Alles bleibt im Browser.
  */
@@ -942,7 +959,12 @@ const Logik = {
     }));
     // Erreichbarkeit
     const erreicht = new Set(start ? [start.id] : []), stapel = [...erreicht];
-    while (stapel.length) { const q = stapel.pop(); m.uebergaenge.forEach(u => { if (u.von === q && this.zeichenVon(u).length && !erreicht.has(u.nach)) { erreicht.add(u.nach); stapel.push(u.nach); } }); }
+    while (stapel.length) {
+      const q = stapel.pop();
+      m.uebergaenge.forEach(u => {
+        if (u.von === q && this.zeichenVon(u).length && !erreicht.has(u.nach)) { erreicht.add(u.nach); stapel.push(u.nach); }
+      });
+    }
     const namen = m.zustaende.map(z => z.name), doppelt = [...new Set(namen.filter((n, i) => namen.indexOf(n) !== i))];
     if (doppelt.length) meldungen.push(`Zustandsnamen kommen doppelt vor: ${doppelt.join(", ")} – Tabelle und Grammatik werden dadurch mehrdeutig.`);
     if (String(m.alphabet || "").trim()) {
@@ -1008,10 +1030,19 @@ const Logik = {
       });
     }
     let u = 0;
-    kantenZeichen.forEach((zeichen, kk) => { const [von, nach] = kk.split(">"); neu.uebergaenge.push({ id: "u" + (++u), von, nach, zeichen: zeichen.join(",") }); });
+    kantenZeichen.forEach((zeichen, kk) => {
+      const [von, nach] = kk.split(">");
+      neu.uebergaenge.push({ id: "u" + (++u), von, nach, zeichen: zeichen.join(",") });
+    });
     // einfache Anordnung: Spalten nach Abstand vom Start
     const spalten = new Map();
-    neu.zustaende.forEach(z => { const e = ebene.get(schluessel(z.menge)) || 0; spalten.set(e, (spalten.get(e) || 0) + 1); z.x = 80 + e * 170; z.y = 80 + (spalten.get(e) - 1) * 130 + (e % 2) * 40; delete z.menge; });
+    neu.zustaende.forEach(z => {
+      const e = ebene.get(schluessel(z.menge)) || 0;
+      spalten.set(e, (spalten.get(e) || 0) + 1);
+      z.x = 80 + e * 170;
+      z.y = 80 + (spalten.get(e) - 1) * 130 + (e % 2) * 40;
+      delete z.menge;
+    });
     return neu;
   },
   grammatik(m) {
@@ -1019,7 +1050,8 @@ const Logik = {
     if (!start) return "Es ist kein Startzustand festgelegt.";
     const zeilen = m.zustaende.map(z => {
       const rechts = [];
-      m.uebergaenge.filter(u => u.von === z.id).forEach(u => this.zeichenVon(u).forEach(c => rechts.push(c === EPS ? this.name(m, u.nach) : c + " " + this.name(m, u.nach))));
+      m.uebergaenge.filter(u => u.von === z.id).forEach(u =>
+        this.zeichenVon(u).forEach(c => rechts.push(c === EPS ? this.name(m, u.nach) : c + " " + this.name(m, u.nach))));
       if (z.ende) rechts.push(EPS);
       return rechts.length ? `${z.name} → ${rechts.join(" | ")}` : null;
     }).filter(Boolean);
@@ -1053,7 +1085,8 @@ function zeichne(m, zustand) {                              // zustand: {auswahl
     if (a === b) {                                     // Schleife
       const w = ((u.winkel ?? -90) * Math.PI) / 180, s1 = w - 0.55, s2 = w + 0.55;
       const p1 = [a.x + R * Math.cos(s1), a.y + R * Math.sin(s1)], p2 = [a.x + R * Math.cos(s2), a.y + R * Math.sin(s2)];
-      const c1 = [a.x + 3.3 * R * Math.cos(s1 - 0.3), a.y + 3.3 * R * Math.sin(s1 - 0.3)], c2 = [a.x + 3.3 * R * Math.cos(s2 + 0.3), a.y + 3.3 * R * Math.sin(s2 + 0.3)];
+      const c1 = [a.x + 3.3 * R * Math.cos(s1 - 0.3), a.y + 3.3 * R * Math.sin(s1 - 0.3)];
+      const c2 = [a.x + 3.3 * R * Math.cos(s2 + 0.3), a.y + 3.3 * R * Math.sin(s2 + 0.3)];
       pfad = `M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
       spitze = pfeilspitze(p2[0], p2[1], p2[0] - c2[0], p2[1] - c2[1], kl);
       lx = a.x + 3.05 * R * Math.cos(w); ly = a.y + 3.05 * R * Math.sin(w);
@@ -1080,7 +1113,10 @@ function zeichne(m, zustand) {                              // zustand: {auswahl
   });
   // Zustände
   m.zustaende.forEach(q => {
-    const kl = "a-zustand" + (z.auswahl === "z:" + q.id ? " markiert" : "") + (aktiv.has(q.id) ? " aktiv" : "") + (z.verbindeVon === "z:" + q.id ? " verbinde" : "");
+    const kl = "a-zustand"
+      + (z.auswahl === "z:" + q.id ? " markiert" : "")
+      + (aktiv.has(q.id) ? " aktiv" : "")
+      + (z.verbindeVon === "z:" + q.id ? " verbinde" : "");
     let s = `<g data-ziel="z:${q.id}" data-knoten data-ziehbar>`;
     if (q.start) {
       s += `<line x1="${q.x - R - 34}" y1="${q.y}" x2="${q.x - R - 2}" y2="${q.y}" stroke="#000" stroke-width="1.6" class="a-kante"/>` + pfeilspitze(q.x - R - 1, q.y, 1, 0, "a-kante");
@@ -1093,7 +1129,10 @@ function zeichne(m, zustand) {                              // zustand: {auswahl
   });
   const sel = m.zustaende.find(q => z.auswahl === "z:" + q.id);
   const f = v => v.toFixed(1);
-  if (sel) { const k = Math.max(1, 1 / (z.skala || 1)); teile.push(Kern.griff("z:" + sel.id, sel.x + (R * 0.72 + 12) * Math.min(k, 1.6), sel.y - (R * 0.72 + 12) * Math.min(k, 1.6), z.skala || 1)); }
+  if (sel) {
+    const abstand = (R * 0.72 + 12) * Math.min(Math.max(1, 1 / (z.skala || 1)), 1.6);
+    teile.push(Kern.griff("z:" + sel.id, sel.x + abstand, sel.y - abstand, z.skala || 1));
+  }
   if (m.titel.trim()) {
     const minX = Math.min(...m.zustaende.map(q => q.x - R - 40), 0), minY = Math.min(...m.zustaende.map(q => q.y - R), 0);
     teile.push(`<text x="${minX}" y="${minY - 34}" ${SCHRIFT} font-size="16" font-weight="bold" fill="#000" class="a-titel">${esc(m.titel)}</text>`);
@@ -1127,7 +1166,12 @@ const App = {
 
   init() {
     Kern.design("btn-design");
-    this.verlauf = new Kern.Verlauf(() => JSON.stringify(this.m), s => { this.m = JSON.parse(s); this.pruefeAuswahl(); this.stoppeSim(); this.aktualisiere(); });
+    this.verlauf = new Kern.Verlauf(() => JSON.stringify(this.m), s => {
+      this.m = JSON.parse(s);
+      this.pruefeAuswahl();
+      this.stoppeSim();
+      this.aktualisiere();
+    });
     const g = Kern.speicher.lies(SPEICHER);
     if (g && (g.format === FORMAT || g.format === ALT_FORMAT)) this.m = this.vervollstaendige(g);
     this.flaeche = new Kern.Flaeche($("zeichnung"), {
@@ -1214,7 +1258,10 @@ const App = {
       const mi = this.flaeche.mitte(); x = mi.x; y = mi.y;
       while (this.m.zustaende.some(q => Math.hypot(q.x - x, q.y - y) < 2.5 * R)) { x += 70; if (x > mi.x + 400) { x = mi.x - 140; y += 90; } }
     }
-    const q = { id: this.neueId("z", this.m.zustaende), name: this.naechsterName(), x: Math.round(x), y: Math.round(y), start: !this.m.zustaende.length, ende: false };
+    const q = {
+      id: this.neueId("z", this.m.zustaende), name: this.naechsterName(), x: Math.round(x), y: Math.round(y),
+      start: !this.m.zustaende.length, ende: false
+    };
     this.aendere(() => { this.m.zustaende.push(q); this.auswahl = "z:" + q.id; });
   },
   verbinde(von, nach) {
@@ -1233,7 +1280,10 @@ const App = {
     const q = this.zustand(this.auswahl), u = this.kante(this.auswahl);
     if (!q && !u) return;
     this.aendere(() => {
-      if (q) { this.m.zustaende = this.m.zustaende.filter(x => x !== q); this.m.uebergaenge = this.m.uebergaenge.filter(x => x.von !== q.id && x.nach !== q.id); }
+      if (q) {
+        this.m.zustaende = this.m.zustaende.filter(x => x !== q);
+        this.m.uebergaenge = this.m.uebergaenge.filter(x => x.von !== q.id && x.nach !== q.id);
+      }
       if (u) this.m.uebergaenge = this.m.uebergaenge.filter(x => x !== u);
       this.auswahl = null;
     });
@@ -1243,11 +1293,23 @@ const App = {
   feld(text, wert, setzen, hinweis = "", art = "input") {
     const h = document.createElement("div"); h.className = "feld";
     const id = "f" + Math.random().toString(36).slice(2, 8);
-    h.innerHTML = `<label for="${id}">${esc(text)}</label>${art === "textarea" ? `<textarea id="${id}" rows="5" spellcheck="false"></textarea>` : `<input id="${id}" type="text" spellcheck="false" autocomplete="off">`}${hinweis ? `<small class="dezent">${hinweis}</small>` : ""}`;
+    const eingabe = art === "textarea"
+      ? `<textarea id="${id}" rows="5" spellcheck="false"></textarea>`
+      : `<input id="${id}" type="text" spellcheck="false" autocomplete="off">`;
+    h.innerHTML = `<label for="${id}">${esc(text)}</label>${eingabe}${hinweis ? `<small class="dezent">${hinweis}</small>` : ""}`;
     const e = h.querySelector("input,textarea"); e.value = wert || "";
     let gemerkt = false;
     e.addEventListener("focus", () => { gemerkt = false; this.letztesFeld = e; });
-    e.addEventListener("input", () => { if (!gemerkt) { this.verlauf.merke(); gemerkt = true; } setzen(e.value); this.stoppeSim(); this.zeichneNur(); this.zeigeAnalyse(); this.zeigeSim(); this.knoepfe(); this.speichere(); });
+    e.addEventListener("input", () => {
+      if (!gemerkt) { this.verlauf.merke(); gemerkt = true; }
+      setzen(e.value);
+      this.stoppeSim();
+      this.zeichneNur();
+      this.zeigeAnalyse();
+      this.zeigeSim();
+      this.knoepfe();
+      this.speichere();
+    });
     e.addEventListener("keydown", ev => { if (ev.key === "Enter" && art === "input") { ev.preventDefault(); e.blur(); } });
     return h;
   },
@@ -1285,7 +1347,9 @@ const App = {
       }));
       if (u.von === u.nach) {
         const s = document.createElement("select");
-        [["-90", "Schleife oben"], ["90", "unten"], ["180", "links"], ["0", "rechts"]].forEach(([w, t]) => s.add(new Option(t, w, false, String(u.winkel ?? -90) === w)));
+        const gewaehlt = String(u.winkel ?? -90);
+        [["-90", "Schleife oben"], ["90", "unten"], ["180", "links"], ["0", "rechts"]]
+          .forEach(([w, t]) => s.add(new Option(t, w, false, gewaehlt === w)));
         s.addEventListener("change", () => this.aendere(() => { u.winkel = +s.value; }));
         z.appendChild(s);
       } else if (!this.m.uebergaenge.some(v => v.von === u.nach && v.nach === u.von)) {
@@ -1345,8 +1409,15 @@ const App = {
   /* ---------- Analyse */
   tabelle() {
     const a = Logik.analyse(this.m), spalten = [...a.sigma, ...(Logik.hatEps(this.m) ? [EPS] : [])];
-    const zeilen = this.m.zustaende.map(q => [((q.start ? "→" : "") + (q.ende ? "*" : "") + " " + q.name).trim(),
-      ...spalten.map(c => { const z = [...Logik.ziele(this.m, q.id, c)].map(id => Logik.name(this.m, id)); return z.length ? (z.length > 1 ? "{" + z.join(", ") + "}" : z[0]) : "–"; })]);
+    const zielText = (q, c) => {
+      const z = [...Logik.ziele(this.m, q.id, c)].map(id => Logik.name(this.m, id));
+      if (!z.length) return "–";
+      return z.length > 1 ? "{" + z.join(", ") + "}" : z[0];
+    };
+    const zeilen = this.m.zustaende.map(q => [
+      ((q.start ? "→" : "") + (q.ende ? "*" : "") + " " + q.name).trim(),
+      ...spalten.map(c => zielText(q, c))
+    ]);
     return { kopf: ["δ", ...spalten], zeilen };
   },
   zeigeAnalyse() {
@@ -1355,9 +1426,10 @@ const App = {
     const ende = this.m.zustaende.filter(q => q.ende).map(q => q.name);
     $("tabelle").innerHTML = this.m.zustaende.length ? `<table class="tabelle"><tr>${t.kopf.map(k => `<th>${esc(k)}</th>`).join("")}</tr>` +
       t.zeilen.map(z => `<tr>${z.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join("")}</tr>`).join("") + "</table><p class=\"hinweis\">→ Startzustand · * Endzustand</p>" : "";
+    const fehlend = esc(a.fehlend.slice(0, 12).map(x => x.name + "/" + x.a).join(", ")) + (a.fehlend.length > 12 ? " …" : "");
     $("eigenschaften-automat").innerHTML =
       `<li>${a.det ? "✔ deterministisch (DEA)" : "✘ nicht deterministisch (NEA)"}</li>` +
-      `<li>${a.voll ? "✔ vollständig" : `✘ unvollständig – es fehlen: ${esc(a.fehlend.slice(0, 12).map(x => x.name + "/" + x.a).join(", "))}${a.fehlend.length > 12 ? " …" : ""}`}</li>` +
+      `<li>${a.voll ? "✔ vollständig" : `✘ unvollständig – es fehlen: ${fehlend}`}</li>` +
       (a.unerreichbar.length ? `<li>✘ nicht erreichbar: ${esc(a.unerreichbar.join(", "))}</li>` : "<li>✔ alle Zustände erreichbar</li>") +
       a.meldungen.map(t => `<li class="dezent">${esc(t)}</li>`).join("");
     $("formal").textContent = `A = (Q, Σ, δ, q₀, F)\nQ = {${this.m.zustaende.map(q => q.name).join(", ")}}\nΣ = {${a.sigma.join(", ")}}\n` +
@@ -1371,7 +1443,10 @@ const App = {
     this.aendere(() => {
       const xs = this.m.zustaende.map(q => q.x), ys = this.m.zustaende.map(q => q.y);
       let name = "F", i = 1; while (this.m.zustaende.some(q => q.name === name)) name = "F" + i++;
-      const f = { id: this.neueId("z", this.m.zustaende), name, x: Math.round((Math.min(...xs) + Math.max(...xs)) / 2), y: Math.max(...ys) + 150, start: false, ende: false };
+      const f = {
+        id: this.neueId("z", this.m.zustaende), name,
+        x: Math.round((Math.min(...xs) + Math.max(...xs)) / 2), y: Math.max(...ys) + 150, start: false, ende: false
+      };
       this.m.zustaende.push(f);
       const proZustand = new Map();
       a.fehlend.forEach(x => proZustand.set(x.id, [...(proZustand.get(x.id) || []), x.a]));
@@ -1399,7 +1474,13 @@ const App = {
   /* ---------- Dateien */
   exportBild() { return Kern.bildAus(zeichne(this.m, {})); },
   neu() {
-    const los = () => { this.aendere(() => { this.m = leer(); this.auswahl = null; }); this.flaeche.tx = 40; this.flaeche.ty = 40; this.flaeche.s = 1; this.flaeche.setze(); };
+    const los = () => {
+      this.aendere(() => { this.m = leer(); this.auswahl = null; });
+      this.flaeche.tx = 40;
+      this.flaeche.ty = 40;
+      this.flaeche.s = 1;
+      this.flaeche.setze();
+    };
     if (!this.m.zustaende.length) return los();
     Kern.dialog("Neuer Automat", "<p>Der aktuelle Automat wird geleert. Mit „Rückgängig“ holen Sie ihn zurück.</p>", [{ text: "Abbrechen" }, { text: "Leeren", primaer: true, aktion: los }]);
   },
@@ -1431,7 +1512,11 @@ const App = {
   /* ---------- Ereignisse */
   binde() {
     $("btn-zustand").addEventListener("click", () => this.neuerZustand());
-    $("btn-verbinden").addEventListener("click", () => { this.modus = this.modus === "verbinden" ? "auswahl" : "verbinden"; this.flaeche.setzeVerbindeVon(null); this.knoepfe(); });
+    $("btn-verbinden").addEventListener("click", () => {
+      this.modus = this.modus === "verbinden" ? "auswahl" : "verbinden";
+      this.flaeche.setzeVerbindeVon(null);
+      this.knoepfe();
+    });
     $("btn-loeschen").addEventListener("click", () => this.loesche());
     $("btn-rueck").addEventListener("click", () => this.verlauf.rueckgaengig());
     $("btn-vor").addEventListener("click", () => this.verlauf.wiederholen());
@@ -1440,13 +1525,20 @@ const App = {
       const d = await Kern.oeffneDatei(".automat,.json,application/json"); if (!d) return;
       try { this.lade(JSON.parse(d.text), `„${d.name}“ geöffnet.`); } catch (e) { Kern.meldung("Diese Datei ist kein Automat dieses Editors."); }
     });
-    $("btn-speichern").addEventListener("click", () => Kern.speichereDatei(Kern.dateiname(this.m.titel || "automat", "automat"), JSON.stringify(this.m, null, 1), "application/json"));
+    $("btn-speichern").addEventListener("click", () => {
+      const name = Kern.dateiname(this.m.titel || "automat", "automat");
+      Kern.speichereDatei(name, JSON.stringify(this.m, null, 1), "application/json");
+    });
     $("beispiele").addEventListener("change", ev => {
       const b = BEISPIELE[ev.target.value]; ev.target.value = "";
       if (b) this.lade(JSON.parse(JSON.stringify(Object.assign(leer(), b))), "Beispiel geladen – „Rückgängig“ stellt Ihren Automaten wieder her.");
     });
     $("btn-svg").addEventListener("click", () => Kern.exportiereSVG(this.exportBild().svg, Kern.dateiname(this.m.titel || "automat", "svg")));
-    $("btn-png").addEventListener("click", async () => { const b = this.exportBild(); try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, Kern.dateiname(this.m.titel || "automat", "png")); } catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); } });
+    $("btn-png").addEventListener("click", async () => {
+      const b = this.exportBild();
+      try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, Kern.dateiname(this.m.titel || "automat", "png")); }
+      catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); }
+    });
     $("btn-drucken").addEventListener("click", () => { $("druck").innerHTML = this.exportBild().svg; window.print(); });
     $("btn-teilen").addEventListener("click", () => this.teile());
     $("zoom-plus").addEventListener("click", () => this.flaeche.zoom(1.25));

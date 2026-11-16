@@ -1,5 +1,10 @@
 # Änderungen
 
+## 16. November 2026
+
+- Lesbarkeit des Codes, ohne Änderung des Verhaltens: sehr lange Zeilen in den Diagramm-Werkzeugen umbrochen, große Sammelfunktionen in benannte Teile zerlegt (Tafel, Gutachten, Sitzplan, Zufall & Gruppen, Schaltung), Inhaltsübersicht am Anfang von `tafel.js` und `lehrergutachten.js`.
+- Versionen: Schaltungs-Editor 1.4.3; ER-, UML-, Automaten-, Struktogramm-Editor 1.3.3; Sitzplan 1.4.3; Passwort-Generator, Zufall & Gruppen 1.3.5; Tafel 1.4.1; Gutachten-Generator 2.1.3; pwa.js 2.3.1; Diagrammkern 1.6.1.
+
 ## 15. November 2026
 
 - Tafel 1.4.0: Jede Phase kann ein Bild zeigen (auswählen, hineinziehen oder einfügen). Bilder werden beim Einfügen verkleinert und ohne Metadaten neu berechnet, im Browser in IndexedDB gespeichert und mit den Vorlagen exportiert; „nicht dauerhaft speichern“ hält ein Bild nur bis zum Schließen der Seite. An der Tafel zeigt B (oder Antippen) das Bild bildschirmfüllend.

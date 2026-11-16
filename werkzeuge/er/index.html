@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- ER-Editor · Version 1.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<!-- ER-Editor · Version 1.3.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=242f9e51c9" data-tool="er" data-name="ER-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-er"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=714ee8e962" data-tool="er" data-name="ER-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-er"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ER-Editor</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -202,14 +202,14 @@ ul.warn{margin:8px 0 0;padding-left:20px;color:var(--warn);font-size:.9rem}
 </main>
 
 <footer>
-  ER-Editor · Version 1.3.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  ER-Editor · Version 1.3.3 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="druck"></div>
 <div id="meldung" role="status" hidden></div>
 <script>
 /* ==== diagramm-kern: Anfang – gemeinsamer Teil aller Diagramm-Werkzeuge, hier nicht ändern ==== */
-/* Browserwerkzeuge · Diagrammkern · Version 1.6.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · Diagrammkern · Version 1.6.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Gemeinsame Bausteine der Diagramm-Tools (Struktogramm, Automat, UML …):
  * Design, Meldungen, Rückgängig, Dateien, SVG/PNG-Export, Teilen per Link, Textmessung.
@@ -391,7 +391,11 @@ const Kern = (() => {
   /* ---------------------------------------------------------------- Teilen per Link
    * Der Inhalt steckt komprimiert im #-Teil der Adresse. Dieser Teil wird vom Browser
    * nie an den Server geschickt – geteilt wird also nur zwischen den Geräten. */
-  const b64url = bytes => { let s = ""; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const b64url = bytes => {
+    let s = "";
+    bytes.forEach(b => { s += String.fromCharCode(b); });
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
   const vonB64url = text => { const s = atob(text.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, z => z.charCodeAt(0)); };
 
   async function strom(bytes, art) {
@@ -603,7 +607,11 @@ const Kern = (() => {
         this.letzterKlick = doppel ? null : { t: jetzt, x: e.clientX, y: e.clientY, id: a.ziel ? a.ziel.id : "" };
         const modus = this.o.modus ? this.o.modus() : "auswahl";
         if (a.ziel && a.ziel.griff) {                                         // Griff antippen
-          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) { const von = this.verbindeVon; this.setzeVerbindeVon(null); this.o.onVerbinde(von.id, a.ziel.id); }
+          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) {
+            const von = this.verbindeVon;
+            this.setzeVerbindeVon(null);
+            this.o.onVerbinde(von.id, a.ziel.id);
+          }
           else this.setzeVerbindeVon(this.verbindeVon ? null : a.ziel);          // erneut antippen = abbrechen
           return;
         }
@@ -623,7 +631,10 @@ const Kern = (() => {
         this.band.style.display = "none";
         const el = document.elementFromPoint(e.clientX, e.clientY);
         let g = el && el.closest && el.closest("[data-griff]");
-        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) { const nah = this.naechsterGriff(e.clientX, e.clientY, 22); if (nah) g = nah.el; }
+        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) {
+          const nah = this.naechsterGriff(e.clientX, e.clientY, 22);
+          if (nah) g = nah.el;
+        }
         const unten = g ? { id: g.dataset.griff, knoten: true } : this.ziel(el);
         if (unten && unten.knoten) { this.setzeVerbindeVon(null); this.o.onVerbinde(a.ziel.id, unten.id); }
       }
@@ -828,7 +839,10 @@ const Kern = (() => {
   // Zwei Formate in die Zwischenablage (z. B. unterstrichene Schlüssel für Word)
   async function kopiereFormatiert(html, text) {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      })]);
       return true;
     } catch (e) { return kopiere(text); }
   }
@@ -849,13 +863,16 @@ const Kern = (() => {
       [{ text: "Nicht öffnen", aktion: verwerfen }, { text: "Öffnen", primaer: true, aktion: oeffnen }]);
   }
 
-  return { $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, Verlauf, speicher, speichereDatei, oeffneDatei, dateiname, Flaeche, bildAus, kopiereFormatiert,
-           exportiereSVG, exportierePNG, kopiere, kodiere, dekodiere, textBreite, umbrechen, dialog };
+  return {
+    $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, dialog,
+    Verlauf, Flaeche, speicher, speichereDatei, oeffneDatei, dateiname,
+    bildAus, exportiereSVG, exportierePNG, kopiere, kopiereFormatiert, kodiere, dekodiere, textBreite, umbrechen
+  };
 })();
 /* ==== diagramm-kern: Ende ==== */
 </script>
 <script>
-/* ER-Editor · Version 1.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* ER-Editor · Version 1.3.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * ER-Diagramme in Chen-Notation zeichnen und automatisch in ein relationales Datenbankschema überführen
  * (Primärschlüssel unterstrichen, Fremdschlüssel markiert), dazu ein SQL-Gerüst. Alles bleibt im Browser.
  */
@@ -932,7 +949,10 @@ function zeichne(m, z = {}) {
   });
   const sel = m.entitaeten.find(e => z.auswahl === "e:" + e.id);
   const f = v => v.toFixed(1);
-  if (sel) { const g = Form.entitaet(sel), k = Math.min(1.6, Math.max(1, 1 / (z.skala || 1))); formen.push(Kern.griff("e:" + sel.id, sel.x + g.w / 2 + 6 * k, sel.y - g.h / 2 - 6 * k, z.skala || 1)); }
+  if (sel) {
+    const g = Form.entitaet(sel), k = Math.min(1.6, Math.max(1, 1 / (z.skala || 1)));
+    formen.push(Kern.griff("e:" + sel.id, sel.x + g.w / 2 + 6 * k, sel.y - g.h / 2 - 6 * k, z.skala || 1));
+  }
   if (m.titel.trim()) {
     const alle = [...m.entitaeten, ...m.beziehungen, ...m.attribute];
     if (alle.length) formen.push(`<text x="${Math.min(...alle.map(o => o.x)) - 60}" y="${Math.min(...alle.map(o => o.y)) - 50}" ${SVGSCHRIFT} font-size="16" font-weight="bold" fill="#000" class="e-text">${esc(m.titel)}</text>`);
@@ -976,7 +996,11 @@ const Schema = {
     // doppelte Tabellen- oder Spaltennamen melden
     const tabNamen = [...tab.values()].map(t => t.name);
     [...new Set(tabNamen.filter((n, i) => tabNamen.indexOf(n) !== i))].forEach(n => warn.push(`Der Name „${n}“ kommt mehrfach als Tabelle vor – bitte umbenennen.`));
-    tab.forEach(t => { const sp = t.spalten.map(c => c.name); [...new Set(sp.filter((n, i) => sp.indexOf(n) !== i))].forEach(n => warn.push(`In „${t.name}“ gibt es die Spalte „${n}“ mehrfach.`)); });
+    tab.forEach(t => {
+      const sp = t.spalten.map(c => c.name);
+      const doppelte = [...new Set(sp.filter((n, i) => sp.indexOf(n) !== i))];
+      doppelte.forEach(n => warn.push(`In „${t.name}“ gibt es die Spalte „${n}“ mehrfach.`));
+    });
     return { tabellen: [...tab.values()], warn };
   },
   html(s, fk) {
@@ -1029,10 +1053,17 @@ const BEISPIELE = {
     attribute: [A("a1", "Bezeichnung", "e1", 60, 110, true), A("a2", "Raum", "e1", 160, 300), A("a3", "SchuelerID", "e2", 380, 105, true),
       A("a4", "Name", "e2", 500, 105), A("a5", "Vorname", "e2", 440, 300), A("a6", "KursID", "e3", 720, 105, true), A("a7", "Fach", "e3", 830, 110),
       A("a8", "Note", "r2", 600, 300)] },
-  bibliothek: { titel: "Bibliothek", entitaeten: [E("e1", "Leser", 120, 220), E("e2", "Buch", 460, 220), E("e3", "Verlag", 800, 220)],
+  bibliothek: {
+    titel: "Bibliothek",
+    entitaeten: [E("e1", "Leser", 120, 220), E("e2", "Buch", 460, 220), E("e3", "Verlag", 800, 220)],
     beziehungen: [R("r1", "leiht", "e1", "e2", "n", "m", 290, 220), R("r2", "erscheint bei", "e2", "e3", "n", "1", 630, 220)],
-    attribute: [A("a1", "LeserNr", "e1", 70, 125, true), A("a2", "Name", "e1", 160, 320), A("a3", "ISBN", "e2", 410, 125, true), A("a4", "Titel", "e2", 520, 125),
-      A("a5", "Erscheinungsjahr", "e2", 470, 320), A("a6", "VerlagID", "e3", 760, 125, true), A("a7", "Ort", "e3", 850, 320), A("a8", "Ausleihdatum", "r1", 290, 320)] }
+    attribute: [
+      A("a1", "LeserNr", "e1", 70, 125, true), A("a2", "Name", "e1", 160, 320),
+      A("a3", "ISBN", "e2", 410, 125, true), A("a4", "Titel", "e2", 520, 125), A("a5", "Erscheinungsjahr", "e2", 470, 320),
+      A("a6", "VerlagID", "e3", 760, 125, true), A("a7", "Ort", "e3", 850, 320),
+      A("a8", "Ausleihdatum", "r1", 290, 320)
+    ]
+  }
 };
 
 /* ------------------------------------------------------------------ Anwendung */
@@ -1058,7 +1089,11 @@ const App = {
         if (!z.id.startsWith("a:")) this.m.attribute.filter(a => a.an === o.id).forEach(a => { a.x += dx; a.y += dy; });   // Attribute wandern mit
         this.zeichneNur();
       },
-      onZiehEnde: () => { [...this.m.entitaeten, ...this.m.beziehungen, ...this.m.attribute].forEach(o => { o.x = Math.round(o.x); o.y = Math.round(o.y); }); this.speichere(); this.knoepfe(); },
+      onZiehEnde: () => {
+        [...this.m.entitaeten, ...this.m.beziehungen, ...this.m.attribute].forEach(o => { o.x = Math.round(o.x); o.y = Math.round(o.y); });
+        this.speichere();
+        this.knoepfe();
+      },
       onVerbinde: (von, nach) => this.verbinde(von, nach),
       onVerbindeStart: () => this.zeichneNur(),
       beschreibe: zid => {
@@ -1082,10 +1117,18 @@ const App = {
     d = d && typeof d === "object" ? d : {};
     m.titel = P.text(d.titel).slice(0, 200); m.fk = P.wahl(d.fk, ["pfeil", "kursiv", "fk"], "pfeil");
     const ids = new Set(), neu = id => P.id(id) && !ids.has(id) && ids.add(id);
-    m.entitaeten = P.liste(d.entitaeten).filter(e => neu(e.id)).slice(0, 300).map(e => ({ id: e.id, name: P.text(e.name).slice(0, 80), x: P.zahl(e.x), y: P.zahl(e.y) }));
+    m.entitaeten = P.liste(d.entitaeten)
+      .filter(e => neu(e.id))
+      .slice(0, 300)
+      .map(e => ({ id: e.id, name: P.text(e.name).slice(0, 80), x: P.zahl(e.x), y: P.zahl(e.y) }));
     const ent = new Set(m.entitaeten.map(e => e.id));
-    m.beziehungen = P.liste(d.beziehungen).filter(b => neu(b.id) && ent.has(b.a) && ent.has(b.b)).slice(0, 300)
-      .map(b => ({ id: b.id, name: P.text(b.name).slice(0, 80), a: b.a, b: b.b, kardA: P.text(b.kardA).slice(0, 12), kardB: P.text(b.kardB).slice(0, 12), x: P.zahl(b.x), y: P.zahl(b.y) }));
+    m.beziehungen = P.liste(d.beziehungen)
+      .filter(b => neu(b.id) && ent.has(b.a) && ent.has(b.b))
+      .slice(0, 300)
+      .map(b => ({
+        id: b.id, name: P.text(b.name).slice(0, 80), a: b.a, b: b.b,
+        kardA: P.text(b.kardA).slice(0, 12), kardB: P.text(b.kardB).slice(0, 12), x: P.zahl(b.x), y: P.zahl(b.y)
+      }));
     const besitzer = new Set([...ent, ...m.beziehungen.map(b => b.id)]);
     m.attribute = P.liste(d.attribute).filter(a => neu(a.id) && besitzer.has(a.an)).slice(0, 2000)
       .map(a => ({ id: a.id, name: P.text(a.name).slice(0, 80), an: a.an, x: P.zahl(a.x), y: P.zahl(a.y), schluessel: !!a.schluessel }));
@@ -1097,13 +1140,22 @@ const App = {
     const liste = art === "e" ? this.m.entitaeten : art === "r" ? this.m.beziehungen : art === "a" ? this.m.attribute : [];
     return liste.find(o => o.id === id) || null;
   },
-  neueId(p) { const alle = [...this.m.entitaeten, ...this.m.beziehungen, ...this.m.attribute]; let n = 1; while (alle.some(x => x.id === p + n)) n++; return p + n; },
+  neueId(p) {
+    const alle = [...this.m.entitaeten, ...this.m.beziehungen, ...this.m.attribute];
+    let n = 1;
+    while (alle.some(x => x.id === p + n)) n++;
+    return p + n;
+  },
   pruefeAuswahl() { if (this.auswahl && !this.objekt(this.auswahl)) this.auswahl = null; },
   aendere(f) { this.verlauf.merke(); f(); this.aktualisiere(); },
   speichere() { Kern.speicher.schreib(SPEICHER, this.m); },
 
   zeichneNur() {
-    this.flaeche.inhalt(zeichne(this.m, { auswahl: this.auswahl, verbindeVon: this.flaeche.verbindeVon ? this.flaeche.verbindeVon.id : null, skala: this.flaeche.s }));
+    this.flaeche.inhalt(zeichne(this.m, {
+      auswahl: this.auswahl,
+      verbindeVon: this.flaeche.verbindeVon ? this.flaeche.verbindeVon.id : null,
+      skala: this.flaeche.s
+    }));
     $("modus-hinweis").hidden = this.modus !== "verbinden" && !this.flaeche.verbindeVon;
     $("modus-hinweis").textContent = this.flaeche.verbindeVon ? "Jetzt den zweiten Entitätstyp antippen" : "Beziehung: von Entitätstyp zu Entitätstyp ziehen oder nacheinander antippen";
   },
@@ -1134,8 +1186,11 @@ const App = {
     const vorhandene = this.m.attribute.filter(a => a.an === b.id);
     const winkel = [-90, -50, -130, -15, -165, 25, 155, 60, 120, 90][vorhandene.length % 10] * Math.PI / 180;
     const r = besitzerId.startsWith("e:") ? 105 : 95;
-    const a = { id: this.neueId("a"), name: name || "Attribut" + (vorhandene.length + 1), an: b.id,
-      x: Math.round(b.x + Math.cos(winkel) * r * 1.3), y: Math.round(b.y + Math.sin(winkel) * r * 0.85), schluessel: schluessel || (!vorhandene.length && besitzerId.startsWith("e:")) };
+    const a = {
+      id: this.neueId("a"), name: name || "Attribut" + (vorhandene.length + 1), an: b.id,
+      x: Math.round(b.x + Math.cos(winkel) * r * 1.3), y: Math.round(b.y + Math.sin(winkel) * r * 0.85),
+      schluessel: schluessel || (!vorhandene.length && besitzerId.startsWith("e:"))
+    };
     this.aendere(() => this.m.attribute.push(a));
     const felder = $("eigenschaften").querySelectorAll(".attr-zeile input[type=text]");
     if (felder.length) { felder[felder.length - 1].focus(); felder[felder.length - 1].select(); }
@@ -1181,10 +1236,24 @@ const App = {
   bindeEingabe(e, setzen) {
     let gemerkt = false;
     e.addEventListener("focus", () => { gemerkt = false; });
-    e.addEventListener("input", () => { if (!gemerkt) { this.verlauf.merke(); gemerkt = true; } setzen(e.value); this.zeichneNur(); this.zeigeSchema(); this.knoepfe(); this.speichere(); });
+    e.addEventListener("input", () => {
+      if (!gemerkt) { this.verlauf.merke(); gemerkt = true; }
+      setzen(e.value);
+      this.zeichneNur();
+      this.zeigeSchema();
+      this.knoepfe();
+      this.speichere();
+    });
     e.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); e.blur(); } });
   },
-  knopf(text, aktion, titel = "") { const b = document.createElement("button"); b.type = "button"; b.textContent = text; if (titel) b.title = titel; b.addEventListener("click", aktion); return b; },
+  knopf(text, aktion, titel = "") {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    if (titel) b.title = titel;
+    b.addEventListener("click", aktion);
+    return b;
+  },
   attributListe(besitzerId) {
     const b = this.objekt(besitzerId), box = document.createElement("div");
     box.innerHTML = `<label class="feld-titel">Attribute <span class="dezent">(Haken = Schlüssel)</span></label>`;
@@ -1210,7 +1279,8 @@ const App = {
       h.textContent = "Entitätstyp";
       p.appendChild(this.feld("Name", o.name, v => { o.name = v; }));
       p.appendChild(this.attributListe(this.auswahl));
-      zeile(this.knopf("Beziehung von hier …", () => { this.flaeche.setzeVerbindeVon({ id: "e:" + o.id }); this.knoepfe(); this.zeichneNur(); }), this.knopf("Löschen", () => this.loesche()));
+      const verbindeVonHier = () => { this.flaeche.setzeVerbindeVon({ id: "e:" + o.id }); this.knoepfe(); this.zeichneNur(); };
+      zeile(this.knopf("Beziehung von hier …", verbindeVonHier), this.knopf("Löschen", () => this.loesche()));
     } else if (o && art === "r") {
       const n = id => (this.m.entitaeten.find(e => e.id === id) || {}).name;
       h.textContent = "Beziehungstyp";
@@ -1223,7 +1293,8 @@ const App = {
       t.textContent = `Gelesen: Ein(e) ${n(o.a)} … ${o.kardB || "?"} ${n(o.b)} – ein(e) ${n(o.b)} … ${o.kardA || "?"} ${n(o.a)}.`;
       p.appendChild(t);
       p.appendChild(this.attributListe(this.auswahl));
-      zeile(this.knopf("Kardinalitäten tauschen", () => this.aendere(() => { [o.kardA, o.kardB] = [o.kardB, o.kardA]; })), this.knopf("Löschen", () => this.loesche()));
+      const tausche = () => this.aendere(() => { [o.kardA, o.kardB] = [o.kardB, o.kardA]; });
+      zeile(this.knopf("Kardinalitäten tauschen", tausche), this.knopf("Löschen", () => this.loesche()));
     } else if (o && art === "a") {
       h.textContent = "Attribut";
       p.appendChild(this.feld("Name", o.name, v => { o.name = v; }));
@@ -1291,7 +1362,12 @@ const App = {
   binde() {
     $("btn-entitaet").addEventListener("click", () => this.neueEntitaet());
     $("btn-attribut").addEventListener("click", () => { if (this.auswahl && !this.auswahl.startsWith("a:")) this.neuesAttribut(this.auswahl); });
-    $("btn-verbinden").addEventListener("click", () => { this.modus = this.modus === "verbinden" ? "auswahl" : "verbinden"; this.flaeche.setzeVerbindeVon(null); this.knoepfe(); this.zeichneNur(); });
+    $("btn-verbinden").addEventListener("click", () => {
+      this.modus = this.modus === "verbinden" ? "auswahl" : "verbinden";
+      this.flaeche.setzeVerbindeVon(null);
+      this.knoepfe();
+      this.zeichneNur();
+    });
     $("btn-loeschen").addEventListener("click", () => this.loesche());
     $("btn-rueck").addEventListener("click", () => this.verlauf.rueckgaengig());
     $("btn-vor").addEventListener("click", () => this.verlauf.wiederholen());
@@ -1300,13 +1376,20 @@ const App = {
       const d = await Kern.oeffneDatei(".er,.json,application/json"); if (!d) return;
       try { this.lade(JSON.parse(d.text), `„${d.name}“ geöffnet.`); } catch (e) { Kern.meldung("Diese Datei ist kein ER-Diagramm dieses Editors."); }
     });
-    $("btn-speichern").addEventListener("click", () => Kern.speichereDatei(Kern.dateiname(this.m.titel || "er-diagramm", "er"), JSON.stringify(this.m, null, 1), "application/json"));
+    $("btn-speichern").addEventListener("click", () => {
+      const name = Kern.dateiname(this.m.titel || "er-diagramm", "er");
+      Kern.speichereDatei(name, JSON.stringify(this.m, null, 1), "application/json");
+    });
     $("beispiele").addEventListener("change", ev => {
       const b = BEISPIELE[ev.target.value]; ev.target.value = "";
       if (b) this.lade(JSON.parse(JSON.stringify(Object.assign(leer(), b, { fk: this.m.fk }))), "Beispiel geladen – „Rückgängig“ stellt Ihr Diagramm wieder her.");
     });
     $("btn-svg").addEventListener("click", () => Kern.exportiereSVG(this.exportBild().svg, Kern.dateiname(this.m.titel || "er-diagramm", "svg")));
-    $("btn-png").addEventListener("click", async () => { const b = this.exportBild(); try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, Kern.dateiname(this.m.titel || "er-diagramm", "png")); } catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); } });
+    $("btn-png").addEventListener("click", async () => {
+      const b = this.exportBild();
+      try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, Kern.dateiname(this.m.titel || "er-diagramm", "png")); }
+      catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); }
+    });
     $("btn-drucken").addEventListener("click", () => {
       const s = Schema.erzeuge(this.m);
       $("druck").innerHTML = this.exportBild().svg + `<div class="druck-schema">${Schema.html(s, this.m.fk)}</div>`; window.print();
@@ -1318,7 +1401,10 @@ const App = {
     $("fk-art").addEventListener("change", ev => this.aendere(() => { this.m.fk = ev.target.value; }));
     $("btn-schema").addEventListener("click", () => this.kopiereSchema());
     $("sql-bereich").addEventListener("toggle", () => this.zeigeSchema());
-    $("btn-sql").addEventListener("click", async () => Kern.meldung(await Kern.kopiere($("sql-text").textContent) ? "SQL kopiert." : "Kopieren war nicht möglich."));
+    $("btn-sql").addEventListener("click", async () => {
+      const kopiert = await Kern.kopiere($("sql-text").textContent);
+      Kern.meldung(kopiert ? "SQL kopiert." : "Kopieren war nicht möglich.");
+    });
     document.addEventListener("keydown", ev => {
       const imFeld = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
       const strg = ev.ctrlKey || ev.metaKey;

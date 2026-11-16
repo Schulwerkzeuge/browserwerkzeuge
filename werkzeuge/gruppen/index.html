@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=92ad135657" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel=""></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=1698afb4b1" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel=""></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -235,7 +235,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Zufall &amp; Gruppen · Version 1.3.4 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Zufall &amp; Gruppen · Version 1.3.5 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -517,6 +517,13 @@ const App = {
   // ------------------------------------------------ Ereignisse
 
   binde() {
+    this.bindeListen();
+    this.bindeReiter();
+    this.bindeFensterUndTastatur();
+  },
+
+  // Klassenlisten: wählen, anlegen, bearbeiten, exportieren, importieren
+  bindeListen() {
     $("liste-wahl").addEventListener("change", e => this.wechsleListe(e.target.value));
     $("btn-neu").addEventListener("click", () => this.oeffneEditor(null));
     $("btn-bearbeiten").addEventListener("click", () => { if (this.aktiv) this.oeffneEditor(this.aktiv); });
@@ -537,7 +544,10 @@ const App = {
     });
     $("e-speichern").addEventListener("click", () => this.editorSpeichern());
     $("e-abbrechen").addEventListener("click", () => { $("editor").hidden = true; });
+  },
 
+  // Die Reiter „Zufall“, „Gruppen“ und „Zahl/Würfel“
+  bindeReiter() {
     document.querySelectorAll("[data-reiter]").forEach(b =>
       b.addEventListener("click", () => this.zeigeReiter(b.dataset.reiter)));
     document.querySelectorAll("[data-art]").forEach(b =>
@@ -565,7 +575,10 @@ const App = {
       this.baueWuerfel(Number($("wuerfel-anzahl").value));
       this.speichereEinstellungen();
     });
+  },
 
+  // Vollbild, Design, Tastatur/Presenter, Änderungen aus anderen Tabs
+  bindeFensterUndTastatur() {
     $("btn-vollbild").addEventListener("click", () => {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => this.meldung("Vollbild ist hier nicht möglich."));

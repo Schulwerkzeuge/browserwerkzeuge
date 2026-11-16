@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Schaltungs-Editor · Version 1.4.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<!-- Schaltungs-Editor · Version 1.4.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=0560c6a679" data-tool="schaltung" data-name="Schaltungs-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-schaltung"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=9cef8a5c09" data-tool="schaltung" data-name="Schaltungs-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-schaltung"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Schaltungs-Editor</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -259,14 +259,14 @@ button.bit.eins{background:#ffd6d6;border-color:#d62828;color:#7a1010;font-weigh
 </main>
 
 <footer>
-  Schaltungs-Editor · Version 1.4.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Schaltungs-Editor · Version 1.4.3 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="druck"></div>
 <div id="meldung" role="status" hidden></div>
 <script>
 /* ==== diagramm-kern: Anfang – gemeinsamer Teil aller Diagramm-Werkzeuge, hier nicht ändern ==== */
-/* Browserwerkzeuge · Diagrammkern · Version 1.6.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · Diagrammkern · Version 1.6.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Gemeinsame Bausteine der Diagramm-Tools (Struktogramm, Automat, UML …):
  * Design, Meldungen, Rückgängig, Dateien, SVG/PNG-Export, Teilen per Link, Textmessung.
@@ -448,7 +448,11 @@ const Kern = (() => {
   /* ---------------------------------------------------------------- Teilen per Link
    * Der Inhalt steckt komprimiert im #-Teil der Adresse. Dieser Teil wird vom Browser
    * nie an den Server geschickt – geteilt wird also nur zwischen den Geräten. */
-  const b64url = bytes => { let s = ""; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const b64url = bytes => {
+    let s = "";
+    bytes.forEach(b => { s += String.fromCharCode(b); });
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
   const vonB64url = text => { const s = atob(text.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, z => z.charCodeAt(0)); };
 
   async function strom(bytes, art) {
@@ -660,7 +664,11 @@ const Kern = (() => {
         this.letzterKlick = doppel ? null : { t: jetzt, x: e.clientX, y: e.clientY, id: a.ziel ? a.ziel.id : "" };
         const modus = this.o.modus ? this.o.modus() : "auswahl";
         if (a.ziel && a.ziel.griff) {                                         // Griff antippen
-          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) { const von = this.verbindeVon; this.setzeVerbindeVon(null); this.o.onVerbinde(von.id, a.ziel.id); }
+          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) {
+            const von = this.verbindeVon;
+            this.setzeVerbindeVon(null);
+            this.o.onVerbinde(von.id, a.ziel.id);
+          }
           else this.setzeVerbindeVon(this.verbindeVon ? null : a.ziel);          // erneut antippen = abbrechen
           return;
         }
@@ -680,7 +688,10 @@ const Kern = (() => {
         this.band.style.display = "none";
         const el = document.elementFromPoint(e.clientX, e.clientY);
         let g = el && el.closest && el.closest("[data-griff]");
-        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) { const nah = this.naechsterGriff(e.clientX, e.clientY, 22); if (nah) g = nah.el; }
+        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) {
+          const nah = this.naechsterGriff(e.clientX, e.clientY, 22);
+          if (nah) g = nah.el;
+        }
         const unten = g ? { id: g.dataset.griff, knoten: true } : this.ziel(el);
         if (unten && unten.knoten) { this.setzeVerbindeVon(null); this.o.onVerbinde(a.ziel.id, unten.id); }
       }
@@ -885,7 +896,10 @@ const Kern = (() => {
   // Zwei Formate in die Zwischenablage (z. B. unterstrichene Schlüssel für Word)
   async function kopiereFormatiert(html, text) {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      })]);
       return true;
     } catch (e) { return kopiere(text); }
   }
@@ -906,13 +920,16 @@ const Kern = (() => {
       [{ text: "Nicht öffnen", aktion: verwerfen }, { text: "Öffnen", primaer: true, aktion: oeffnen }]);
   }
 
-  return { $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, Verlauf, speicher, speichereDatei, oeffneDatei, dateiname, Flaeche, bildAus, kopiereFormatiert,
-           exportiereSVG, exportierePNG, kopiere, kodiere, dekodiere, textBreite, umbrechen, dialog };
+  return {
+    $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, dialog,
+    Verlauf, Flaeche, speicher, speichereDatei, oeffneDatei, dateiname,
+    bildAus, exportiereSVG, exportierePNG, kopiere, kopiereFormatiert, kodiere, dekodiere, textBreite, umbrechen
+  };
 })();
 /* ==== diagramm-kern: Ende ==== */
 </script>
 <script>
-/* Schaltungs-Editor · Version 1.4.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Schaltungs-Editor · Version 1.4.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Logische Schaltungen erstellen und simulieren – Schaltzeichen wahlweise nach ANSI/IEEE Std 91 (amerikanisch)
  * oder DIN EN 60617-12 (europäisch, rechteckig):
  * Wahrheitstabelle, Schaltterme, Schaltung aus Wahrheitstabelle (DNF), eigene Bausteine (z. B. Halb-/Volladdierer).
@@ -991,7 +1008,11 @@ const Sim = {
           case "nor": aus = [e.some(v => v) ? 0 : 1]; break;
           case "xnor": aus = [e[0] === e[1] ? 1 : 0]; break;
           case "baustein": {
-            if (hat(bib, el.name) && tiefe < 8) { const r2 = Sim.rechne(bib[el.name], bib, e, tiefe + 1, null, konto); aus = r2.ausgaenge; if (!r2.stabil) innenInstabil = true; }
+            if (hat(bib, el.name) && tiefe < 8) {
+              const r2 = Sim.rechne(bib[el.name], bib, e, tiefe + 1, null, konto);
+              aus = r2.ausgaenge;
+              if (!r2.stabil) innenInstabil = true;
+            }
             break;
           }
         }
@@ -999,7 +1020,9 @@ const Sim = {
       }
     }
     const ausgaenge = Baustein.sortiert(sch, "ausgang").map(a => ein(a, 0));
-    const anzeigen = new Map(sch.elemente.filter(e => e.typ === "ausgang" || e.typ === "zahl").map(e => [e.id, Array.from({ length: anzahlEin(e, bib) }, (_, i) => ein(e, i))]));
+    const anzeigen = new Map(sch.elemente
+      .filter(e => e.typ === "ausgang" || e.typ === "zahl")
+      .map(e => [e.id, Array.from({ length: anzahlEin(e, bib) }, (_, i) => ein(e, i))]));
     return { werte, ausgaenge, anzeigen, stabil: stabil && !innenInstabil };
   },
   tabelle(sch, bib) {
@@ -1040,7 +1063,9 @@ const Term = {
       const b = new Set(besucht); b.add(e.id);
       const n = anzahlEin(e, bib), arg = i => ausdruck(quelle.get(e.id + ":" + i), b);
       const verbinde = (op, vergleich = false) => Array.from({ length: n }, (_, i) => {
-        const [x, a] = arg(i); return klammer(x, a && !(vergleich && notation === "python" && x.startsWith("not ")));   // Python: not bindet schwächer als != und ==
+        // Python: not bindet schwächer als != und ==
+        const [x, a] = arg(i);
+        return klammer(x, a && !(vergleich && notation === "python" && x.startsWith("not ")));
       }).join(op);
       switch (e.typ) {
         case "eingang": return [e.name, true];
@@ -1154,11 +1179,10 @@ function spuren(m, bib) {
   return spur;
 }
 
-function zeichne(m, z = {}) {
-  const bib = m.bausteine || {}, sim = z.sim, an = s => sim && sim.werte.get(s) ? " an" : "";
-  const teile = [], pins = [];
+// Leitungen – jede Signalquelle bekommt eine eigene Spur, Abzweigungen erhalten einen Punkt
+function zeichneLeitungen(m, z, bib, an) {
+  const teile = [];
   const el = id => m.elemente.find(e => e.id === id);
-  // Leitungen – jede Signalquelle bekommt eine eigene Spur, Abzweigungen erhalten einen Punkt
   const sp = spuren(m, bib), spurVon = q => sp.get(q) || 0;
   const knoten = new Map();
   m.leitungen.forEach(l => {
@@ -1186,6 +1210,12 @@ function zeichne(m, z = {}) {
     teile.push(`<g data-ziel="l:${l.id}"><path d="${d}" fill="none" stroke="transparent" stroke-width="12"/><path d="${d}" fill="none" stroke="#000" stroke-width="1.6" stroke-linejoin="round" class="${kl}"/></g>`);
   });
   teile.push(...punkte);
+  return teile;
+}
+
+function zeichne(m, z = {}) {
+  const bib = m.bausteine || {}, sim = z.sim, an = s => sim && sim.werte.get(s) ? " an" : "";
+  const teile = zeichneLeitungen(m, z, bib, an), pins = [];
   // Bauteile
   m.elemente.forEach(e => {
     const g = Geo.groesse(e, bib), x = e.x, y = e.y, mark = z.auswahl === "b:" + e.id ? " markiert" : "";
@@ -1222,13 +1252,26 @@ function zeichne(m, z = {}) {
       s += rahmen() + text(x + g.w / 2, y + 13, e.name, 14, "middle", ' font-weight="bold"') +
         `<line x1="${x}" y1="${y + 22}" x2="${x + g.w}" y2="${y + 22}" stroke="#000" stroke-width="1" class="s-stummel"/>`;
       p.ein.forEach((t, i) => { s += text(x + 5, y + 30 + i * 20, t, 12, "start"); });
-      p.aus.forEach((t, k) => { const [ox, oy] = Geo.ausPin(e, k, bib); s += text(x + g.w - 5, oy, t, 12, "end") + `<line x1="${x + g.w}" y1="${f(oy)}" x2="${f(ox)}" y2="${f(oy)}" stroke="#000" stroke-width="1.6" class="s-stummel"/>`; });
+      p.aus.forEach((t, k) => {
+        const [ox, oy] = Geo.ausPin(e, k, bib);
+        s += text(x + g.w - 5, oy, t, 12, "end")
+          + `<line x1="${x + g.w}" y1="${f(oy)}" x2="${f(ox)}" y2="${f(oy)}" stroke="#000" stroke-width="1.6" class="s-stummel"/>`;
+      });
       if (!hat(bib, e.name)) s += text(x + g.w / 2, y + g.h + 12, "Baustein fehlt", 11, "middle");
     }
     teile.push(s + "</g>");
     // Anschlüsse zum Verbinden (werden beim Export weggelassen)
-    for (let i = 0; i < n; i++) { const [px, py] = Geo.einPin(e, i, bib); pins.push(`<g data-griff="i:${e.id}:${i}" class="pin"><circle cx="${f(px)}" cy="${f(py)}" r="10" fill="transparent"/><circle cx="${f(px)}" cy="${f(py)}" r="3" class="pin-punkt"/></g>`); }
-    for (let k = 0; k < anzahlAus(e, bib); k++) { const [px, py] = Geo.ausPin(e, k, bib); pins.push(`<g data-griff="o:${e.id}:${k}" class="pin aus${z.verbindeVon === `o:${e.id}:${k}` ? " verbinde" : ""}"><circle cx="${f(px)}" cy="${f(py)}" r="10" fill="transparent"/><circle cx="${f(px)}" cy="${f(py)}" r="3.5" class="pin-punkt"/></g>`); }
+    for (let i = 0; i < n; i++) {
+      const [px, py] = Geo.einPin(e, i, bib);
+      pins.push(`<g data-griff="i:${e.id}:${i}" class="pin">`
+        + `<circle cx="${f(px)}" cy="${f(py)}" r="10" fill="transparent"/><circle cx="${f(px)}" cy="${f(py)}" r="3" class="pin-punkt"/></g>`);
+    }
+    for (let k = 0; k < anzahlAus(e, bib); k++) {
+      const [px, py] = Geo.ausPin(e, k, bib);
+      const griff = `o:${e.id}:${k}`;
+      pins.push(`<g data-griff="${griff}" class="pin aus${z.verbindeVon === griff ? " verbinde" : ""}">`
+        + `<circle cx="${f(px)}" cy="${f(py)}" r="10" fill="transparent"/><circle cx="${f(px)}" cy="${f(py)}" r="3.5" class="pin-punkt"/></g>`);
+    }
   });
   if (m.titel.trim() && m.elemente.length)
     teile.push(`<text x="${Math.min(...m.elemente.map(e => e.x)) - 30}" y="${Math.min(...m.elemente.map(e => e.y)) - 30}" ${SVGSCHRIFT} font-size="16" font-weight="bold" fill="#000" class="s-text">${esc(m.titel)}</text>`);
@@ -1263,7 +1306,9 @@ function ausTabelle(namenEin, namenAus, spalten) {   // spalten[k][zeile] = 0/1
       ende = neu("oder", 430, Math.round((yStart + y) / 2 / 10) * 10 - 10 * quellen.length, { n: quellen.length });
       quellen.forEach((q, i) => verbinde(q, 0, ende, i));
     }
-    const a = neu("ausgang", 540, Math.max(ende.y + Math.max(0, (Geo.groesse(ende, {}).h - 30) / 2), m.elemente.filter(e => e.typ === "ausgang").reduce((mx, e) => Math.max(mx, e.y + 60), -1e9)), { name: namenAus[k] });
+    const mittig = ende.y + Math.max(0, (Geo.groesse(ende, {}).h - 30) / 2);
+    const unterLetztemAusgang = m.elemente.filter(e => e.typ === "ausgang").reduce((mx, e) => Math.max(mx, e.y + 60), -1e9);
+    const a = neu("ausgang", 540, Math.max(mittig, unterLetztemAusgang), { name: namenAus[k] });
     verbinde(ende, 0, a, 0);
     y += 30;
   });
@@ -1285,13 +1330,16 @@ function beispiel(name) {
     const e2 = (typ, x, y, mehr = {}) => { const e = Object.assign({ id: "h" + (++n2), typ, x, y }, mehr); h.elemente.push(e); return e; };
     const a = e2("eingang", 60, 60, { name: "A", wert: 0 }), b = e2("eingang", 60, 140, { name: "B", wert: 0 });
     const x = e2("xor", 170, 50), u = e2("und", 170, 130), s = e2("ausgang", 290, 60, { name: "S" }), c = e2("ausgang", 290, 140, { name: "C" });
-    [[a, 0, x, 0], [b, 0, x, 1], [a, 0, u, 0], [b, 0, u, 1], [x, 0, s, 0], [u, 0, c, 0]].forEach(([p, k, q, i]) => h.leitungen.push({ id: "l" + (h.leitungen.length + 1), von: { el: p.id, pin: k }, nach: { el: q.id, pin: i } }));
+    [[a, 0, x, 0], [b, 0, x, 1], [a, 0, u, 0], [b, 0, u, 1], [x, 0, s, 0], [u, 0, c, 0]].forEach(([p, k, q, i]) =>
+      h.leitungen.push({ id: "l" + (h.leitungen.length + 1), von: { el: p.id, pin: k }, nach: { el: q.id, pin: i } }));
     h.titel = "Halbaddierer"; return h;
   };
   const volladdierer = () => {
     const v = leer(); let n3 = 0;
     const e3 = (typ, x, y, mehr = {}) => { const e = Object.assign({ id: "v" + (++n3), typ, x, y }, mehr); v.elemente.push(e); return e; };
-    const a = e3("eingang", 60, 60, { name: "A", wert: 0 }), b = e3("eingang", 60, 110, { name: "B", wert: 0 }), ci = e3("eingang", 60, 200, { name: "Cin", wert: 0 });
+    const a = e3("eingang", 60, 60, { name: "A", wert: 0 });
+    const b = e3("eingang", 60, 110, { name: "B", wert: 0 });
+    const ci = e3("eingang", 60, 200, { name: "Cin", wert: 0 });
     const h1 = e3("baustein", 160, 50, { name: "HA" }), h2 = e3("baustein", 320, 100, { name: "HA" });
     const o = e3("oder", 480, 160), s = e3("ausgang", 600, 120, { name: "S" }), co = e3("ausgang", 600, 175, { name: "Cout" });
     [[a, 0, h1, 0], [b, 0, h1, 1], [h1, 0, h2, 0], [ci, 0, h2, 1], [h2, 0, s, 0], [h1, 1, o, 0], [h2, 1, o, 1], [o, 0, co, 0]]
@@ -1301,7 +1349,9 @@ function beispiel(name) {
   switch (name) {
     case "alarm": {
       m.titel = "Alarmanlage: Alarm, wenn scharf und (Tür oder Fenster offen)";
-      const t = E("eingang", 60, 60, { name: "Tür", wert: 0 }), fe = E("eingang", 60, 130, { name: "Fenster", wert: 0 }), sc = E("eingang", 60, 220, { name: "scharf", wert: 1 });
+      const t = E("eingang", 60, 60, { name: "Tür", wert: 0 });
+      const fe = E("eingang", 60, 130, { name: "Fenster", wert: 0 });
+      const sc = E("eingang", 60, 220, { name: "scharf", wert: 1 });
       const o = E("oder", 190, 80), u = E("und", 310, 140), a = E("ausgang", 430, 150, { name: "Alarm" });
       L(t, 0, o, 0); L(fe, 0, o, 1); L(o, 0, u, 0); L(sc, 0, u, 1); L(u, 0, a, 0); break;
     }
@@ -1313,8 +1363,11 @@ function beispiel(name) {
     }
     case "mehrheit": {
       m.titel = "Mehrheitsentscheid: mindestens 2 von 3 stimmen zu";
-      const a = E("eingang", 60, 60, { name: "A", wert: 0 }), b = E("eingang", 60, 160, { name: "B", wert: 0 }), c = E("eingang", 60, 260, { name: "C", wert: 0 });
-      const u1 = E("und", 200, 40), u2 = E("und", 200, 150), u3 = E("und", 200, 260), o = E("oder", 340, 140, { n: 3 }), x = E("ausgang", 460, 160, { name: "X" });
+      const a = E("eingang", 60, 60, { name: "A", wert: 0 });
+      const b = E("eingang", 60, 160, { name: "B", wert: 0 });
+      const c = E("eingang", 60, 260, { name: "C", wert: 0 });
+      const u1 = E("und", 200, 40), u2 = E("und", 200, 150), u3 = E("und", 200, 260);
+      const o = E("oder", 340, 140, { n: 3 }), x = E("ausgang", 460, 160, { name: "X" });
       L(a, 0, u1, 0); L(b, 0, u1, 1); L(a, 0, u2, 0); L(c, 0, u2, 1); L(b, 0, u3, 0); L(c, 0, u3, 1);
       L(u1, 0, o, 0); L(u2, 0, o, 1); L(u3, 0, o, 2); L(o, 0, x, 0); break;
     }
@@ -1333,7 +1386,13 @@ function beispiel(name) {
       }
       const C = E("ausgang", 470, 600, { name: "C4" });
       const zs = E("zahl", 780, 230, { bits: 5, name: "Summe" });
-      for (let i = 0; i < 4; i++) { L(A[i], 0, V[i], 0); L(B[i], 0, V[i], 1); L(i ? V[i - 1] : null0, i ? 1 : 0, V[i], 2); L(V[i], 0, S[i], 0); L(V[i], 0, zs, i); }
+      for (let i = 0; i < 4; i++) {
+        L(A[i], 0, V[i], 0);
+        L(B[i], 0, V[i], 1);
+        L(i ? V[i - 1] : null0, i ? 1 : 0, V[i], 2);
+        L(V[i], 0, S[i], 0);
+        L(V[i], 0, zs, i);
+      }
       L(V[3], 1, C, 0); L(V[3], 1, zs, 4);
       break;
     }
@@ -1365,7 +1424,12 @@ const App = {
       },
       onZiehStart: () => this.verlauf.merke(),
       onZiehen: (z, dx, dy) => { const e = this.element(z.id); if (e) { e.x += dx; e.y += dy; this.zeichneNur(); } },
-      onZiehEnde: () => { this.m.elemente.forEach(e => { e.x = Math.round(e.x / 10) * 10; e.y = Math.round(e.y / 10) * 10; }); this.zeichneNur(); this.speichere(); this.knoepfe(); },
+      onZiehEnde: () => {
+        this.m.elemente.forEach(e => { e.x = Math.round(e.x / 10) * 10; e.y = Math.round(e.y / 10) * 10; });
+        this.zeichneNur();
+        this.speichere();
+        this.knoepfe();
+      },
       onVerbinde: (a, b) => this.verbinde(a, b),
       onVerbindeStart: () => this.zeichneNur(),
       onWaehle: z => this.waehle(z ? z.id : null),      // Tastatur: wählen, ohne Schalter umzulegen (das macht die Eingabetaste)
@@ -1405,7 +1469,9 @@ const App = {
       return n;
     });
     const lids = new Set(), pin = v => Math.round(P.zahl(v, 0, 0, 63));
-    m.leitungen = P.liste(d.leitungen).filter(l => P.id(l.id) && !lids.has(l.id) && lids.add(l.id) && l.von && l.nach && ids.has(l.von.el) && ids.has(l.nach.el)).slice(0, 3000)
+    m.leitungen = P.liste(d.leitungen)
+      .filter(l => P.id(l.id) && !lids.has(l.id) && lids.add(l.id) && l.von && l.nach && ids.has(l.von.el) && ids.has(l.nach.el))
+      .slice(0, 3000)
       .map(l => ({ id: l.id, von: { el: l.von.el, pin: pin(l.von.pin) }, nach: { el: l.nach.el, pin: pin(l.nach.pin) } }));
     m.bausteine = {};
     if (tiefe < 6 && d.bausteine && typeof d.bausteine === "object")
@@ -1451,7 +1517,11 @@ const App = {
     STIL = this.m.stil === "din" ? "din" : "ansi";
     if (this.knopfStil !== STIL) {
       this.knopfStil = STIL;
-      document.querySelectorAll("[data-neu]").forEach(b => { if (Object.hasOwn(GATTER, b.dataset.neu)) { const alt = b.querySelector(".sym,.knopf-sym"); if (alt) alt.outerHTML = knopfSymbol(b.dataset.neu); } });
+      document.querySelectorAll("[data-neu]").forEach(b => {
+        if (!Object.hasOwn(GATTER, b.dataset.neu)) return;
+        const alt = b.querySelector(".sym,.knopf-sym");
+        if (alt) alt.outerHTML = knopfSymbol(b.dataset.neu);
+      });
       $("bauteile-titel").textContent = "Bauteile · Schaltzeichen " + (STIL === "din" ? "DIN EN 60617" : "ANSI/IEEE");
     }
     $("btn-loeschen").disabled = !this.auswahl;
@@ -1472,7 +1542,9 @@ const App = {
   },
   platz(typ) {
     const mi = this.flaeche.mitte();
-    let x = typ === "eingang" ? Math.round((mi.x - 200) / 10) * 10 : typ === "ausgang" ? Math.round((mi.x + 180) / 10) * 10 : Math.round(mi.x / 10) * 10, y = Math.round((mi.y - 60) / 10) * 10;
+    const raster = v => Math.round(v / 10) * 10;
+    let x = typ === "eingang" ? raster(mi.x - 200) : typ === "ausgang" ? raster(mi.x + 180) : raster(mi.x);
+    let y = raster(mi.y - 60);
     if (typ === "eingang" || typ === "ausgang") {
       const gleiche = this.m.elemente.filter(e => e.typ === typ);
       if (gleiche.length) { x = gleiche[0].x; y = Math.max(...gleiche.map(e => e.y)) + 70; }
@@ -1504,7 +1576,10 @@ const App = {
   loesche() {
     const e = this.element(this.auswahl), l = this.leitung(this.auswahl); if (!e && !l) return;
     this.aendere(() => {
-      if (e) { this.m.elemente = this.m.elemente.filter(x => x !== e); this.m.leitungen = this.m.leitungen.filter(x => x.von.el !== e.id && x.nach.el !== e.id); }
+      if (e) {
+        this.m.elemente = this.m.elemente.filter(x => x !== e);
+        this.m.leitungen = this.m.leitungen.filter(x => x.von.el !== e.id && x.nach.el !== e.id);
+      }
       if (l) this.m.leitungen = this.m.leitungen.filter(x => x !== l);
       this.auswahl = null;
     });
@@ -1528,7 +1603,11 @@ const App = {
         const name = dlg.querySelector("#bs-name").value.trim().replace(/\s+/g, "");
         const leeren = dlg.querySelector("#bs-leeren").checked;
         if (!name) return;
-        if (!/^[\wÄÖÜäöüß-]{1,24}$/.test(name) || ["__proto__", "constructor", "prototype"].includes(name)) { Kern.meldung("Bitte einen kurzen Namen aus Buchstaben, Ziffern, - oder _ wählen."); return; }
+        const verboten = ["__proto__", "constructor", "prototype"].includes(name);
+        if (!/^[\wÄÖÜäöüß-]{1,24}$/.test(name) || verboten) {
+          Kern.meldung("Bitte einen kurzen Namen aus Buchstaben, Ziffern, - oder _ wählen.");
+          return;
+        }
         if (this.enthaelt(this.m, name)) { Kern.meldung("Ein Baustein darf sich nicht selbst enthalten."); return; }
         const speichern = () => {
           this.aendere(() => {
@@ -1539,7 +1618,11 @@ const App = {
           Kern.meldung(`Baustein „${name}“ gespeichert – oben unter „Baustein einfügen“.`);
         };
         if (hat(this.m.bausteine, name)) {
-          const alt = Baustein.pins(this.m.bausteine, name), neuP = { ein: Baustein.sortiert(this.m, "eingang").map(e => e.name), aus: Baustein.sortiert(this.m, "ausgang").map(e => e.name) };
+          const alt = Baustein.pins(this.m.bausteine, name);
+          const neuP = {
+            ein: Baustein.sortiert(this.m, "eingang").map(e => e.name),
+            aus: Baustein.sortiert(this.m, "ausgang").map(e => e.name)
+          };
           const gleich = JSON.stringify(alt) === JSON.stringify(neuP);
           Kern.dialog(`Baustein „${name}“ ersetzen?`, `<p>Einen Baustein „${esc(name)}“ gibt es schon. Alle Stellen, an denen er verwendet wird, arbeiten danach mit der neuen Schaltung.</p>` +
             (gleich ? "" : `<p class="dezent klein">Die Anschlüsse ändern sich: bisher ${esc(alt.ein.join(", "))} → ${esc(alt.aus.join(", "))}, neu ${esc(neuP.ein.join(", "))} → ${esc(neuP.aus.join(", "))}. Nicht mehr passende Leitungen werden entfernt.</p>`),
@@ -1549,7 +1632,8 @@ const App = {
     setTimeout(() => { const i = d.querySelector("#bs-name"); if (i) { i.focus(); i.select(); } }, 50);
   },
   enthaelt(sch, name, tiefe = 0) {                // steckt der Baustein „name“ (auch indirekt) in dieser Schaltung?
-    return tiefe < 10 && sch.elemente.some(e => e.typ === "baustein" && (e.name === name || (hat(this.m.bausteine, e.name) && this.enthaelt(this.m.bausteine[e.name], name, tiefe + 1))));
+    return tiefe < 10 && sch.elemente.some(e => e.typ === "baustein"
+      && (e.name === name || (hat(this.m.bausteine, e.name) && this.enthaelt(this.m.bausteine[e.name], name, tiefe + 1))));
   },
   raeumeLeitungenAuf() {                           // Leitungen an nicht mehr vorhandenen Anschlüssen entfernen (auch in Bausteinen)
     const bib = this.m.bausteine;
@@ -1571,7 +1655,10 @@ const App = {
     const d = this.m.bausteine[name];
     const los = () => this.aendere(() => {
       const bib = this.m.bausteine;
-      this.m = this.vervollstaendige({ titel: name, notation: this.m.notation, stil: this.m.stil, elemente: JSON.parse(JSON.stringify(d.elemente)), leitungen: JSON.parse(JSON.stringify(d.leitungen)), bausteine: bib });
+      this.m = this.vervollstaendige({
+        titel: name, notation: this.m.notation, stil: this.m.stil,
+        elemente: JSON.parse(JSON.stringify(d.elemente)), leitungen: JSON.parse(JSON.stringify(d.leitungen)), bausteine: bib
+      });
       this.auswahl = null;
     });
     Kern.dialog(`Baustein „${name}“ ansehen`, "<p>Die aktuelle Schaltung wird durch den Inhalt des Bausteins ersetzt (mit „Rückgängig“ zurück). " +
@@ -1587,7 +1674,14 @@ const App = {
     const e = h.querySelector("input"); e.value = wert || "";
     let gemerkt = false;
     e.addEventListener("focus", () => { gemerkt = false; });
-    e.addEventListener("input", () => { if (!gemerkt) { this.verlauf.merke(); gemerkt = true; } setzen(e.value); this.zeichneNur(); this.zeigeTabelle(); this.knoepfe(); this.speichere(); });
+    e.addEventListener("input", () => {
+      if (!gemerkt) { this.verlauf.merke(); gemerkt = true; }
+      setzen(e.value);
+      this.zeichneNur();
+      this.zeigeTabelle();
+      this.knoepfe();
+      this.speichere();
+    });
     e.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); e.blur(); } });
     return h;
   },
@@ -1612,11 +1706,14 @@ const App = {
       if (e.typ === "eingang" || e.typ === "ausgang") p.appendChild(this.feld("Name", e.name, v => { e.name = v.trim(); }));
       if (e.typ === "eingang") hinweis("Antippen schaltet zwischen 0 und 1 um.");
       if (e.typ === "konstante") { hinweis("Liefert immer denselben Wert – antippen schaltet um."); }
-      if (Object.hasOwn(GATTER, e.typ) && GATTER[e.typ].max > GATTER[e.typ].min)
-        p.appendChild(this.auswahlFeld("Anzahl der Eingänge", e.n, Array.from({ length: GATTER[e.typ].max - 1 }, (_, i) => [i + 2, String(i + 2)]), v => { e.n = +v; this.passeEingaengeAn(e); }));
+      if (Object.hasOwn(GATTER, e.typ) && GATTER[e.typ].max > GATTER[e.typ].min) {
+        const anzahlen = Array.from({ length: GATTER[e.typ].max - 1 }, (_, i) => [i + 2, String(i + 2)]);
+        p.appendChild(this.auswahlFeld("Anzahl der Eingänge", e.n, anzahlen, v => { e.n = +v; this.passeEingaengeAn(e); }));
+      }
       if (e.typ === "zahl") {
         p.appendChild(this.feld("Beschriftung", e.name, v => { e.name = v; }));
-        p.appendChild(this.auswahlFeld("Anzahl der Bits", e.bits, [2, 3, 4, 5, 6, 7, 8].map(n => [n, String(n)]), v => { e.bits = +v; this.passeEingaengeAn(e); }));
+        const bitzahlen = [2, 3, 4, 5, 6, 7, 8].map(n => [n, String(n)]);
+        p.appendChild(this.auswahlFeld("Anzahl der Bits", e.bits, bitzahlen, v => { e.bits = +v; this.passeEingaengeAn(e); }));
         hinweis("Zeigt die anliegenden Bits als Dezimalzahl. Oberster Anschluss = 1, darunter 2, 4, 8 …");
       }
       if (e.typ === "baustein") {
@@ -1634,7 +1731,8 @@ const App = {
       h.textContent = "Schaltung";
       p.appendChild(this.feld("Titel", this.m.titel, v => { this.m.titel = v; }));
       p.appendChild(this.auswahlFeld("Schaltzeichen", this.m.stil, Object.entries(STILE), v => { this.m.stil = v; }));
-      p.appendChild(this.auswahlFeld("Schreibweise der Schaltterme", this.m.notation, [["mathe", "A ∧ B, A ∨ B, ¬A"], ["woerter", "A UND B, A ODER B, NICHT A"], ["python", "A and B, A or B, not A (Python)"]], v => { this.m.notation = v; }));
+      const schreibweisen = [["mathe", "A ∧ B, A ∨ B, ¬A"], ["woerter", "A UND B, A ODER B, NICHT A"], ["python", "A and B, A or B, not A (Python)"]];
+      p.appendChild(this.auswahlFeld("Schreibweise der Schaltterme", this.m.notation, schreibweisen, v => { this.m.notation = v; }));
       const bib = Object.keys(this.m.bausteine);
       const box = document.createElement("div");
       box.innerHTML = `<label class="feld-titel">Eigene Bausteine</label>` + (bib.length ? "" : '<p class="dezent klein">Noch keine. Bauen Sie z. B. einen Halbaddierer und übernehmen Sie ihn als Baustein.</p>');
@@ -1687,18 +1785,37 @@ const App = {
     const namenE = "ABCD".slice(0, n).split(""), namenA = ["X", "Y"].slice(0, k);
     const alt = this.dnfWerte || [];
     this.dnfWerte = namenA.map((_, a) => Array.from({ length: 1 << n }, (_, z) => (alt[a] && alt[a].length === 1 << n ? alt[a][z] : 0)));
-    $("dnf-tabelle").innerHTML = `<table class="tabelle wahr"><tr>${namenE.map(x => `<th>${x}</th>`).join("")}<th class="trenn"></th>${namenA.map(x => `<th>${x}</th>`).join("")}</tr>` +
-      Array.from({ length: 1 << n }, (_, z) => `<tr>${namenE.map((_, i) => `<td>${(z >> (n - 1 - i)) & 1}</td>`).join("")}<td class="trenn"></td>${namenA.map((_, a) =>
-        `<td><button type="button" class="bit${this.dnfWerte[a][z] ? " eins" : ""}" data-a="${a}" data-z="${z}">${this.dnfWerte[a][z]}</button></td>`).join("")}</tr>`).join("") + "</table>";
+    const kopfzeile = `<tr>${namenE.map(x => `<th>${x}</th>`).join("")}<th class="trenn"></th>${namenA.map(x => `<th>${x}</th>`).join("")}</tr>`;
+    const bitKnopf = (a, z) => {
+      const wert = this.dnfWerte[a][z];
+      return `<td><button type="button" class="bit${wert ? " eins" : ""}" data-a="${a}" data-z="${z}">${wert}</button></td>`;
+    };
+    const tabellenzeile = z => "<tr>"
+      + namenE.map((_, i) => `<td>${(z >> (n - 1 - i)) & 1}</td>`).join("")
+      + '<td class="trenn"></td>'
+      + namenA.map((_, a) => bitKnopf(a, z)).join("")
+      + "</tr>";
+    const zeilen = Array.from({ length: 1 << n }, (_, z) => tabellenzeile(z)).join("");
+    $("dnf-tabelle").innerHTML = `<table class="tabelle wahr">${kopfzeile}${zeilen}</table>`;
     $("dnf-tabelle").querySelectorAll("button.bit").forEach(b => b.addEventListener("click", () => {
-      const a = +b.dataset.a, z = +b.dataset.z; this.dnfWerte[a][z] ^= 1; b.textContent = this.dnfWerte[a][z]; b.classList.toggle("eins", !!this.dnfWerte[a][z]);
+      const a = +b.dataset.a, z = +b.dataset.z;
+      this.dnfWerte[a][z] ^= 1;
+      b.textContent = this.dnfWerte[a][z];
+      b.classList.toggle("eins", !!this.dnfWerte[a][z]);
     }));
     this.dnfNamen = [namenE, namenA];
   },
   erzeugeAusTabelle() {
     const [e, a] = this.dnfNamen;
     const neu = ausTabelle(e, a, this.dnfWerte);
-    this.aendere(() => { neu.bausteine = this.m.bausteine; neu.notation = this.m.notation; neu.stil = this.m.stil; neu.titel = "Aus Wahrheitstabelle (disjunktive Normalform)"; this.m = neu; this.auswahl = null; });
+    this.aendere(() => {
+      neu.bausteine = this.m.bausteine;
+      neu.notation = this.m.notation;
+      neu.stil = this.m.stil;
+      neu.titel = "Aus Wahrheitstabelle (disjunktive Normalform)";
+      this.m = neu;
+      this.auswahl = null;
+    });
     requestAnimationFrame(() => this.flaeche.einpassen());
     Kern.meldung("Schaltung erzeugt – jede 1 in der Tabelle wird zu einem UND-Gatter, alle zusammen werden mit ODER verknüpft.");
   },
@@ -1706,7 +1823,14 @@ const App = {
   /* ---------- Dateien */
   exportBild() { STIL = this.m.stil === "din" ? "din" : "ansi"; return Kern.bildAus(zeichne(this.m, { ohnePins: true })); },
   neu2() {
-    const los = () => this.aendere(() => { const b = this.m.bausteine, n = this.m.notation, st = this.m.stil; this.m = leer(); this.m.bausteine = b; this.m.notation = n; this.m.stil = st; this.auswahl = null; });
+    const los = () => this.aendere(() => {
+      const b = this.m.bausteine, n = this.m.notation, st = this.m.stil;
+      this.m = leer();
+      this.m.bausteine = b;
+      this.m.notation = n;
+      this.m.stil = st;
+      this.auswahl = null;
+    });
     if (!this.m.elemente.length) return los();
     Kern.dialog("Neue Schaltung", "<p>Die aktuelle Schaltung wird geleert, Ihre eigenen Bausteine bleiben erhalten. Mit „Rückgängig“ holen Sie die Schaltung zurück.</p>",
       [{ text: "Abbrechen" }, { text: "Leeren", primaer: true, aktion: los }]);
@@ -1759,21 +1883,35 @@ const App = {
       const d = await Kern.oeffneDatei(".schaltung,.json,application/json"); if (!d) return;
       try { this.lade(JSON.parse(d.text), `„${d.name}“ geöffnet.`); } catch (e) { Kern.meldung("Diese Datei ist keine Schaltung dieses Editors."); }
     });
-    $("btn-speichern").addEventListener("click", () => Kern.speichereDatei(Kern.dateiname(this.m.titel || "schaltung", "schaltung"), JSON.stringify(this.m, null, 1), "application/json"));
+    $("btn-speichern").addEventListener("click", () => {
+      const name = Kern.dateiname(this.m.titel || "schaltung", "schaltung");
+      Kern.speichereDatei(name, JSON.stringify(this.m, null, 1), "application/json");
+    });
     $("beispiele").addEventListener("change", ev => {
       const n = ev.target.value; ev.target.value = ""; if (!n) return;
       const b = beispiel(n); b.notation = this.m.notation; b.stil = this.m.stil;
       this.lade(b, "Beispiel geladen – „Rückgängig“ stellt Ihre Schaltung wieder her.", true);
     });
     $("btn-svg").addEventListener("click", () => Kern.exportiereSVG(this.exportBild().svg, Kern.dateiname(this.m.titel || "schaltung", "svg")));
-    $("btn-png").addEventListener("click", async () => { const b = this.exportBild(); try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, Kern.dateiname(this.m.titel || "schaltung", "png")); } catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); } });
-    $("btn-drucken").addEventListener("click", () => { $("druck").innerHTML = this.exportBild().svg + `<pre class="druck-terme">${esc(Term.von(this.m, this.m.bausteine, this.m.notation).join("\n"))}</pre>`; window.print(); });
+    $("btn-png").addEventListener("click", async () => {
+      const b = this.exportBild();
+      try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, Kern.dateiname(this.m.titel || "schaltung", "png")); }
+      catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); }
+    });
+    $("btn-drucken").addEventListener("click", () => {
+      const terme = Term.von(this.m, this.m.bausteine, this.m.notation).join("\n");
+      $("druck").innerHTML = this.exportBild().svg + `<pre class="druck-terme">${esc(terme)}</pre>`;
+      window.print();
+    });
     $("btn-teilen").addEventListener("click", () => this.teile());
     $("zoom-plus").addEventListener("click", () => this.flaeche.zoom(1.25));
     $("zoom-minus").addEventListener("click", () => this.flaeche.zoom(0.8));
     $("zoom-passend").addEventListener("click", () => this.flaeche.einpassen());
     $("btn-tabelle").addEventListener("click", () => this.kopiereTabelle());
-    $("btn-terme").addEventListener("click", async () => Kern.meldung(await Kern.kopiere($("terme").textContent) ? "Schaltterme kopiert." : "Kopieren war nicht möglich."));
+    $("btn-terme").addEventListener("click", async () => {
+      const kopiert = await Kern.kopiere($("terme").textContent);
+      Kern.meldung(kopiert ? "Schaltterme kopiert." : "Kopieren war nicht möglich.");
+    });
     $("dnf-ein").addEventListener("change", () => this.baueTabellenEditor());
     $("dnf-aus").addEventListener("change", () => this.baueTabellenEditor());
     $("btn-dnf").addEventListener("click", () => this.erzeugeAusTabelle());

@@ -1,4 +1,4 @@
-/* Browserwerkzeuge · pwa.js · Version 2.3.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · pwa.js · Version 2.3.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Macht ein Tool als Web-App installierbar und offline nutzbar und ergänzt in der Fußzeile:
  *   „Als App installieren“ · „Daten sichern“ · „Daten laden“ · „Daten löschen“
@@ -268,7 +268,10 @@
           try {
             schluessel.forEach(k => { vorher[k] = original.get.call(LS, k); original.set.call(LS, k, paket.daten[k]); merke(k); });
           } catch (e) {                              // Speicher voll: alles wieder auf den alten Stand
-            try { Object.keys(vorher).forEach(k => vorher[k] === null ? LS.removeItem(k) : original.set.call(LS, k, vorher[k])); } catch (e2) { /* nichts mehr zu retten */ }
+            // Zurück auf den Stand vor dem Laden
+            try {
+              Object.keys(vorher).forEach(k => vorher[k] === null ? LS.removeItem(k) : original.set.call(LS, k, vorher[k]));
+            } catch (e2) { /* nichts mehr zu retten */ }
             dialog("Daten laden", "<p>Die Daten konnten nicht gespeichert werden (Speicher voll oder gesperrt). Es wurde nichts verändert.</p>", [{ text: "OK", primaer: true }]);
             return;
           }
@@ -285,9 +288,13 @@
     const extra = await zusatzZeilen();
     await bereiteVor();
     const eigene = Object.keys(toolDaten()).filter(k => k !== VOR + "theme");
-    const alte = eigene.filter(k => k.startsWith(VOR)).map(k => ALT_VOR + k.slice(VOR.length)).filter(k => { try { return LS.getItem(k) !== null; } catch (e) { return false; } });
+    const vorhanden = k => { try { return LS.getItem(k) !== null; } catch (e) { return false; } };
+    const alte = eigene.filter(k => k.startsWith(VOR)).map(k => ALT_VOR + k.slice(VOR.length)).filter(vorhanden);
     const schluessel = [...eigene, ...alte];
-    if (!schluessel.length && !extra.length) { dialog("Daten löschen", `<p>Für „${esc(NAME)}“ sind in diesem Browser keine Daten gespeichert.</p>`, [{ text: "OK", primaer: true }]); return; }
+    if (!schluessel.length && !extra.length) {
+      dialog("Daten löschen", `<p>Für „${esc(NAME)}“ sind in diesem Browser keine Daten gespeichert.</p>`, [{ text: "OK", primaer: true }]);
+      return;
+    }
     const geteilt = eigene.includes(VOR + "klassenlisten")
       ? "<p><strong>Achtung:</strong> Die Klassenlisten nutzen „Zufall &amp; Gruppen“ und der Sitzplan gemeinsam – sie sind danach in beiden gelöscht.</p>" : "";
     dialog("Daten löschen",
