@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "tafel";
-const STAND = "55f8a831e8";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "d1cc7679be";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -16,7 +16,7 @@ const DATEIEN = [
   "icons/icon.svg",
   "./",
   "manifest.webmanifest",
-  "pwa.js?v=55f8a831e8",
+  "pwa.js?v=d1cc7679be",
   "qr-kodierung.js?v=6b02ba6db4",
   "tafel.css?v=d25f9a20cf",
   "tafel.js?v=8be8103d22"

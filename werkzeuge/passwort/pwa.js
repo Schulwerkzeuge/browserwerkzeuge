@@ -1,4 +1,4 @@
-/* Browserwerkzeuge · pwa.js · Version 2.3.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · pwa.js · Version 2.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Macht ein Tool als Web-App installierbar und offline nutzbar und ergänzt in der Fußzeile:
  *   „Als App installieren“ · „Daten sichern“ · „Daten laden“ · „Daten löschen“
