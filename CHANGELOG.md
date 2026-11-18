@@ -2,8 +2,9 @@
 
 ## 18. November 2026
 
+- Tafel 1.5.0: Das Murmelglas lässt sich an der Tafel groß zeigen – mit G, dem Knopf „Glas groß“ oder durch Antippen; dort gibt es große Knöpfe „+ 1 Murmel“ und „− 1“, Ablauf, Zeit und Lärmampel laufen weiter. Neu in der Planung: „Nur das Glas zeigen“ – nur das Glas, ohne Ablauf, Zeit und Lärmampel, für Lehrkräfte, die Murmeln von Hand vergeben.
 - Daten sichern und laden (pwa.js 2.3.2): Bei Tafel, Sitzplan, Zufall & Gruppen, Maus- und Tastaturtrainer sind die Namen der gespeicherten Einträge jetzt fest hinterlegt. Bisher erkannte pwa.js sie erst, während das Werkzeug lief; wenn das in einem Browser nicht gelang, fehlten in der Sicherung z. B. die Murmelgläser der Tafel, oder die Sicherung ließ sich in der installierten App nicht laden.
-- Versionen: Tafel 1.4.2; Sitzplan 1.4.4; Zufall & Gruppen 1.3.6; Maus- und Tastaturtrainer 1.3.6; pwa.js 2.3.2.
+- Versionen: Tafel 1.5.0; Sitzplan 1.4.4; Zufall & Gruppen 1.3.6; Maus- und Tastaturtrainer 1.3.6; pwa.js 2.3.2.
 
 ## 16. November 2026
 
