@@ -13,7 +13,7 @@
 //     Vorlagen               speichern, laden, als Datei weitergeben
 //     Ereignisse             binde…(): verdrahtet Knöpfe, Tastatur und Fenster
 //     Tafel                  Anzeige einer Phase, Uhr (tick), Zeitanzeige, Bild groß
-//     Murmelglas an der Tafel
+//     Murmelglas an der Tafel   klein im Kopf, groß mit G; „Nur das Glas zeigen“
 //     Ton                    Gong
 //     Lärmampel              Mikrofon, nur lokal ausgewertet
 //     Allgemeines            Design, Meldungen, Start (init)
@@ -253,6 +253,7 @@ const App = {
   daten: { ablauf: [], vorlagen: Object.create(null), gong: true, empfindlichkeit: 0, glaeser: Object.create(null), glas: "" },
   aktuell: 0,
   laeuft: false,
+  nurGlas: false,       // „Nur das Glas zeigen“: Tafel ohne Ablauf
   endeZeit: 0,          // Zeitpunkt (ms), an dem die laufende Phase endet
   restMs: 0,            // Restzeit, solange pausiert
   gesamtMs: 0,
@@ -813,6 +814,7 @@ const App = {
     knopf("btn-glas-neu", () => this.glasNeu());
     knopf("btn-glas-loeschen", () => this.glasLoeschen());
     knopf("btn-glas-leeren", () => this.glasLeeren());
+    knopf("btn-glas-zeigen", () => this.starteTafel(true));
     ["glas-groesse", "glas-minuten", "glas-belohnung"].forEach(id => $(id).addEventListener("change", () => this.glasEinstellung()));
   },
 
@@ -854,6 +856,15 @@ const App = {
     knopf("t-kalibrieren", () => this.kalibriere());
     knopf("t-glas-plus", () => this.aendereMurmeln(1));
     knopf("t-glas-minus", () => this.aendereMurmeln(-1));
+    knopf("t-glas-gross-knopf", () => this.glasGross(true));
+    knopf("t-gg-plus", () => this.aendereMurmeln(1));
+    knopf("t-gg-minus", () => this.aendereMurmeln(-1));
+    knopf("t-gg-zu", () => this.glasGross(false));
+    $("t-gg-bild").addEventListener("click", () => this.glasGross(false));
+    $("t-glas").addEventListener("click", () => this.glasGross(true));
+    $("t-glas").addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); this.glasGross(true); }
+    });
     $("t-empfindlichkeit").addEventListener("input", e => {
       this.daten.empfindlichkeit = Number(e.target.value);
       this.speichere();
@@ -868,7 +879,10 @@ const App = {
       if ($("tafel").hidden) return;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       const k = e.key;
-      if (k === " ") { e.preventDefault(); this.pausieren(); }
+      if (k === "g" || k === "G") this.glasGross();
+      else if (k === "Escape" && $("tafel").classList.contains("glas-gross")) this.glasGross(false);
+      else if (this.nurGlas) return;                   // nur das Glas: kein Ablauf, den man steuern könnte
+      else if (k === " ") { e.preventDefault(); this.pausieren(); }
       else if (k === "ArrowRight" || k === "PageDown") { e.preventDefault(); this.wechslePhase(1); }
       else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); this.wechslePhase(-1); }
       else if (k === "+" || k === "=") this.aendereZeit(1);
@@ -894,13 +908,18 @@ const App = {
 
   // ------------------------------------------------ Tafel
 
-  starteTafel() {
+  // nurGlas: nur das Murmelglas groß – ohne Ablauf, Zeit, Gong und Lärmampel; Schließen führt zurück zur Planung
+  starteTafel(nurGlas = false) {
+    if (nurGlas && !this.aktivesGlas()) return;
+    this.nurGlas = nurGlas;
     this.audioKontext();   // jetzt anlegen: Browser erlauben Ton nur nach einer Bedienhandlung
     $("planung").hidden = true;
     $("tafel").hidden = false;
+    $("tafel").classList.toggle("nur-glas", nurGlas);
     document.body.classList.add("tafel-modus");
     this.renderGlasTafel(false);
     this.zeigePhase(0);
+    if (nurGlas) this.glasGross(true);
     this.halteWach();
     this.zeigeLeiste();
     clearInterval(this.takt);
@@ -918,7 +937,8 @@ const App = {
     $("t-hinweis").hidden = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.body.classList.remove("tafel-modus", "ohne-zeiger");
-    $("tafel").classList.remove("bild-gross");
+    $("tafel").classList.remove("bild-gross", "glas-gross", "nur-glas");
+    this.nurGlas = false;
     this.speichere();
     this.renderGlaeser();
     $("tafel").hidden = true;
@@ -933,10 +953,11 @@ const App = {
     this.gesamtMs = p.minuten * 60000;
     this.restMs = this.gesamtMs;
     this.gongGespielt = false;
-    this.laeuft = p.minuten > 0;
+    this.laeuft = p.minuten > 0 && !this.nurGlas;
     this.endeZeit = Date.now() + this.restMs;
     this.anzeige = p.zeitanzeige;          // mit U für diese Phase umschaltbar
     $("tafel").classList.remove("bild-gross");
+    if (!this.nurGlas) $("tafel").classList.remove("glas-gross");
 
     const sozial = $("t-sozial");
     sozial.innerHTML = sozialSvg(p.sozialform);
@@ -1001,8 +1022,9 @@ const App = {
   },
 
   bildGross(an) {
-    if (!this.hatBild) return;
+    if (!this.hatBild || this.nurGlas) return;
     $("tafel").classList.toggle("bild-gross", an);
+    if ($("tafel").classList.contains("bild-gross")) $("tafel").classList.remove("glas-gross");
     this.ordneTafel();
   },
 
@@ -1162,6 +1184,25 @@ const App = {
     $("t-glas").title = `Murmelglas ${this.daten.glas}` + (glas.belohnung ? ` – Belohnung: ${glas.belohnung}` : "");
     $("t-glas-plus").disabled = glas.murmeln >= glas.groesse;
     $("t-glas-minus").disabled = glas.murmeln <= 0;
+    // Großansicht
+    $("t-gg-name").textContent = this.daten.glas;
+    $("t-gg-bild").innerHTML = this.glasSvg(glas, neu);
+    $("t-gg-zahl").textContent = `${glas.murmeln} von ${glas.groesse}`;
+    $("t-gg-belohnung").textContent = glas.belohnung ? `Belohnung: ${glas.belohnung}` : "";
+    $("t-gg-plus").disabled = glas.murmeln >= glas.groesse;
+    $("t-gg-minus").disabled = glas.murmeln <= 0;
+    $("tafel").classList.toggle("glas-voll", glas.murmeln >= glas.groesse);
+  },
+
+  // Glas bildschirmfüllend (G, Antippen); ohne Angabe umschalten. Bei „Nur das Glas“ führt Schließen zur Planung.
+  glasGross(an) {
+    const tafel = $("tafel");
+    if (!this.aktivesGlas()) return;
+    const gross = an === undefined ? !tafel.classList.contains("glas-gross") : an;
+    if (!gross && this.nurGlas) { this.beendeTafel(); return; }
+    tafel.classList.toggle("glas-gross", gross);
+    if (gross) tafel.classList.remove("bild-gross");
+    this.ordneTafel();
   },
 
   // Glas mit Murmeln als SVG; die Murmeln füllen es Reihe für Reihe von unten
@@ -1287,7 +1328,7 @@ const App = {
   // ------------------------------------------------ Lärmampel
 
   ampelFuerPhase(p) {
-    const aktiv = p.laut !== "aus";
+    const aktiv = p.laut !== "aus" && !this.nurGlas;
     $("t-ampel").hidden = !aktiv;
     $("t-ampel-regler").hidden = !aktiv;
     if (!aktiv) { this.stoppeMikro(); return; }

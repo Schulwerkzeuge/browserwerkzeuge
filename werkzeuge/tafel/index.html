@@ -3,12 +3,12 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=d1cc7679be" data-tool="tafel" data-name="Tafel" data-daten="ja" data-schluessel="browserwerkzeuge-tafel"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=09f2ab4f39" data-tool="tafel" data-name="Tafel" data-daten="ja" data-schluessel="browserwerkzeuge-tafel"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <title>Tafel</title>
-<link rel="stylesheet" href="tafel.css?v=d25f9a20cf">
+<link rel="stylesheet" href="tafel.css?v=ed5b2c57d8">
 <style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
 <!-- pwa -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -48,7 +48,7 @@
 
     <section>
       <h2>Murmelglas</h2>
-      <p class="dezent klein">In Phasen mit Lärmampel sammelt die Klasse Murmeln, solange es ruhig ist. Gelb und Rot halten das Sammeln nur an – es werden nie Murmeln abgezogen. Jede Lerngruppe hat ihr eigenes Glas; gespeichert werden nur ihr Name und der Füllstand.</p>
+      <p class="dezent klein">Murmeln vergeben Sie an der Tafel von Hand (Murmel +1), oder die Klasse sammelt sie in Phasen mit Lärmampel, solange es ruhig ist – Gelb und Rot halten das Sammeln nur an, es werden nie Murmeln abgezogen. An der Tafel zeigt G (oder Antippen des Glases) das Glas groß. Jede Lerngruppe hat ihr eigenes Glas; gespeichert werden nur ihr Name und der Füllstand.</p>
       <div class="zeile">
         <label>Glas an der Tafel <select id="glas-wahl"></select></label>
         <button type="button" id="btn-glas-neu">Neues Glas</button>
@@ -65,6 +65,7 @@
         <div class="zeile">
           <span id="glas-stand" class="dezent wachsen"></span>
           <button type="button" id="btn-glas-leeren">Glas leeren</button>
+          <button type="button" id="btn-glas-zeigen" title="Nur das Glas groß an der Tafel – ohne Ablauf, Zeit und Lärmampel">Nur das Glas zeigen ▶</button>
         </div>
       </div>
     </section>
@@ -93,13 +94,13 @@
     </section>
 
     <section class="klein dezent">
-      <strong>Bedienung an der Tafel:</strong> Leertaste Pause · Pfeil rechts bzw. Bild ab nächste Phase · Pfeil links bzw. Bild auf vorige Phase · + und − ändern die Zeit um eine Minute · U Zeitanzeige groß / klein / aus · B Bild groß (oder auf das Bild tippen), Esc zurück. Die Bedienleiste blendet sich nach einigen Sekunden aus und erscheint bei Mausbewegung oder Berührung wieder.<br>
+      <strong>Bedienung an der Tafel:</strong> Leertaste Pause · Pfeil rechts bzw. Bild ab nächste Phase · Pfeil links bzw. Bild auf vorige Phase · + und − ändern die Zeit um eine Minute · U Zeitanzeige groß / klein / aus · B Bild groß (oder auf das Bild tippen) · G Murmelglas groß (oder auf das Glas tippen), Esc zurück. Die Bedienleiste blendet sich nach einigen Sekunden aus und erscheint bei Mausbewegung oder Berührung wieder.<br>
       <strong>Datenschutz:</strong> Abläufe, Vorlagen, Bilder und Murmelgläser werden nur in diesem Browser gespeichert. Bilder werden beim Einfügen verkleinert und ohne Metadaten (z.&nbsp;B. Aufnahmeort) neu berechnet; mit „nicht dauerhaft speichern“ bleiben sie nur, bis die Seite geschlossen wird – das empfiehlt sich für Fotos von Schülerarbeiten. Die Lärmampel misst über das Mikrofon ausschließlich die Lautstärke; es wird nichts aufgezeichnet oder übertragen.
     </section>
   </main>
 
   <footer>
-    Tafel · Version 1.4.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+    Tafel · Version 1.5.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
   </footer>
 </div>
 
@@ -115,7 +116,7 @@
         <span class="licht" data-stufe="gelb"></span>
         <span class="licht" data-stufe="rot"></span>
       </div>
-      <div id="t-glas" class="t-glas" hidden>
+      <div id="t-glas" class="t-glas" role="button" tabindex="0" title="Glas groß (G)" hidden>
         <span id="t-glas-bild"></span>
         <span id="t-glas-zahl"></span>
       </div>
@@ -139,6 +140,18 @@
     </div>
   </div>
 
+  <div id="t-glas-gross" class="t-glas-gross" aria-live="polite">
+    <button type="button" id="t-gg-zu" class="t-gg-zu" title="Glas verkleinern (G oder Esc)" aria-label="Glas verkleinern">✕</button>
+    <div id="t-gg-name" class="t-gg-name"></div>
+    <div id="t-gg-bild" class="t-gg-bild"></div>
+    <div id="t-gg-zahl" class="t-gg-zahl"></div>
+    <div id="t-gg-belohnung" class="t-gg-belohnung"></div>
+    <div class="t-gg-knoepfe">
+      <button type="button" id="t-gg-minus" title="Eine Murmel herausnehmen">− 1</button>
+      <button type="button" id="t-gg-plus" class="primaer" title="Eine Murmel dazugeben">+ 1 Murmel</button>
+    </div>
+  </div>
+
   <div id="t-leiste" class="t-leiste">
     <button type="button" id="t-zurueck" title="Vorige Phase (Pfeil links)">◀</button>
     <button type="button" id="t-pause" title="Pause (Leertaste)">Pause</button>
@@ -149,6 +162,7 @@
     <span id="t-glas-knoepfe" class="t-regler" hidden>
       <button type="button" id="t-glas-minus" title="Eine Murmel herausnehmen">Murmel −1</button>
       <button type="button" id="t-glas-plus" title="Eine Murmel dazugeben">Murmel +1</button>
+      <button type="button" id="t-glas-gross-knopf" title="Glas bildschirmfüllend (G)">Glas groß</button>
     </span>
     <span id="t-ampel-regler" class="t-regler" hidden>
       <label>Empfindlichkeit <input type="range" id="t-empfindlichkeit" min="-10" max="10" step="1"></label>
@@ -166,6 +180,6 @@
 <div id="meldung" role="status" hidden></div>
 
 <script src="qr-kodierung.js?v=6b02ba6db4"></script>
-<script src="tafel.js?v=8be8103d22"></script>
+<script src="tafel.js?v=17f96d8b4f"></script>
 </body>
 </html>

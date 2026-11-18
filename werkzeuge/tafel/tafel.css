@@ -130,3 +130,28 @@ body.ohne-zeiger{cursor:none}
   .t-mitte:not(.nur-uhr):not(.ohne-uhr):not(.leer){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:3vh}
   .t-mitte:not(.nur-uhr):not(.ohne-uhr):not(.leer) .t-uhr-bereich{align-self:end}
 }
+
+/* Glas groß (1.5.0): G oder Antippen; „Nur das Glas zeigen“ blendet Ablauf, Zeit und Lärmampel aus */
+.t-glas{cursor:zoom-in;border-radius:8px}
+.t-glas:focus-visible{outline:3px solid var(--akzent);outline-offset:4px}
+.t-glas-gross{display:none}
+#tafel.glas-gross .t-mitte,#tafel.glas-gross .t-glas{display:none}
+#tafel.glas-gross .t-glas-gross{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5vh;min-height:0;position:relative;color:var(--dezent);font-variant-numeric:tabular-nums}
+.t-gg-zu{position:absolute;top:0;right:0;font-size:clamp(1rem,1.6vw,1.8rem)}
+.t-gg-name{font-size:clamp(1.2rem,2.4vw,3rem);font-weight:700;color:var(--text)}
+.t-gg-bild{min-height:0;height:58vh;flex:0 1 auto;display:flex;justify-content:center;cursor:zoom-out}
+.t-gg-bild svg{height:100%;width:auto;display:block}
+.t-gg-bild .glas{fill:none;stroke:var(--dezent);stroke-width:1.2}
+.t-gg-bild .deckel{fill:var(--rand)}
+.t-gg-bild circle.neu{animation:fallen .8s ease-in both}
+#tafel.glas-voll .t-gg-bild .glas{stroke:var(--gruen);stroke-width:2}
+.t-gg-zahl{font-size:clamp(1.6rem,4vw,5rem);font-weight:700;line-height:1}
+.t-gg-belohnung{font-size:clamp(1rem,2vw,2.4rem);text-align:center;max-width:80vw}
+.t-gg-belohnung:empty{display:none}
+.t-gg-knoepfe{display:flex;gap:1rem}
+.t-gg-knoepfe button{font-size:clamp(1.1rem,2vw,2.2rem);padding:.4em 1em}
+@media (prefers-reduced-motion:reduce){.t-gg-bild circle.neu{animation:none}}
+/* Nur das Glas: Steuerung des Ablaufs ausblenden */
+#tafel.nur-glas #t-sozial,#tafel.nur-glas #t-phase,#tafel.nur-glas #t-uhr-klein,#tafel.nur-glas #t-ampel,
+#tafel.nur-glas #t-zurueck,#tafel.nur-glas #t-pause,#tafel.nur-glas #t-minus,#tafel.nur-glas #t-plus,#tafel.nur-glas #t-weiter,
+#tafel.nur-glas #t-zeit,#tafel.nur-glas #t-bild-gross,#tafel.nur-glas #t-ampel-regler,#tafel.nur-glas #t-glas-knoepfe{display:none}
