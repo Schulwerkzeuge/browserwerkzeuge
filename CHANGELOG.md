@@ -1,5 +1,9 @@
 # Änderungen
 
+## 20. November 2026
+
+- Neues Werkzeug **Graphen und Bäume** (1.0.0): Graphen frei zeichnen – gerichtet oder ungerichtet, mit oder ohne Kantengewichte – und Binärbäume aufbauen, die das Werkzeug selbst anordnet (Kinder per ＋ oder mit den Tasten L und R, auf Wunsch mit leeren Teilbäumen). Werte lassen sich wie mit `BinarySearchTree.insert` in einen Suchbaum einfügen. Zugeklappt unter der Zeichnung: Adjazenzmatrix und -liste, Pre-, In-, Post- und Levelorder, ob der Baum ein Suchbaum ist, und Java-Code, der die Zeichnung mit den Klassen `Graph`, `Vertex`, `Edge` bzw. `BinaryTree` der Abiturvorgaben aufbaut. Export als SVG und PNG, Drucken, Speichern, Link teilen.
+
 ## 18. November 2026
 
 - Tafel 1.5.0: Das Murmelglas lässt sich an der Tafel groß zeigen – mit G, dem Knopf „Glas groß“ oder durch Antippen; dort gibt es große Knöpfe „+ 1 Murmel“ und „− 1“, Ablauf, Zeit und Lärmampel laufen weiter. Neu in der Planung: „Nur das Glas zeigen“ – nur das Glas, ohne Ablauf, Zeit und Lärmampel, für Lehrkräfte, die Murmeln von Hand vergeben.
