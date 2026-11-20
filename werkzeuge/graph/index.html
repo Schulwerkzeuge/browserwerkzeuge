@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=9898465e98" data-tool="graph" data-name="Graphen und Bäume" data-daten="ja" data-schluessel="browserwerkzeuge-graph"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=4066341c44" data-tool="graph" data-name="Graphen und Bäume" data-daten="ja" data-schluessel="browserwerkzeuge-graph"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Graphen und Bäume</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -911,7 +911,7 @@ const MESS_SCHRIFT = "15px Arial, Helvetica, sans-serif";
 const leer = () => ({
   format: FORMAT, version: 1, art: "graph", titel: "",
   gerichtet: false, gewichtet: false, knoten: [], kanten: [],          // Graph
-  baum: { wurzel: null, knoten: [], leereZeigen: false }               // Binärbaum: knoten = {id, wert, links, rechts}
+  baum: { titel: "", wurzel: null, knoten: [], leereZeigen: false }    // Binärbaum: knoten = {id, wert, links, rechts}
 });
 const f1 = v => (+v).toFixed(1);
 
@@ -1056,7 +1056,7 @@ function randAbstand(k, ux, uy) {
   return Math.min(Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-6 ? R / Math.abs(uy) : Infinity);
 }
 function titelText(titel, x, y) {
-  return titel.trim() ? `<text x="${f1(x)}" y="${f1(y)}" ${SCHRIFT} font-size="16" font-weight="bold" fill="#000" class="g-titel">${esc(titel)}</text>` : "";
+  return String(titel || "").trim() ? `<text x="${f1(x)}" y="${f1(y)}" ${SCHRIFT} font-size="16" font-weight="bold" fill="#000" class="g-titel">${esc(titel)}</text>` : "";
 }
 
 /* ---------- Graph */
@@ -1156,7 +1156,7 @@ function zeichneBaum(m, z = {}) {
   }
   if (z.bearbeiten && !b.wurzel) plus.push(plusKnopf(0, 0, "plus:wurzel", "Wurzel"));
   const xs = [...pos.values()].map(p => p.x);
-  const titel = xs.length ? titelText(m.titel, Math.min(...xs) - R, -R - 24) : "";
+  const titel = xs.length ? titelText(b.titel, Math.min(...xs) - R, -R - 24) : "";
   return titel + linien.join("") + knoten.join("") + plus.join("");
 }
 
@@ -1241,10 +1241,11 @@ const BEISPIELE = {
     knoten: [K("k1", "A", 0, 100), K("k2", "B", 160, 0), K("k3", "C", 160, 200), K("k4", "D", 330, 100), K("k5", "E", 480, 100)],
     kanten: [E("e1", "k1", "k2", "3"), E("e2", "k1", "k3", "6"), E("e3", "k2", "k4", "4"), E("e4", "k3", "k4", "2"), E("e5", "k4", "k5", "5"),
       E("e6", "k2", "k3", "2"), E("e7", "k4", "k2", "1")] },
-  suchbaum: { art: "baum", titel: "Binärer Suchbaum", werte: "50 30 70 20 40 60 80 35 65" },
-  woerter: { art: "baum", titel: "Wörter alphabetisch", werte: "Mond Apfel Zebra Igel Baum Pilz Kiwi" },
-  term: { art: "baum", titel: "Rechenbaum für (3 + 4) * 2",
-    baum: { wurzel: "b1", knoten: [{ id: "b1", wert: "*", links: "b2", rechts: "b3" }, { id: "b2", wert: "+", links: "b4", rechts: "b5" },
+  suchbaum: { art: "baum", baum: { titel: "Binärer Suchbaum" }, werte: "50 30 70 20 40 60 80 35 65" },
+  woerter: { art: "baum", baum: { titel: "Wörter alphabetisch" }, werte: "Mond Apfel Zebra Igel Baum Pilz Kiwi" },
+  term: { art: "baum",
+    baum: { titel: "Rechenbaum für (3 + 4) * 2", wurzel: "b1",
+      knoten: [{ id: "b1", wert: "*", links: "b2", rechts: "b3" }, { id: "b2", wert: "+", links: "b4", rechts: "b5" },
       { id: "b3", wert: "2", links: null, rechts: null }, { id: "b4", wert: "3", links: null, rechts: null },
       { id: "b5", wert: "4", links: null, rechts: null }] } }
 };
@@ -1271,6 +1272,7 @@ function pruefeBaum(d) {
   const P = Kern.pruefe, b = leer().baum;
   d = d && typeof d === "object" ? d : {};
   b.leereZeigen = !!d.leereZeigen;
+  b.titel = P.text(d.titel).slice(0, 200);
   const roh = new Map();
   P.liste(d.knoten).forEach(k => { if (P.id(k.id) && !roh.has(k.id)) roh.set(k.id, k); });
   if (!roh.has(d.wurzel)) return b;
@@ -1331,7 +1333,8 @@ const App = {
     if (e) return `Kante ${Graph.name(this.m, e.von)} ${this.m.gerichtet ? "nach" : "und"} ${Graph.name(this.m, e.nach)}` +
       (this.m.gewichtet ? `, Gewicht ${e.gewicht || "fehlt"}` : "");
     if (b) return `Baumknoten ${b.wert || "ohne Wert"}${b.links ? ", hat linkes Kind" : ""}${b.rechts ? ", hat rechtes Kind" : ""}`;
-    if (zid && zid.startsWith("plus:")) return zid === "plus:wurzel" ? "Wurzel anlegen" : `${zid.split(":")[1]}es Kind anhängen`;
+    if (zid === "plus:wurzel") return "Wurzel anlegen";
+    if (zid && zid.startsWith("plus:")) return `${zid.split(":")[1] === "links" ? "Linkes" : "Rechtes"} Kind anhängen`;
     return "";
   },
 
@@ -1410,6 +1413,7 @@ const App = {
     if (this.istBaum()) {
       if (!z && !this.m.baum.wurzel) this.neueWurzel();
       else if (z) { this.waehle(z.id); this.fokusFeld(); }
+      else Kern.meldung("Einen Knoten wählen und mit L oder R ein Kind anhängen.");
       return;
     }
     if (!z) { this.neuerKnoten(p.x, p.y); return; }
@@ -1462,7 +1466,9 @@ const App = {
     else if (!this.m.baum.wurzel) this.neueWurzel();
   },
   fuegeWerteEin() {
-    const werte = $("werte").value.split(/[\s;]+|,(?!\d)/).map(w => w.trim()).filter(Boolean).slice(0, 200);
+    // Getrennt wird an Leerzeichen und Semikolons; Kommas trennen „50,30,70“ oder „50, 30“ – „2,5“ zwischen Leerzeichen bleibt eine Zahl
+    const eingabe = $("werte").value.trim();
+    const werte = eingabe.split(/\s/.test(eingabe) ? /[\s;]+|,(?=\s)/ : /[;,]/).map(w => w.trim()).filter(Boolean).slice(0, 200);
     if (!werte.length) { Kern.meldung("Bitte Werte eingeben, z. B. 50 30 70."); return; }
     const doppelt = [], warSuchbaum = !Baum.suchbaumFehler(this.m.baum);
     let letzter = null;
@@ -1571,7 +1577,7 @@ const App = {
   },
   eigenschaftenBaum(p, h) {
     h.textContent = "Binärbaum";
-    p.appendChild(this.feld("Titel", this.m.titel, v => { this.m.titel = v; }));
+    p.appendChild(this.feld("Titel", this.m.baum.titel, v => { this.m.baum.titel = v; }));
     p.appendChild(this.haken("leere Teilbäume zeigen", this.m.baum.leereZeigen, v => { this.m.baum.leereZeigen = v; }));
     if (!this.m.baum.wurzel) p.appendChild(this.zeile(this.knopf("Wurzel anlegen", () => this.neueWurzel())));
     p.appendChild(this.hinweis("Einen Knoten antippen, um seinen Wert zu ändern oder Kinder anzuhängen."));
@@ -1644,16 +1650,31 @@ const App = {
   /* ---------- Dateien */
   istLeer() { return !this.m.knoten.length && !this.m.baum.knoten.length; },
   exportBild() { return Kern.bildAus(zeichne(this.m, {})); },
-  dateiname(endung) { return Kern.dateiname(this.m.titel || (this.istBaum() ? "binaerbaum" : "graph"), endung); },
+  dateiname(endung) {
+    const titel = this.istBaum() ? this.m.baum.titel : this.m.titel;
+    return Kern.dateiname(titel || (this.istBaum() ? "binaerbaum" : "graph"), endung);
+  },
+  // „Neu“ leert nur die gerade gezeigte Zeichnung (Graph oder Baum)
   neu() {
-    const los = () => {
-      const art = this.m.art;
-      this.aendere(() => { this.m = leer(); this.m.art = art; this.auswahl = null; });
+    const baum = this.istBaum(), los = () => {
+      this.aendere(() => {
+        const frisch = leer();
+        if (baum) this.m.baum = frisch.baum;
+        else Object.assign(this.m, { titel: "", gerichtet: false, gewichtet: false, knoten: [], kanten: [] });
+        this.auswahl = null;
+      });
       this.flaeche.tx = 40; this.flaeche.ty = 40; this.flaeche.s = 1; this.flaeche.setze();
     };
-    if (this.istLeer()) return los();
-    Kern.dialog("Neu anfangen", "<p>Graph und Baum werden geleert. Mit „Rückgängig“ holen Sie beides zurück.</p>",
+    if (baum ? !this.m.baum.knoten.length : !this.m.knoten.length) return los();
+    Kern.dialog("Neu anfangen", `<p>${baum ? "Der Baum" : "Der Graph"} wird geleert. Mit „Rückgängig“ holen Sie ihn zurück.</p>`,
       [{ text: "Abbrechen" }, { text: "Leeren", primaer: true, aktion: los }]);
+  },
+  // Geteilt wird nur die gerade gezeigte Zeichnung
+  nurGezeigt() {
+    const d = JSON.parse(JSON.stringify(this.m)), frisch = leer();
+    if (this.istBaum()) Object.assign(d, { titel: "", knoten: [], kanten: [], gerichtet: false, gewichtet: false });
+    else d.baum = frisch.baum;
+    return d;
   },
   lade(daten, meldung) {
     if (!daten || daten.format !== FORMAT) throw new Error("Format");
@@ -1665,11 +1686,13 @@ const App = {
   },
   ladeBeispiel(name) {
     const b = BEISPIELE[name]; if (!b) return;
-    const d = Object.assign(leer(), JSON.parse(JSON.stringify(b)));
-    if (b.werte) b.werte.split(" ").forEach(w => Baum.fuegeEin(d.baum, w, () => "b" + (d.baum.knoten.length + 1)));
+    // Die jeweils andere Zeichnung bleibt erhalten.
+    const d = Object.assign(JSON.parse(JSON.stringify(this.m)), JSON.parse(JSON.stringify(b)));
+    if (b.art === "baum") {
+      d.baum = Object.assign(leer().baum, b.baum);
+      if (b.werte) b.werte.split(" ").forEach(w => Baum.fuegeEin(d.baum, w, () => "b" + (d.baum.knoten.length + 1)));
+    } else d.baum = this.m.baum;
     delete d.werte;
-    if (b.art === "baum") { d.knoten = this.m.knoten; d.kanten = this.m.kanten; d.gerichtet = this.m.gerichtet; d.gewichtet = this.m.gewichtet; }
-    else d.baum = this.m.baum;                           // die jeweils andere Zeichnung bleibt erhalten
     this.lade(d, "Beispiel geladen – „Rückgängig“ stellt Ihre Zeichnung wieder her.");
   },
   async ladeAusLink() {
@@ -1677,13 +1700,23 @@ const App = {
     history.replaceState(null, "", location.pathname + location.search);
     let daten;
     try { daten = await Kern.dekodiere(t[1]); } catch (e) { Kern.meldung("Der Link enthält keine lesbare Zeichnung."); return; }
-    Kern.linkOeffnen(this.istLeer(), () => {
-      try { this.lade(daten, "Geteilte Zeichnung geöffnet – „Rückgängig“ stellt Ihre vorherige wieder her."); }
+    const baum = daten && daten.art === "baum";
+    Kern.linkOeffnen(baum ? !this.m.baum.knoten.length : !this.m.knoten.length, () => {
+      try { this.lade(this.ergaenze(daten), "Geteilte Zeichnung geöffnet – „Rückgängig“ stellt Ihre vorherige wieder her."); }
       catch (e) { Kern.meldung("Der Link enthält keine lesbare Zeichnung."); }
     });
   },
+  // Ein geteilter Link enthält nur Graph oder Baum; die andere eigene Zeichnung bleibt beim Öffnen erhalten
+  ergaenze(daten) {
+    if (!daten || typeof daten !== "object") return daten;
+    const d = Object.assign({}, daten);
+    const m = this.m;
+    if (d.art === "baum") Object.assign(d, { titel: m.titel, knoten: m.knoten, kanten: m.kanten, gerichtet: m.gerichtet, gewichtet: m.gewichtet });
+    else d.baum = this.m.baum;
+    return d;
+  },
   async teile() {
-    const link = location.origin + location.pathname + "#g=" + await Kern.kodiere(this.m);
+    const link = location.origin + location.pathname + "#g=" + await Kern.kodiere(this.nurGezeigt());
     const ok = await Kern.kopiere(link);
     Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht diese Zeichnung.</p>` +
       `<textarea readonly rows="4" class="link-feld">${esc(link)}</textarea>` +
@@ -1745,7 +1778,7 @@ const App = {
       else if (this.istBaum() && !strg && !ev.altKey && (t === "l" || t === "r")) { ev.preventDefault(); this.kindTaste(t === "l" ? "links" : "rechts"); }
       else if (ev.key === "Escape" && this.modus === "verbinden") {
         this.modus = "auswahl"; this.flaeche.setzeVerbindeVon(null); this.knoepfe(); this.zeichneNur();
-      }
+      } else if (ev.key === "Escape" && this.auswahl) this.waehle(null);
     });
   }
 };
