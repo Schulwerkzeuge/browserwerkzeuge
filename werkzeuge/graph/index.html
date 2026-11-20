@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<!-- Graphen und Bäume · Version 1.0.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<!-- pwa --><script src="pwa.js?v=9898465e98" data-tool="graph" data-name="Graphen und Bäume" data-daten="ja" data-schluessel="browserwerkzeuge-graph"></script><!-- /pwa -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graphen und Bäume</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+/* Grundlayout der Diagramm-Tools */
+:root{--auf-akzent:#fff;--hinter:#f3f5f8;--flaeche:#fff;--text:#1f2933;--dezent:#5f6b7a;--rand:#d6dae0;--rand-feld:#858f9b;--akzent:#1f5f99;--akzent-hell:#e8f0f8;--linie:#1f2933;--gut:#15803d;--gut-hell:#dcfce7;--schlecht:#b91c1c;--schlecht-hell:#fee2e2;--warn:#b45309}
+[data-design="dunkel"]{--auf-akzent:#0e131c;--hinter:#14181d;--flaeche:#1e242b;--text:#e6e9ed;--dezent:#9aa4b1;--rand:#343c46;--rand-feld:#7d8794;--akzent:#5aa0e6;--akzent-hell:#243447;--linie:#cfd5dc;--gut:#4ade80;--gut-hell:#14361f;--schlecht:#f87171;--schlecht-hell:#3b1717;--warn:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--hinter);color:var(--text);line-height:1.5}
+header{background:var(--flaeche);border-bottom:1px solid var(--rand)}
+.kopf{max-width:1320px;margin:0 auto;padding:10px 20px;display:flex;gap:10px;align-items:center}
+.kopf h1{font-size:1.15rem;margin:0;flex:1}
+.kopf a{color:var(--akzent);text-decoration:none;font-size:.9rem}
+main{max-width:1320px;margin:16px auto;padding:0 20px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 330px;align-items:start}
+section{background:var(--flaeche);border:1px solid var(--rand);border-radius:8px;padding:14px 16px}
+h2{font-size:1.02rem;margin:0 0 8px}
+button,select,input,textarea{font:inherit;color:var(--text)}
+button{padding:5px 10px;border:1px solid var(--rand-feld);background:var(--flaeche);border-radius:6px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){background:var(--akzent-hell)}
+button:disabled{opacity:.45;cursor:default}
+button.primaer,button.aktiv,button.primaer:hover:not(:disabled),button.aktiv:hover:not(:disabled){background:var(--akzent);border-color:var(--akzent);color:var(--auf-akzent)}
+button.primaer:hover:not(:disabled),button.aktiv:hover:not(:disabled){filter:brightness(1.12)}
+aside button{white-space:normal;text-align:left}
+select{padding:5px 8px;border:1px solid var(--rand-feld);border-radius:6px;background:var(--flaeche)}
+[hidden]{display:none!important}
+.dezent{color:var(--dezent)}.klein{font-size:.86rem}
+.werkzeuge{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start}
+.gruppe{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.gruppe>.titel{width:100%;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dezent)}
+.spalte{display:grid;gap:16px;min-width:0}
+aside{display:grid;gap:16px;position:sticky;top:12px}
+.feld{display:grid;gap:3px;margin:8px 0}
+.feld label{font-size:.88rem;font-weight:600}
+.feld input,.feld textarea,.feld select{width:100%;padding:6px 8px;border:1px solid var(--rand-feld);border-radius:6px;background:var(--flaeche);font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.95rem}
+.feld select{font-family:inherit}
+.feld input:focus,.feld textarea:focus{outline:none;border-color:var(--akzent)}
+.feld small{font-size:.8rem}
+.haken{display:inline-flex;gap:6px;align-items:center;margin:4px 12px 4px 0;font-size:.92rem}
+.zeile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+details summary{cursor:pointer;font-weight:600}
+pre.code{margin:0;padding:10px 12px;background:var(--hinter);border:1px solid var(--rand);border-radius:6px;overflow:auto;font-size:.88rem;max-height:460px}
+.hinweis{font-size:.82rem;color:var(--dezent);margin:8px 0 0}
+table.tabelle{border-collapse:collapse;font-size:.9rem;margin:6px 0}
+table.tabelle th,table.tabelle td{border:1px solid var(--rand);padding:3px 9px;text-align:center}
+table.tabelle th{background:var(--hinter)}
+.k-dialog{border:1px solid var(--rand);border-radius:10px;padding:18px 20px;max-width:min(520px,calc(100vw - 32px));background:var(--flaeche);color:var(--text)}
+.k-dialog::backdrop{background:rgba(0,0,0,.35)}
+.k-dialog p{margin:6px 0}
+.k-knoepfe{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.link-feld{width:100%;font-family:ui-monospace,monospace;font-size:.8rem;padding:6px;border:1px solid var(--rand);border-radius:6px;background:var(--hinter);word-break:break-all}
+#meldung{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#1f2933;color:#fff;padding:10px 14px;border-radius:6px;max-width:min(420px,calc(100vw - 32px));z-index:10;box-shadow:0 6px 20px -8px rgba(0,0,0,.5)}
+footer{max-width:1320px;margin:0 auto 24px;padding:0 20px;color:var(--dezent);font-size:.85rem;text-align:center}
+footer a{color:inherit}
+#druck{display:none}
+/* Zeichenfläche (Automat, UML, ER) */
+.leinwand{padding:0;overflow:hidden;position:relative}
+.leinwand svg.zeichnung{display:block;width:100%;height:min(68vh,640px);touch-action:none;user-select:none;-webkit-user-select:none;background:var(--flaeche);background-image:radial-gradient(var(--rand) 1px,transparent 1px);background-size:20px 20px;border-radius:8px;cursor:grab}
+.leinwand .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
+.leinwand .zoom button{min-width:34px;background:var(--flaeche)}
+.leinwand .modus-hinweis{position:absolute;left:10px;top:10px;font-size:.85rem;background:var(--akzent);color:var(--auf-akzent);border-radius:6px;padding:3px 10px;pointer-events:none}
+svg.zeichnung .griff{cursor:crosshair}
+svg.zeichnung .griff .griff-kreis{fill:var(--akzent)}
+line.gummiband{stroke:var(--akzent);stroke-width:2;stroke-dasharray:5 4;pointer-events:none}
+svg.zeichnung text{pointer-events:none}
+svg.zeichnung [data-ziel] text.a-text,svg.zeichnung [data-ziel] text.u-halo{pointer-events:auto;cursor:pointer}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{position:static;order:2}
+  /* schmal: Eigenschaften direkt unter der Zeichenfläche */
+  .spalte{display:contents}.spalte>*{order:3}.spalte>.leinwand,.spalte>.flaeche,.spalte>.instabil{order:1}}
+@media print{body{background:#fff}header,main,footer,#meldung,.ap-leiste{display:none!important}#druck{display:block}#druck svg{max-width:100%;height:auto}}
+/* Tastaturbedienung: nur vorgelesene Texte, Fokusrahmen auf der Zeichenfläche */
+.nur-vorlesen{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.zeichnung:focus{outline:none}
+.zeichnung:focus-visible{outline:3px solid var(--akzent);outline-offset:2px}
+.tastatur-hilfe{margin:6px 0 0;font-size:.9rem;color:var(--dezent)}
+.tastatur-hilfe summary{cursor:pointer}
+.tastatur-hilfe p{margin:4px 0 0}
+@media print{.tastatur-hilfe{display:none}}
+.tastatur-fokus{fill:none;stroke:var(--akzent);stroke-width:3;stroke-dasharray:7 4;pointer-events:none}
+.tastatur-fokus.verbinden{stroke:var(--gut,#1e9e5a)}
+@media print{.tastatur-fokus{display:none}}
+/* schmale Bildschirme und Zoom: Auswahllisten nie breiter als ihr Platz; Kästchen gut treffbar */
+select{max-width:100%}
+input[type=checkbox],input[type=radio]{width:18px;height:18px}
+input[type=range]{min-height:24px}
+.gruppe{min-width:0;max-width:100%}
+.gruppe select{min-width:0}
+/* Graphen und Bäume */
+svg.zeichnung .g-knoten{fill:var(--flaeche);stroke:var(--linie)}
+svg.zeichnung .g-name,svg.zeichnung .g-titel{fill:var(--text)}
+svg.zeichnung line.g-kante,svg.zeichnung path.g-kante{stroke:var(--linie)}
+svg.zeichnung polygon.g-kante{fill:var(--linie)}
+svg.zeichnung .g-text{fill:var(--text);stroke:var(--flaeche)}
+svg.zeichnung .g-leer{fill:var(--flaeche);stroke:var(--dezent)}
+svg.zeichnung [data-ziehbar]{cursor:move}
+svg.zeichnung [data-ziel^="b:"],svg.zeichnung [data-ziel^="e:"],svg.zeichnung [data-ziel^="plus:"]{cursor:pointer}
+svg.zeichnung .g-knoten.markiert{stroke:var(--akzent);stroke-width:3.2}
+svg.zeichnung .g-knoten.verbinde{stroke:var(--akzent);stroke-width:3.2;stroke-dasharray:5 3}
+svg.zeichnung line.markiert,svg.zeichnung path.markiert{stroke:var(--akzent);stroke-width:3}
+svg.zeichnung polygon.markiert{fill:var(--akzent)}
+svg.zeichnung .g-text.hervor{fill:var(--akzent);font-weight:bold}
+svg.zeichnung .g-plus circle{fill:var(--flaeche);stroke:var(--akzent);stroke-dasharray:4 3}
+svg.zeichnung .g-plus line{stroke:var(--akzent)}
+svg.zeichnung .g-plus text{fill:var(--akzent)}
+.art{display:inline-flex;border:1px solid var(--rand);border-radius:8px;overflow:hidden}
+.art button{border:0;border-radius:0;margin:0}
+.art button+button{border-left:1px solid var(--rand)}
+.werte{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.werte input{flex:1;min-width:160px;padding:6px 8px;border:1px solid var(--rand);border-radius:6px;background:var(--flaeche);font-size:1.05rem}
+.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 20px;margin-top:10px}
+.zwei h3{font-size:.95rem;margin:4px 0}
+.zwei .breit{grid-column:1/-1}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+ul.liste{margin:6px 0;padding-left:20px}
+.tabelle-rahmen{overflow-x:auto}
+table.tabelle td{text-align:center;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+</style>
+<style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
+<!-- pwa -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Graphen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- /pwa -->
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>Graphen und Bäume</h1>
+    <a id="ruecklink" href="../" hidden>← Übersicht</a>
+    <button type="button" id="btn-design">Dunkel</button>
+  </div>
+</header>
+
+<main>
+  <section class="werkzeuge" aria-label="Werkzeuge">
+    <div class="gruppe">
+      <span class="titel">Art</span>
+      <span class="art" role="group" aria-label="Was gezeichnet wird">
+        <button type="button" id="art-graph" aria-pressed="true">Graph</button>
+        <button type="button" id="art-baum" aria-pressed="false">Binärbaum</button>
+      </span>
+    </div>
+    <div class="gruppe" id="gruppe-graph">
+      <span class="titel">Zeichnen</span>
+      <button type="button" id="btn-knoten" title="Neuer Knoten (oder doppelt auf die Fläche tippen)">＋ Knoten</button>
+      <button type="button" id="btn-verbinden" title="Kanten zeichnen: von Knoten zu Knoten ziehen">— Kante</button>
+    </div>
+    <div class="gruppe" id="gruppe-baum" hidden>
+      <span class="titel">Zeichnen</span>
+      <button type="button" id="btn-links" title="Linkes Kind anhängen (L)">＋ links</button>
+      <button type="button" id="btn-rechts" title="Rechtes Kind anhängen (R)">＋ rechts</button>
+    </div>
+    <div class="gruppe">
+      <button type="button" id="btn-loeschen" title="Löschen (Entf)">Löschen</button>
+      <button type="button" id="btn-rueck" title="Rückgängig (Strg+Z)">↶</button>
+      <button type="button" id="btn-vor" title="Wiederholen (Strg+Y)">↷</button>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Datei</span>
+      <button type="button" id="btn-neu">Neu</button>
+      <button type="button" id="btn-oeffnen">Öffnen</button>
+      <button type="button" id="btn-speichern">Speichern</button>
+      <select id="beispiele" aria-label="Beispiel laden">
+        <option value="">Beispiele …</option>
+        <optgroup label="Graphen">
+          <option value="wege">Wegenetz (gewichtet)</option>
+          <option value="freunde">Freundschaften (ungewichtet)</option>
+          <option value="aufgaben">Abhängigkeiten (gerichtet)</option>
+        </optgroup>
+        <optgroup label="Binärbäume">
+          <option value="suchbaum">Binärer Suchbaum mit Zahlen</option>
+          <option value="woerter">Binärer Suchbaum mit Wörtern</option>
+          <option value="term">Rechenbaum (3 + 4) * 2</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Weitergeben</span>
+      <button type="button" id="btn-svg">SVG</button>
+      <button type="button" id="btn-png">PNG</button>
+      <button type="button" id="btn-drucken">Drucken</button>
+      <button type="button" id="btn-teilen">Link teilen</button>
+    </div>
+  </section>
+
+  <div class="spalte">
+    <section class="leinwand">
+      <svg class="zeichnung" id="zeichnung" role="group" aria-label="Zeichnung"><g class="welt"></g></svg>
+      <div class="modus-hinweis" id="modus-hinweis" hidden></div>
+      <div class="zoom"><button type="button" id="zoom-minus" title="Verkleinern">−</button><button type="button" id="zoom-passend" title="Alles zeigen">⤢</button><button type="button" id="zoom-plus" title="Vergrößern">＋</button></div>
+    </section>
+
+    <section id="bereich-werte" hidden>
+      <h2>Werte in den Suchbaum einfügen</h2>
+      <div class="werte">
+        <input id="werte" type="text" placeholder="z. B. 50 30 70 20 40" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Werte, durch Leerzeichen getrennt">
+        <button type="button" id="btn-einfuegen" class="primaer">Einfügen</button>
+      </div>
+      <p class="dezent klein">Jeder Wert wandert von der Wurzel aus nach links, wenn er kleiner ist, sonst nach rechts – wie bei <span class="mono">insert</span> der Klasse <span class="mono">BinarySearchTree</span>. Zahlen werden der Größe nach verglichen, Wörter alphabetisch. Werte, die schon im Baum stehen, werden nicht noch einmal eingefügt.</p>
+    </section>
+
+    <section>
+      <details id="darstellung">
+        <summary id="darstellung-titel">Adjazenzmatrix, Adjazenzliste und Java-Code</summary>
+        <div class="zwei" id="darstellung-inhalt"></div>
+      </details>
+    </section>
+  </div>
+
+  <aside>
+    <section id="eigenschaften" aria-live="polite"></section>
+    <section class="klein dezent" id="so-gehts"></section>
+  </aside>
+</main>
+
+<footer>
+  Graphen und Bäume · Version 1.0.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+</footer>
+
+<div id="druck"></div>
+<div id="meldung" role="status" hidden></div>
+<script>
+/* ==== diagramm-kern: Anfang – gemeinsamer Teil aller Diagramm-Werkzeuge, hier nicht ändern ==== */
+/* Browserwerkzeuge · Diagrammkern · Version 1.6.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+ *
+ * Gemeinsame Bausteine der Diagramm-Tools (Struktogramm, Automat, UML …):
+ * Design, Meldungen, Rückgängig, Dateien, SVG/PNG-Export, Teilen per Link, Textmessung.
+ * Alles läuft lokal im Browser – es wird nichts an einen Server geschickt.
+ * Der Kern steht in jedem Diagramm-Werkzeug zwischen den Markierungen „diagramm-kern“ und ist überall gleich.
+ * Änderungen bitte nicht in einem einzelnen Werkzeug vornehmen, sondern als Issue melden.
+ */
+"use strict";
+const Kern = (() => {
+  const $ = id => document.getElementById(id);
+  const DESIGN = "browserwerkzeuge-theme";                    // gemeinsam mit allen Tools: "dark" / "light"
+  const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                 (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  const esc = t => String(t).replace(/[&<>"']/g, z => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[z]));
+
+  /* ---------------------------------------------------------------- Design */
+  function design(knopfId) {
+    const setze = d => {
+      document.documentElement.dataset.design = d;
+      if ($(knopfId)) $(knopfId).textContent = d === "dunkel" ? "Hell" : "Dunkel";
+    };
+    let gespeichert = null;
+    try { gespeichert = localStorage.getItem(DESIGN); } catch (e) { /* ohne Speicher */ }
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    setze((gespeichert ? gespeichert === "dark" : system.matches) ? "dunkel" : "hell");
+    system.addEventListener("change", ev => {                 // Systemdesign folgen, solange nichts gewählt wurde
+      let gewaehlt = null; try { gewaehlt = localStorage.getItem(DESIGN); } catch (e) { /* ohne Speicher */ }
+      if (!gewaehlt) setze(ev.matches ? "dunkel" : "hell");
+    });
+    if ($(knopfId)) $(knopfId).addEventListener("click", () => {
+      const neu = document.documentElement.dataset.design === "dunkel" ? "hell" : "dunkel";
+      setze(neu);
+      try { localStorage.setItem(DESIGN, neu === "dunkel" ? "dark" : "light"); } catch (e) { /* ohne Folgen */ }
+    });
+  }
+
+  /* ---------------------------------------------------------------- Geladene Daten bereinigen
+   * Dateien und geteilte Links stammen von außen: Texte bleiben Texte, Zahlen Zahlen, IDs harmlos. */
+  const pruefe = {
+    text: v => typeof v === "string" ? v.slice(0, 5000) : v == null ? "" : String(v).slice(0, 5000),
+    zahl: (v, d = 0, min = -1e6, max = 1e6) => { const n = +v; return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d; },
+    id: v => typeof v === "string" && /^[\w-]{1,40}$/.test(v),
+    wahl: (v, erlaubt, d) => erlaubt.includes(v) ? v : d,
+    liste: v => Array.isArray(v) ? v.filter(x => x && typeof x === "object") : []
+  };
+
+  /* ---------------------------------------------------------------- Meldung */
+  let meldungTimer = null;
+  function meldung(text) {
+    let m = $("meldung");
+    if (!m) { m = document.createElement("div"); m.id = "meldung"; m.setAttribute("role", "status"); document.body.appendChild(m); }
+    m.textContent = text; m.hidden = false;
+    clearTimeout(meldungTimer);
+    meldungTimer = setTimeout(() => { m.hidden = true; }, 3500);
+  }
+
+  // Kurze Ansage für Screenreader (unsichtbar), z. B. welches Element gerade gewählt ist
+  let ansageTimer = null;
+  function ansage(text) {
+    let a = $("k-ansage");
+    if (!a) {
+      a = document.createElement("div"); a.id = "k-ansage"; a.className = "nur-vorlesen";
+      a.setAttribute("aria-live", "polite"); a.setAttribute("aria-atomic", "true"); document.body.appendChild(a);
+    }
+    clearTimeout(ansageTimer);
+    a.textContent = "";                              // gleicher Text zweimal hintereinander wird sonst nicht vorgelesen
+    ansageTimer = setTimeout(() => { a.textContent = text; }, 30);
+  }
+
+  /* ---------------------------------------------------------------- Rückgängig / Wiederholen */
+  class Verlauf {
+    constructor(holen, setzen, max = 200) { this.holen = holen; this.setzen = setzen; this.max = max; this.zurueck = []; this.vor = []; }
+    merke() {                                    // VOR einer Änderung aufrufen
+      const stand = this.holen();
+      if (this.zurueck[this.zurueck.length - 1] === stand) return;
+      this.zurueck.push(stand);
+      if (this.zurueck.length > this.max) this.zurueck.shift();
+      this.vor = [];
+    }
+    rueckgaengig() { if (!this.zurueck.length) return false; this.vor.push(this.holen()); this.setzen(this.zurueck.pop()); return true; }
+    wiederholen() { if (!this.vor.length) return false; this.zurueck.push(this.holen()); this.setzen(this.vor.pop()); return true; }
+    leeren() { this.zurueck = []; this.vor = []; }
+  }
+
+  /* ---------------------------------------------------------------- Speicher */
+  let speicherGewarnt = false;                      // Hinweis auf Speicherprobleme nur einmal je Sitzung
+  const benutzt = new Set();                         // Einträge, die dieser Tab liest oder schreibt
+  // Derselbe Eintrag in einem anderen Tab geändert: Hinweis, statt beim nächsten Speichern stillschweigend zu überschreiben
+  window.addEventListener("storage", e => {
+    if (e.key && benutzt.has(e.key))
+      meldung("Dieses Diagramm wurde in einem anderen Tab geändert. Zum Übernehmen die Seite neu laden – sonst überschreibt dieser Tab den Stand beim nächsten Speichern.");
+  });
+  const speicher = {
+    lies(schluessel) { benutzt.add(schluessel); try { return JSON.parse(localStorage.getItem(schluessel)); } catch (e) { return null; } },
+    schreib(schluessel, wert) {
+      benutzt.add(schluessel);
+      try { localStorage.setItem(schluessel, JSON.stringify(wert)); speicherGewarnt = false; return true; }
+      catch (e) {
+        if (!speicherGewarnt) {
+          speicherGewarnt = true;
+          meldung("Achtung: Der Stand kann in diesem Browser nicht gespeichert werden (Speicher voll oder gesperrt). Bitte über „Speichern“ als Datei sichern.");
+        }
+        return false;
+      }
+    }
+  };
+
+  /* ---------------------------------------------------------------- Dateien */
+  async function speichereDatei(name, inhalt, typ) {
+    const datei = new File([inhalt], name, { type: typ });
+    if (istIOS && navigator.canShare && navigator.canShare({ files: [datei] })) {
+      try { await navigator.share({ files: [datei], title: name }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(datei); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  function oeffneDatei(accept) {
+    return new Promise(fertig => {
+      const e = document.createElement("input");
+      e.type = "file"; e.accept = istIOS ? "" : accept;      // iOS kennt eigene Dateiendungen nicht und graut sie sonst aus
+      e.addEventListener("change", async () => {
+        const d = e.files && e.files[0];
+        fertig(d ? { name: d.name, text: await d.text() } : null);
+      });
+      e.click();
+    });
+  }
+
+  function dateiname(text, endung) {
+    const basis = String(text || "").replace(/\(.*$/, "").trim()
+      .replace(/[äÄ]/g, "ae").replace(/[öÖ]/g, "oe").replace(/[üÜ]/g, "ue").replace(/ß/g, "ss")
+      .replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+    return (basis || "diagramm") + "." + endung;
+  }
+
+  /* ---------------------------------------------------------------- Export */
+  function exportiereSVG(svgText, name) {
+    return speichereDatei(name, '<?xml version="1.0" encoding="UTF-8"?>\n' + svgText, "image/svg+xml");
+  }
+
+  function svgZuCanvas(svgText, breite, hoehe, skala = 2) {
+    return new Promise((fertig, fehler) => {
+      const bild = new Image();
+      bild.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = Math.ceil(breite * skala); c.height = Math.ceil(hoehe * skala);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(bild, 0, 0, c.width, c.height);
+        fertig(c);
+      };
+      bild.onerror = () => fehler(new Error("SVG konnte nicht gezeichnet werden"));
+      bild.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText);
+    });
+  }
+
+  async function exportierePNG(svgText, breite, hoehe, name) {
+    const c = await svgZuCanvas(svgText, breite, hoehe, 2);
+    const blob = await new Promise(f => c.toBlob(f, "image/png"));
+    return speichereDatei(name, blob, "image/png");
+  }
+
+  async function kopiere(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const t = document.createElement("textarea");
+      t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+      t.remove(); return ok;
+    }
+  }
+
+  /* ---------------------------------------------------------------- Teilen per Link
+   * Der Inhalt steckt komprimiert im #-Teil der Adresse. Dieser Teil wird vom Browser
+   * nie an den Server geschickt – geteilt wird also nur zwischen den Geräten. */
+  const b64url = bytes => {
+    let s = "";
+    bytes.forEach(b => { s += String.fromCharCode(b); });
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+  const vonB64url = text => { const s = atob(text.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, z => z.charCodeAt(0)); };
+
+  async function strom(bytes, art) {
+    const s = new Blob([bytes]).stream().pipeThrough(art);
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+
+  async function kodiere(objekt) {
+    const roh = new TextEncoder().encode(JSON.stringify(objekt));
+    if (typeof CompressionStream === "function") {
+      try { return "z" + b64url(await strom(roh, new CompressionStream("deflate-raw"))); } catch (e) { /* unkomprimiert */ }
+    }
+    return "j" + b64url(roh);
+  }
+
+  // Entpacken mit Obergrenze: Ein kurzer Link darf nicht zu Hunderten Megabyte aufgeblasen werden
+  const MAX_ENTPACKT = 8 * 1024 * 1024;
+  async function entpacke(bytes) {
+    const leser = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+    const teile = []; let laenge = 0;
+    for (;;) {
+      const { done, value } = await leser.read();
+      if (done) break;
+      laenge += value.length;
+      if (laenge > MAX_ENTPACKT) { leser.cancel().catch(() => {}); throw new Error("Link zu groß"); }
+      teile.push(value);
+    }
+    const roh = new Uint8Array(laenge); let pos = 0;
+    for (const t of teile) { roh.set(t, pos); pos += t.length; }
+    return roh;
+  }
+
+  async function dekodiere(text) {
+    const art = text[0], daten = vonB64url(text.slice(1));
+    const roh = art === "z" ? await entpacke(daten) : daten;
+    if (roh.length > MAX_ENTPACKT) throw new Error("Link zu groß");
+    return JSON.parse(new TextDecoder().decode(roh));
+  }
+
+  /* ---------------------------------------------------------------- Textmessung & Umbruch */
+  const messCanvas = document.createElement("canvas").getContext("2d");
+  function textBreite(text, schrift) { messCanvas.font = schrift; return messCanvas.measureText(text).width; }
+
+  function umbrechen(text, breite, schrift) {
+    const zeilen = [];
+    String(text || "").split("\n").forEach(absatz => {
+      const woerter = absatz.split(/(\s+)/).filter(w => w.length);
+      let zeile = "";
+      woerter.forEach(wort => {
+        const probe = zeile + wort;
+        if (!zeile || textBreite(probe.trimEnd(), schrift) <= breite) { zeile = probe; return; }
+        zeilen.push(zeile.trimEnd());
+        zeile = /^\s+$/.test(wort) ? "" : wort;
+        // sehr lange Wörter hart trennen
+        while (textBreite(zeile, schrift) > breite && zeile.length > 1) {
+          let n = zeile.length - 1;
+          while (n > 1 && textBreite(zeile.slice(0, n), schrift) > breite) n--;
+          zeilen.push(zeile.slice(0, n)); zeile = zeile.slice(n);
+        }
+      });
+      zeilen.push(zeile.trimEnd());
+    });
+    return zeilen.length ? zeilen : [""];
+  }
+
+  /* ---------------------------------------------------------------- Dialog */
+  function dialog(titel, html, aktionen) {
+    const d = document.createElement("dialog");
+    d.className = "k-dialog";
+    d.innerHTML = `<h2>${esc(titel)}</h2>${html}<div class="k-knoepfe"></div>`;
+    aktionen.forEach(a => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = a.text;
+      if (a.primaer) b.className = "primaer";
+      b.addEventListener("click", () => { d.close(); if (a.aktion) a.aktion(d); });
+      d.querySelector(".k-knoepfe").appendChild(b);
+    });
+    d.addEventListener("close", () => d.remove());
+    document.body.appendChild(d);
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+    return d;
+  }
+
+  /* ---------------------------------------------------------------- Zeichenfläche (Automat, UML, ER …)
+   * <svg> mit <g class="welt">. Elemente mit data-ziel="…" sind antippbar, zusätzlich
+   * data-knoten (verbindbar) und data-ziehbar (verschiebbar). Hintergrund ziehen = verschieben,
+   * Mausrad oder zwei Finger = zoomen. Verbinden: am Griff (data-griff="Knoten-ID") zum Ziel ziehen
+   * oder Griff und dann Ziel antippen; im Modus „verbinden“ geht das auch direkt vom Knoten aus.
+   * Tastatur (Fläche fokussiert): Pfeiltasten wählen das nächste Element in dieser Richtung, Bild↑/Bild↓ der Reihe
+   * nach (auch Verbindungen), Umschalt+Pfeil verschiebt, Eingabe bearbeitet, V verbindet, N legt neu an,
+   * + / − / 0 zoomen bzw. passen ein, Entf löscht (im Tool), Esc bricht ab. */
+  class Flaeche {
+    constructor(svg, o) {
+      this.svg = svg; this.o = o; this.tx = 40; this.ty = 40; this.s = 1;
+      this.welt = svg.querySelector(".welt");
+      this.band = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      this.band.setAttribute("class", "gummiband"); this.band.style.display = "none";
+      svg.appendChild(this.band);
+      this.zeiger = new Map(); this.aktion = null; this.letzterKlick = null; this.verbindeVon = null;
+      svg.addEventListener("pointerdown", e => { this.mitTastatur = false; this.zeigeFokus(); this.runter(e); });
+      svg.addEventListener("pointermove", e => this.bewege(e));
+      svg.addEventListener("pointerup", e => this.hoch(e));
+      svg.addEventListener("pointercancel", e => {
+        this.zeiger.delete(e.pointerId);
+        if (this.aktion && this.aktion.bewegt && this.aktion.art === "ziehen" && this.o.onZiehEnde) this.o.onZiehEnde(this.aktion.ziel);
+        this.aktion = null; this.pinch = null; this.band.style.display = "none";
+      });
+      // Mausrad/Trackpad: mit Strg (oder Trackpad-Pinch) zoomen, sonst verschieben
+      svg.addEventListener("wheel", e => {
+        e.preventDefault();
+        const faktor = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+        if (e.ctrlKey || e.metaKey) this.zoom(Math.exp(-e.deltaY * faktor * 0.01), e.clientX, e.clientY);
+        else { this.tx -= e.deltaX * faktor; this.ty -= e.deltaY * faktor; this.setze(); }
+      }, { passive: false });
+      this.richteTastaturEin();
+      this.setze();
+    }
+    setze() {
+      this.welt.setAttribute("transform", `translate(${this.tx} ${this.ty}) scale(${this.s})`);
+      if (this.s !== this.letzteS) { this.letzteS = this.s; if (this.o.onZoom) this.o.onZoom(this.s); }
+      this.zeigeFokus();
+    }
+    inhalt(html) { this.welt.innerHTML = html; this.zeigeFokus(); }
+    punkt(cx, cy) { const r = this.svg.getBoundingClientRect(); return { x: (cx - r.left - this.tx) / this.s, y: (cy - r.top - this.ty) / this.s }; }
+    zoom(f, cx, cy) {
+      const r = this.svg.getBoundingClientRect();
+      if (cx === undefined) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+      const neu = Math.min(4, Math.max(0.2, this.s * f)), px = cx - r.left, py = cy - r.top;
+      this.tx = px - (px - this.tx) * neu / this.s; this.ty = py - (py - this.ty) * neu / this.s; this.s = neu; this.setze();
+    }
+    einpassen(rand = 30) {
+      const b = this.welt.getBBox(), r = this.svg.getBoundingClientRect();
+      if (!b.width || !r.width) { this.tx = 40; this.ty = 40; this.s = 1; return this.setze(); }
+      this.s = Math.min(1.5, (r.width - 2 * rand) / b.width, (r.height - 2 * rand) / b.height);
+      this.tx = (r.width - b.width * this.s) / 2 - b.x * this.s; this.ty = (r.height - b.height * this.s) / 2 - b.y * this.s; this.setze();
+    }
+    mitte() { const r = this.svg.getBoundingClientRect(); return this.punkt(r.left + r.width / 2, r.top + r.height / 2); }
+    ziel(el) {
+      const t = el && el.closest && el.closest("[data-ziel]");
+      return t ? { id: t.dataset.ziel, knoten: t.hasAttribute("data-knoten"), ziehbar: t.hasAttribute("data-ziehbar"), el: t } : null;
+    }
+    knotenMitte(z) {
+      const el = this.welt.querySelector(`[data-ziel="${CSS.escape(z.id)}"]`) || this.welt.querySelector(`[data-griff="${CSS.escape(z.id)}"]`);
+      if (!el) return null; const b = el.getBBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    }
+    naechsterGriff(cx, cy, max) {
+      let best = null;
+      this.welt.querySelectorAll("[data-griff]").forEach(el => {
+        const b = el.getBoundingClientRect(), d = Math.hypot(b.left + b.width / 2 - cx, b.top + b.height / 2 - cy);
+        if (d <= max && (!best || d < best.abstand)) best = { el, abstand: d };
+      });
+      return best;
+    }
+    setzeVerbindeVon(z) { this.verbindeVon = z; if (this.o.onVerbindeStart) this.o.onVerbindeStart(z); }
+    runter(e) {
+      if (e.button > 0) return;
+      this.svg.setPointerCapture(e.pointerId);
+      this.zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.zeiger.size === 2) {
+        const [a, b] = [...this.zeiger.values()];
+        this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: this.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, tx: this.tx, ty: this.ty };
+        if (this.aktion && this.aktion.bewegt && this.aktion.art === "ziehen" && this.o.onZiehEnde) this.o.onZiehEnde(this.aktion.ziel);
+        this.aktion = null; this.band.style.display = "none"; return;
+      }
+      let griff = e.target.closest && e.target.closest("[data-griff]");
+      if (!griff && e.pointerType !== "mouse") {                // Finger: nahe Anschlüsse großzügig treffen
+        const nah = this.naechsterGriff(e.clientX, e.clientY, 22);
+        if (nah && (!this.ziel(e.target) || nah.abstand <= 12)) griff = nah.el;
+      }
+      const z = griff ? { id: griff.dataset.griff, knoten: true, ziehbar: false, griff: true } : this.ziel(e.target);
+      const modus = this.o.modus ? this.o.modus() : "auswahl";
+      const art = griff || (modus === "verbinden" && z && z.knoten) ? "verbinden" : z && z.ziehbar ? "ziehen" : "schieben";
+      this.aktion = { art, ziel: z, sx: e.clientX, sy: e.clientY, tx: this.tx, ty: this.ty, bewegt: false, letzte: this.punkt(e.clientX, e.clientY) };
+    }
+    bewege(e) {
+      if (!this.zeiger.has(e.pointerId)) return;
+      this.zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinch && this.zeiger.size === 2) {
+        const [a, b] = [...this.zeiger.values()], p = this.pinch, r = this.svg.getBoundingClientRect();
+        const neu = Math.min(4, Math.max(0.2, p.s * Math.hypot(a.x - b.x, a.y - b.y) / (p.d || 1)));
+        const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top, m0x = p.mx - r.left, m0y = p.my - r.top;
+        this.tx = mx - (m0x - p.tx) * neu / p.s; this.ty = my - (m0y - p.ty) * neu / p.s; this.s = neu; this.setze(); return;
+      }
+      const a = this.aktion; if (!a) return;
+      if (!a.bewegt && Math.hypot(e.clientX - a.sx, e.clientY - a.sy) < 5) return;
+      if (!a.bewegt) { a.bewegt = true; if (a.art === "ziehen" && this.o.onZiehStart) this.o.onZiehStart(a.ziel); }
+      if (a.art === "ziehen") {
+        const p = this.punkt(e.clientX, e.clientY);
+        this.o.onZiehen(a.ziel, p.x - a.letzte.x, p.y - a.letzte.y, p); a.letzte = p;
+      } else if (a.art === "schieben") {
+        this.tx = a.tx + e.clientX - a.sx; this.ty = a.ty + e.clientY - a.sy; this.setze();
+      } else if (a.art === "verbinden") {
+        const m = this.knotenMitte(a.ziel), p = this.punkt(e.clientX, e.clientY);
+        if (!m) return;
+        const t = v => v * this.s;
+        this.band.setAttribute("x1", t(m.x) + this.tx); this.band.setAttribute("y1", t(m.y) + this.ty);
+        this.band.setAttribute("x2", t(p.x) + this.tx); this.band.setAttribute("y2", t(p.y) + this.ty);
+        this.band.style.display = "";
+      }
+    }
+    hoch(e) {
+      this.zeiger.delete(e.pointerId);
+      if (this.pinch) { if (!this.zeiger.size) this.pinch = null; this.aktion = null; return; }
+      const a = this.aktion; this.aktion = null; if (!a) return;
+      const p = this.punkt(e.clientX, e.clientY);
+      if (!a.bewegt) {                               // Antippen (mit eigener Doppelklick-Erkennung)
+        const jetzt = performance.now(), l = this.letzterKlick;
+        const doppel = l && jetzt - l.t < 400 && Math.hypot(e.clientX - l.x, e.clientY - l.y) < 12 && (l.id || "") === (a.ziel ? a.ziel.id : "");
+        this.letzterKlick = doppel ? null : { t: jetzt, x: e.clientX, y: e.clientY, id: a.ziel ? a.ziel.id : "" };
+        const modus = this.o.modus ? this.o.modus() : "auswahl";
+        if (a.ziel && a.ziel.griff) {                                         // Griff antippen
+          if (this.verbindeVon && this.verbindeVon.id !== a.ziel.id) {
+            const von = this.verbindeVon;
+            this.setzeVerbindeVon(null);
+            this.o.onVerbinde(von.id, a.ziel.id);
+          }
+          else this.setzeVerbindeVon(this.verbindeVon ? null : a.ziel);          // erneut antippen = abbrechen
+          return;
+        }
+        if ((modus === "verbinden" || this.verbindeVon) && a.ziel && a.ziel.knoten) {
+          if (this.verbindeVon) { const von = this.verbindeVon; this.setzeVerbindeVon(null); this.o.onVerbinde(von.id, a.ziel.id); }
+          else this.setzeVerbindeVon(a.ziel);
+          return;
+        }
+        if (this.verbindeVon) { this.setzeVerbindeVon(null); if (!a.ziel) return; }   // abbrechen
+        this.fokus = a.ziel ? a.ziel.id : null;
+        if (doppel && this.o.onDoppel) this.o.onDoppel(a.ziel, p);
+        else if (this.o.onKlick) this.o.onKlick(a.ziel, p);
+        return;
+      }
+      if (a.art === "ziehen" && this.o.onZiehEnde) this.o.onZiehEnde(a.ziel);
+      if (a.art === "verbinden") {
+        this.band.style.display = "none";
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        let g = el && el.closest && el.closest("[data-griff]");
+        if (!g && e.pointerType !== "mouse" && !(this.ziel(el) || {}).knoten) {
+          const nah = this.naechsterGriff(e.clientX, e.clientY, 22);
+          if (nah) g = nah.el;
+        }
+        const unten = g ? { id: g.dataset.griff, knoten: true } : this.ziel(el);
+        if (unten && unten.knoten) { this.setzeVerbindeVon(null); this.o.onVerbinde(a.ziel.id, unten.id); }
+      }
+    }
+
+    /* ---------- Tastatur */
+    richteTastaturEin() {
+      const svg = this.svg;
+      this.fokus = null; this.mitTastatur = false; this.tVerbinden = null;
+      svg.setAttribute("tabindex", "0");
+      svg.setAttribute("role", "application");
+      svg.setAttribute("aria-roledescription", "Zeichenfläche");
+      // Sichtbare Kurzhilfe unter der Fläche (zugeklappt); Screenreader bekommen den Text als Beschreibung
+      const kasten = document.createElement("details"), titel = document.createElement("summary");
+      kasten.className = "tastatur-hilfe"; titel.textContent = "Bedienung mit der Tastatur";
+      const hilfe = document.createElement("p");
+      hilfe.id = (svg.id || "flaeche") + "-tastatur";
+      hilfe.textContent = "Pfeiltasten: Element wählen. Bild auf, Bild ab: alle Elemente der Reihe nach. Umschalt und Pfeiltaste: verschieben. " +
+        "Eingabetaste: bearbeiten. V: verbinden. N: neues Element. Entfernen: löschen. Plus, Minus, Null: zoomen. " +
+        "Escape: abbrechen oder aus den Eigenschaften zurück zur Zeichenfläche.";
+      kasten.append(titel, hilfe);
+      (svg.closest(".leinwand") || svg).after(kasten);
+      svg.setAttribute("aria-describedby", hilfe.id);
+      this.ring = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      this.ring.setAttribute("class", "tastatur-fokus"); this.ring.setAttribute("rx", "6"); this.ring.style.display = "none";
+      svg.appendChild(this.ring);
+      svg.addEventListener("keydown", e => this.taste(e));
+      svg.addEventListener("focus", () => { if (this.mitTastatur) this.zeigeFokus(); });
+      svg.addEventListener("blur", () => { this.ring.style.display = "none"; });
+      // Esc in einem Eingabefeld der Eigenschaften führt zurück auf die Zeichenfläche
+      document.addEventListener("keydown", e => {
+        if (e.key !== "Escape" || !this.mitTastatur || document.querySelector("dialog[open]")) return;
+        const a = document.activeElement;
+        if (a && a !== svg && a.closest && a.closest("#eigenschaften")) { e.preventDefault(); e.stopPropagation(); svg.focus(); this.zeigeFokus(); }
+      }, true);
+    }
+    // Was gerade mit der Tastatur erreichbar ist: Elemente – beim Verbinden Knoten und Anschlüsse
+    tZiele() {
+      const liste = [], gesehen = new Set();
+      const dazu = (el, id, knoten, ziehbar, griff) => { if (id && !gesehen.has(id)) { gesehen.add(id); liste.push({ el, id, knoten, ziehbar, griff }); } };
+      const v = this.tVerbinden;
+      if (v && v.schritt === "von") {
+        v.anschluesse.forEach(id => { const el = this.welt.querySelector(`[data-griff="${CSS.escape(id)}"]`); if (el) dazu(el, id, true, false, true); });
+        return liste;
+      }
+      this.welt.querySelectorAll("[data-ziel], [data-griff]").forEach(el => {
+        if (el.hasAttribute("data-griff")) { if (v && this.o.anschluesse) dazu(el, el.dataset.griff, true, false, true); return; }
+        if (v && !el.hasAttribute("data-knoten")) return;
+        dazu(el, el.dataset.ziel, el.hasAttribute("data-knoten"), el.hasAttribute("data-ziehbar"), false);
+      });
+      return liste;
+    }
+    tElement(id) {
+      if (!id) return null;
+      return this.welt.querySelector(`[data-ziel="${CSS.escape(id)}"]`) || this.welt.querySelector(`[data-griff="${CSS.escape(id)}"]`);
+    }
+    zeigeFokus() {
+      if (!this.ring) return;
+      const el = this.mitTastatur && document.activeElement === this.svg ? this.tElement(this.fokus) : null;
+      if (!el) { this.ring.style.display = "none"; return; }
+      const r = el.getBoundingClientRect(), f = this.svg.getBoundingClientRect(), rand = 5;
+      this.ring.setAttribute("x", r.left - f.left - rand); this.ring.setAttribute("y", r.top - f.top - rand);
+      this.ring.setAttribute("width", r.width + 2 * rand); this.ring.setAttribute("height", r.height + 2 * rand);
+      this.ring.classList.toggle("verbinden", !!this.tVerbinden);
+      this.ring.style.display = "";
+    }
+    beschreibe(id) {
+      const text = this.o.beschreibe ? this.o.beschreibe(id) : "";
+      if (text) return text;
+      const el = this.tElement(id);
+      return (el && (el.getAttribute("aria-label") || el.textContent.replace(/\s+/g, " ").trim())) || "Element";
+    }
+    // Ausgewähltes Element sichtbar machen, falls es außerhalb liegt
+    insBild(el) {
+      const r = el.getBoundingClientRect(), f = this.svg.getBoundingClientRect();
+      if (r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom) return;
+      this.tx += f.left + f.width / 2 - (r.left + r.width / 2); this.ty += f.top + f.height / 2 - (r.top + r.height / 2); this.setze();
+    }
+    tWaehle(z, ansagen = true) {
+      this.fokus = z ? z.id : null;
+      if (!this.tVerbinden) {
+        const waehle = this.o.onWaehle || this.o.onKlick;
+        if (waehle) waehle(z ? { id: z.id, knoten: z.knoten, ziehbar: z.ziehbar, el: z.el } : null, this.mitte());
+      }
+      const el = this.tElement(this.fokus);
+      if (el) this.insBild(el);
+      this.zeigeFokus();
+      if (ansagen && z) ansage((this.tVerbinden ? (this.tVerbinden.schritt === "von" ? "Anschluss: " : "Verbinden mit: ") : "") + this.beschreibe(z.id));
+    }
+    tNaechstes(richtung) {                           // richtung: [dx, dy] für Pfeiltasten, +1/−1 für Bild↑/↓
+      const ziele = this.tZiele();
+      if (!ziele.length) { ansage(this.tVerbinden ? "Kein mögliches Ziel." : "Die Zeichenfläche ist leer. N legt ein neues Element an."); return; }
+      const i = ziele.findIndex(z => z.id === this.fokus);
+      if (i < 0) { this.tWaehle(ziele[0]); return; }
+      if (typeof richtung === "number") { this.tWaehle(ziele[(i + richtung + ziele.length) % ziele.length]); return; }
+      const mitte = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      const [cx, cy] = mitte(ziele[i].el), [dx, dy] = richtung;
+      let best = null;
+      ziele.forEach((z, j) => {
+        if (j === i) return;
+        const [x, y] = mitte(z.el), vor = (x - cx) * dx + (y - cy) * dy, quer = Math.abs((x - cx) * dy - (y - cy) * dx);
+        if (vor <= 1) return;
+        const wert = vor + 2 * quer;
+        if (!best || wert < best.wert) best = { z, wert };
+      });
+      if (best) this.tWaehle(best.z); else ansage("In dieser Richtung liegt kein weiteres Element.");
+    }
+    taste(e) {
+      if (e.target !== this.svg || e.ctrlKey || e.metaKey) return;   // Strg-Kürzel (Rückgängig …) erledigt das Tool
+      this.mitTastatur = true;
+      const k = e.key, PFEIL = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      const z = this.tZiele().find(x => x.id === this.fokus) || null;
+      let fertig = true;
+      if (PFEIL[k] && e.shiftKey) {                  // verschieben
+        if (z && z.ziehbar && !this.tVerbinden) {
+          const schritt = (e.altKey ? 2 : 20) / this.s, [dx, dy] = PFEIL[k];
+          if (this.o.onZiehStart) this.o.onZiehStart(z);
+          this.o.onZiehen(z, dx * schritt, dy * schritt, null);
+          if (this.o.onZiehEnde) this.o.onZiehEnde(z);
+          this.zeigeFokus();
+        } else ansage(z ? "Dieses Element lässt sich nicht verschieben." : "Kein Element gewählt.");
+      } else if (PFEIL[k]) this.tNaechstes(PFEIL[k]);
+      else if (k === "PageDown") this.tNaechstes(1);
+      else if (k === "PageUp") this.tNaechstes(-1);
+      else if (k === "Home" || k === "End") { const l = this.tZiele(); if (l.length) this.tWaehle(l[k === "Home" ? 0 : l.length - 1]); }
+      else if (k === "Enter" || k === " ") {
+        if (this.tVerbinden) this.tBestaetige(z);
+        else if (z && this.o.onDoppel) this.o.onDoppel(z, this.mitte());
+        else if (!z) this.tNaechstes(1);
+      } else if (k === "F2") { if (z && this.o.onDoppel && !this.tVerbinden) this.o.onDoppel(z, this.mitte()); }
+      else if (k.toLowerCase() === "v" && !e.altKey) this.tVerbindeStart(z);
+      else if (k.toLowerCase() === "n" && !e.altKey && !this.tVerbinden) {
+        if (this.o.onDoppel && this.o.neuMitTastatur !== false) {
+          const vorher = new Set(this.tZiele().map(x => x.id));
+          this.o.onDoppel(null, this.mitte());
+          const neu = this.tZiele().find(x => !vorher.has(x.id));
+          if (neu) { this.fokus = neu.id; this.zeigeFokus(); ansage("Neu: " + this.beschreibe(neu.id)); }
+        } else ansage("Neue Elemente über die Knöpfe über der Zeichenfläche einfügen.");
+      } else if (k === "+" || k === "=") { this.zoom(1.25); ansage(`Zoom ${Math.round(this.s * 100)} Prozent`); }
+      else if (k === "-") { this.zoom(0.8); ansage(`Zoom ${Math.round(this.s * 100)} Prozent`); }
+      else if (k === "0") { this.einpassen(); ansage("Ganzes Diagramm eingepasst"); }
+      else if (k === "Escape") {
+        if (this.tVerbinden) { this.tVerbinden = null; this.setzeVerbindeVon(null); ansage("Verbinden abgebrochen"); this.zeigeFokus(); }
+        else { this.fokus = null; this.zeigeFokus(); fertig = false; }          // Esc auch an das Tool (Auswahl aufheben)
+      } else fertig = false;                                                 // Entf, Rückgängig usw. erledigt das Tool
+      if (fertig) { e.preventDefault(); e.stopPropagation(); }
+    }
+    tVerbindeStart(z) {
+      if (this.tVerbinden) return;
+      if (!z) { ansage("Erst ein Element wählen, dann V drücken."); return; }
+      const anschluesse = this.o.anschluesse ? this.o.anschluesse(z.id) : null;
+      if (anschluesse && anschluesse.length) {     // z. B. Schaltung: erst den Anschluss am Element wählen
+        this.tVerbinden = { schritt: "von", anschluesse, element: z.id };
+        ansage("Verbinden: Anschluss mit den Pfeiltasten wählen, mit der Eingabetaste bestätigen. Escape bricht ab.");
+        this.tWaehle(this.tZiele()[0]);
+        return;
+      }
+      if (!z.knoten) { ansage("Dieses Element lässt sich nicht verbinden."); return; }
+      this.tVerbinden = { schritt: "nach", von: z.id };
+      this.setzeVerbindeVon({ id: z.id, knoten: true });
+      ansage(`Verbinden von ${this.beschreibe(z.id)}: Ziel mit den Pfeiltasten wählen, mit der Eingabetaste bestätigen. Escape bricht ab.`);
+      this.zeigeFokus();
+    }
+    tBestaetige(z) {
+      const v = this.tVerbinden;
+      if (!z) { ansage("Kein Ziel gewählt."); return; }
+      if (v.schritt === "von") {
+        this.tVerbinden = { schritt: "nach", von: z.id };
+        this.setzeVerbindeVon({ id: z.id, knoten: true, griff: true });
+        ansage(`Verbinden von ${this.beschreibe(z.id)}: Ziel wählen und mit der Eingabetaste bestätigen.`);
+        this.zeigeFokus();
+        return;
+      }
+      this.tVerbinden = null;
+      this.setzeVerbindeVon(null);
+      const vorher = new Set(this.tZiele().map(x => x.id));
+      this.o.onVerbinde(v.von, z.id);
+      const neu = this.tZiele().find(x => !vorher.has(x.id));
+      if (neu) { this.fokus = neu.id; ansage("Verbunden: " + this.beschreibe(neu.id)); }
+      else ansage("Verbunden.");
+      this.zeigeFokus();
+    }
+  }
+
+  // Export: Inhalt messen und als eigenständiges SVG (weißer Hintergrund) verpacken
+  function bildAus(inhalt, rand = 16) {
+    const ns = "http://www.w3.org/2000/svg";
+    const mess = document.createElementNS(ns, "svg");
+    mess.setAttribute("style", "position:absolute;left:-10000px;top:0;width:10px;height:10px;visibility:hidden");
+    mess.innerHTML = `<g>${inhalt}</g>`;
+    document.body.appendChild(mess);
+    const b = mess.firstChild.getBBox(); mess.remove();
+    const x = Math.floor(b.x - rand), y = Math.floor(b.y - rand), w = Math.ceil(b.width + 2 * rand), h = Math.ceil(b.height + 2 * rand);
+    const sauber = inhalt.replace(/<g data-griff=[\s\S]*?<\/g>/g, "")
+      .replace(/<(?:path|rect|circle)\b[^>]*(?:stroke|fill)="transparent"[^>]*\/>/g, "")      // unsichtbare Trefferflächen
+      .replace(/ (class|data-[\w-]+)="[^"]*"/g, "").replace(/ data-(knoten|ziehbar)(?=[ >\/])/g, "");
+    return { breite: w, hoehe: h,
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">` +
+           `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>${sauber}</svg>` };
+  }
+
+  // Zwei Formate in die Zwischenablage (z. B. unterstrichene Schlüssel für Word)
+  async function kopiereFormatiert(html, text) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      })]);
+      return true;
+    } catch (e) { return kopiere(text); }
+  }
+
+  // Blauer Verbinden-Griff; wächst beim Herauszoomen mit, damit er mit dem Finger treffbar bleibt
+  function griff(id, x, y, skala = 1) {
+    const r = Math.max(12, 13 / skala), t = Math.max(r, 22 / skala), k = r / 12, n = v => (+v).toFixed(1);
+    return `<g data-griff="${esc(id)}" class="griff"><circle cx="${n(x)}" cy="${n(y)}" r="${n(t)}" fill="transparent" class="griff-treffer"/>` +
+      `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="#1f5f99" class="griff-kreis"/>` +
+      `<path d="M${n(x - 5 * k)} ${n(y)}h${n(10 * k)}m${n(-4 * k)} ${n(-4 * k)}l${n(4 * k)} ${n(4 * k)}-${n(4 * k)} ${n(4 * k)}" fill="none" stroke="#fff" stroke-width="${n(2.2 * k)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+
+  // Geteilten Link öffnen: Wenn schon etwas gezeichnet ist, vorher fragen
+  function linkOeffnen(istLeer, oeffnen, verwerfen) {
+    if (istLeer) { oeffnen(); return; }
+    dialog("Geteilten Link öffnen?", "<p>Der Link enthält ein Diagramm. Es ersetzt Ihr aktuelles Diagramm in diesem Browser.</p>" +
+      "<p class=\"dezent klein\">Tipp: Wenn Sie Ihr aktuelles Diagramm behalten möchten, speichern Sie es vorher als Datei.</p>",
+      [{ text: "Nicht öffnen", aktion: verwerfen }, { text: "Öffnen", primaer: true, aktion: oeffnen }]);
+  }
+
+  return {
+    $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, dialog,
+    Verlauf, Flaeche, speicher, speichereDatei, oeffneDatei, dateiname,
+    bildAus, exportiereSVG, exportierePNG, kopiere, kopiereFormatiert, kodiere, dekodiere, textBreite, umbrechen
+  };
+})();
+/* ==== diagramm-kern: Ende ==== */
+</script>
+<script>
+/* Graphen und Bäume · Version 1.0.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+ * Graphen frei zeichnen (gerichtet oder ungerichtet, mit oder ohne Gewichte) und Binärbäume aufbauen, die das Werkzeug
+ * selbst anordnet. Dazu Adjazenzmatrix, Adjazenzliste, Traversierungen und Java-Code mit den Klassen der Abiturvorgaben
+ * NRW (Graph, Vertex, Edge, BinaryTree). Alles bleibt im Browser.
+ */
+"use strict";
+const { $, esc } = Kern;
+const SPEICHER = "browserwerkzeuge-graph";
+const FORMAT = "browserwerkzeuge-graph";
+const R = 22;                                   // Radius eines Knotens
+const DY = 72;                                  // Abstand der Ebenen im Baum
+const SCHRIFT = 'font-family="Arial, Helvetica, sans-serif"';
+const MESS_SCHRIFT = "15px Arial, Helvetica, sans-serif";
+
+const leer = () => ({
+  format: FORMAT, version: 1, art: "graph", titel: "",
+  gerichtet: false, gewichtet: false, knoten: [], kanten: [],          // Graph
+  baum: { wurzel: null, knoten: [], leereZeigen: false }               // Binärbaum: knoten = {id, wert, links, rechts}
+});
+const f1 = v => (+v).toFixed(1);
+
+/* ------------------------------------------------------------------ Graph: Logik */
+const Graph = {
+  name: (m, id) => (m.knoten.find(k => k.id === id) || { name: "?" }).name,
+  // Gewicht als Zahl (Komma oder Punkt); leer oder unlesbar: null
+  zahl(gewicht) {
+    const t = String(gewicht ?? "").trim().replace(",", ".");
+    return t !== "" && Number.isFinite(+t) ? +t : null;
+  },
+  gegenkante: (m, e) => m.kanten.some(x => x !== e && x.von === e.nach && x.nach === e.von),
+  // Kante zwischen a und b in der gewünschten Richtung (ungerichtet: in beiden Richtungen)
+  kanteZwischen(m, a, b) {
+    return m.kanten.find(e => (e.von === a && e.nach === b) || (!m.gerichtet && e.von === b && e.nach === a));
+  },
+  nachbarn(m, id) {
+    const aus = [];
+    m.kanten.forEach(e => {
+      if (e.von === id) aus.push({ id: e.nach, e });
+      else if (!m.gerichtet && e.nach === id) aus.push({ id: e.von, e });
+    });
+    return aus;
+  },
+  zusammenhaengend(m) {                          // Richtungen werden dabei nicht beachtet
+    if (m.knoten.length < 2) return true;
+    const gesehen = new Set([m.knoten[0].id]), offen = [m.knoten[0].id];
+    while (offen.length) {
+      const q = offen.pop();
+      m.kanten.forEach(e => {
+        const anders = e.von === q ? e.nach : e.nach === q ? e.von : null;
+        if (anders && !gesehen.has(anders)) { gesehen.add(anders); offen.push(anders); }
+      });
+    }
+    return gesehen.size === m.knoten.length;
+  },
+  matrix(m) {
+    const zelle = (a, b) => {
+      const e = m.kanten.find(x => x.von === a.id && x.nach === b.id) || (!m.gerichtet && m.kanten.find(x => x.von === b.id && x.nach === a.id));
+      if (!e) return m.gewichtet ? "–" : "0";
+      return m.gewichtet ? (String(e.gewicht).trim() || "?") : "1";
+    };
+    return { kopf: ["", ...m.knoten.map(k => k.name)], zeilen: m.knoten.map(a => [a.name, ...m.knoten.map(b => zelle(a, b))]) };
+  },
+  liste(m) {
+    return m.knoten.map(k => {
+      const n = this.nachbarn(m, k.id).map(x => this.name(m, x.id) + (m.gewichtet ? ` (${String(x.e.gewicht).trim() || "?"})` : ""));
+      return `${k.name} → ${n.length ? n.join(", ") : "–"}`;
+    });
+  }
+};
+
+/* ------------------------------------------------------------------ Binärbaum: Logik */
+const Baum = {
+  knoten: (b, id) => b.knoten.find(k => k.id === id),
+  // Werte vergleichen wie ein Suchbaum: Zahlen nach Größe, sonst alphabetisch
+  vergleiche(a, b) {
+    const za = Graph.zahl(a), zb = Graph.zahl(b);
+    if (za !== null && zb !== null) return Math.sign(za - zb);
+    return Math.sign(Baum.sortierer.compare(String(a), String(b)));
+  },
+  sortierer: new Intl.Collator("de"),
+  // Traversierungen liefern die Knoten in der jeweiligen Reihenfolge
+  preorder(b, id = b.wurzel, aus = []) {
+    const k = this.knoten(b, id); if (!k) return aus;
+    aus.push(k); this.preorder(b, k.links, aus); this.preorder(b, k.rechts, aus); return aus;
+  },
+  inorder(b, id = b.wurzel, aus = []) {
+    const k = this.knoten(b, id); if (!k) return aus;
+    this.inorder(b, k.links, aus); aus.push(k); this.inorder(b, k.rechts, aus); return aus;
+  },
+  postorder(b, id = b.wurzel, aus = []) {
+    const k = this.knoten(b, id); if (!k) return aus;
+    this.postorder(b, k.links, aus); this.postorder(b, k.rechts, aus); aus.push(k); return aus;
+  },
+  levelorder(b) {
+    const aus = [], schlange = b.wurzel ? [b.wurzel] : [];
+    while (schlange.length) {
+      const k = this.knoten(b, schlange.shift()); if (!k) continue;
+      aus.push(k);
+      if (k.links) schlange.push(k.links);
+      if (k.rechts) schlange.push(k.rechts);
+    }
+    return aus;
+  },
+  ebenen(b, id = b.wurzel) {
+    const k = this.knoten(b, id);
+    return k ? 1 + Math.max(this.ebenen(b, k.links), this.ebenen(b, k.rechts)) : 0;
+  },
+  vater: (b, id) => b.knoten.find(k => k.links === id || k.rechts === id),
+  teilbaum(b, id) { return this.preorder(b, id).map(k => k.id); },
+  // Ist der Baum ein binärer Suchbaum? Dann ist die Inorder-Folge streng aufsteigend.
+  suchbaumFehler(b) {
+    const folge = this.inorder(b);
+    for (let i = 1; i < folge.length; i++) {
+      if (this.vergleiche(folge[i - 1].wert, folge[i].wert) >= 0) return [folge[i - 1], folge[i]];
+    }
+    return null;
+  },
+  // Wert wie BinarySearchTree.insert einfügen; liefert den neuen Knoten oder null, wenn der Wert schon vorhanden ist
+  fuegeEin(b, wert, neueId) {
+    if (!b.wurzel) { const k = { id: neueId(), wert, links: null, rechts: null }; b.knoten.push(k); b.wurzel = k.id; return k; }
+    let k = this.knoten(b, b.wurzel);
+    for (;;) {
+      const v = this.vergleiche(wert, k.wert);
+      if (v === 0) return null;
+      const seite = v < 0 ? "links" : "rechts";
+      if (!k[seite]) {
+        const neu = { id: neueId(), wert, links: null, rechts: null };
+        b.knoten.push(neu); k[seite] = neu.id; return neu;
+      }
+      k = this.knoten(b, k[seite]);
+    }
+  }
+};
+
+/* ------------------------------------------------------------------ Zeichnen */
+function breite(text) { return Math.max(2 * R, Kern.textBreite(String(text), MESS_SCHRIFT) + 18); }
+
+function pfeilspitze(x, y, wx, wy, klasse) {            // Spitze bei (x,y), Richtung (wx,wy)
+  const l = Math.hypot(wx, wy) || 1, ux = wx / l, uy = wy / l, b = 11, h = 5;
+  const p = [[x, y], [x - ux * b - uy * h, y - uy * b + ux * h], [x - ux * b + uy * h, y - uy * b - ux * h]];
+  return `<polygon points="${p.map(q => q.map(f1).join(",")).join(" ")}" fill="#000" class="${klasse}"/>`;
+}
+function beschriftung(x, y, text, klasse = "g-text") {
+  return `<text x="${f1(x)}" y="${f1(y)}" ${SCHRIFT} font-size="15" text-anchor="middle" dominant-baseline="middle" fill="#000" ` +
+    `stroke="#fff" stroke-width="4" paint-order="stroke" stroke-linejoin="round" class="${klasse}">${esc(text)}</text>`;
+}
+// Knoten als Kreis, bei längeren Namen als Kapsel
+function knotenform(x, y, text, klasse, attribute = "") {
+  const w = breite(text), kl = "g-knoten" + (klasse ? " " + klasse : "");
+  const form = w <= 2 * R
+    ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${R}" fill="#fff" stroke="#000" stroke-width="1.6" class="${kl}"/>`
+    : `<rect x="${f1(x - w / 2)}" y="${f1(y - R)}" width="${f1(w)}" height="${2 * R}" rx="${R}" fill="#fff" stroke="#000" stroke-width="1.6" class="${kl}"/>`;
+  return `<g ${attribute}>${form}<text x="${f1(x)}" y="${f1(y)}" ${SCHRIFT} font-size="15" text-anchor="middle" dominant-baseline="central" ` +
+    `fill="#000" class="g-name">${esc(text)}</text></g>`;
+}
+// Abstand von der Knotenmitte bis zum Rand in Richtung (ux, uy)
+function randAbstand(k, ux, uy) {
+  const hw = breite(k.name) / 2;
+  if (hw <= R) return R;
+  return Math.min(Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-6 ? R / Math.abs(uy) : Infinity);
+}
+function titelText(titel, x, y) {
+  return titel.trim() ? `<text x="${f1(x)}" y="${f1(y)}" ${SCHRIFT} font-size="16" font-weight="bold" fill="#000" class="g-titel">${esc(titel)}</text>` : "";
+}
+
+/* ---------- Graph */
+function zeichneKante(m, e, a, b, markiert) {
+  const kl = "g-kante" + (markiert ? " markiert" : "");
+  const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, nx = -uy, ny = ux;
+  let pfad, spitze = "", lx, ly;
+  if (Graph.gegenkante(m, e)) {                   // Hin- und Rückweg: zwei Bögen
+    const k = 26, mx = (a.x + b.x) / 2 + nx * k, my = (a.y + b.y) / 2 + ny * k;
+    const ra = randAbstand(a, mx - a.x, my - a.y) / (Math.hypot(mx - a.x, my - a.y) || 1);
+    const rb = randAbstand(b, mx - b.x, my - b.y) / (Math.hypot(mx - b.x, my - b.y) || 1);
+    const s = [a.x + (mx - a.x) * ra, a.y + (my - a.y) * ra], z = [b.x + (mx - b.x) * rb, b.y + (my - b.y) * rb];
+    pfad = `M${f1(s[0])} ${f1(s[1])} Q${f1(mx)} ${f1(my)} ${f1(z[0])} ${f1(z[1])}`;
+    if (m.gerichtet) spitze = pfeilspitze(z[0], z[1], z[0] - mx, z[1] - my, kl);
+    lx = (s[0] + 2 * mx + z[0]) / 4 + nx * 12; ly = (s[1] + 2 * my + z[1]) / 4 + ny * 12;
+  } else {
+    const s = [a.x + ux * randAbstand(a, ux, uy), a.y + uy * randAbstand(a, ux, uy)];
+    const z = [b.x - ux * randAbstand(b, -ux, -uy), b.y - uy * randAbstand(b, -ux, -uy)];
+    pfad = `M${f1(s[0])} ${f1(s[1])} L${f1(z[0])} ${f1(z[1])}`;
+    if (m.gerichtet) spitze = pfeilspitze(z[0], z[1], ux, uy, kl);
+    const seite = ny > 0.2 || (Math.abs(ny) <= 0.2 && nx < 0) ? -1 : 1;     // Gewicht möglichst oberhalb
+    lx = (a.x + b.x) / 2 + nx * 13 * seite; ly = (a.y + b.y) / 2 + ny * 13 * seite;
+  }
+  const gewicht = m.gewichtet ? beschriftung(lx, ly, String(e.gewicht).trim() || "?", "g-text" + (markiert ? " hervor" : "")) : "";
+  return `<g data-ziel="e:${esc(e.id)}"><path d="${pfad}" fill="none" stroke="transparent" stroke-width="16"/>` +
+    `<path d="${pfad}" fill="none" stroke="#000" stroke-width="1.6" class="${kl}"/>${spitze}${gewicht}</g>`;
+}
+
+function zeichneGraph(m, z = {}) {
+  const pos = new Map(m.knoten.map(k => [k.id, k])), teile = [];
+  m.kanten.forEach(e => {
+    const a = pos.get(e.von), b = pos.get(e.nach);
+    if (a && b) teile.push(zeichneKante(m, e, a, b, z.auswahl === "e:" + e.id));
+  });
+  m.knoten.forEach(k => {
+    const kl = [z.auswahl === "k:" + k.id ? "markiert" : "", z.verbindeVon === "k:" + k.id ? "verbinde" : ""].join(" ").trim();
+    teile.push(knotenform(k.x, k.y, k.name, kl, `data-ziel="k:${esc(k.id)}" data-knoten data-ziehbar`));
+  });
+  const sel = m.knoten.find(k => z.auswahl === "k:" + k.id);
+  if (sel) {
+    const abstand = (breite(sel.name) / 2 * 0.72 + 12) * Math.min(Math.max(1, 1 / (z.skala || 1)), 1.6);
+    teile.push(Kern.griff("k:" + sel.id, sel.x + abstand, sel.y - abstand, z.skala || 1));
+  }
+  if (m.knoten.length) {
+    teile.push(titelText(m.titel, Math.min(...m.knoten.map(k => k.x - breite(k.name) / 2)), Math.min(...m.knoten.map(k => k.y)) - R - 22));
+  }
+  return teile.join("");
+}
+
+/* ---------- Binärbaum: Anordnung nach der Inorder-Reihenfolge – jeder Knoten (und jeder gezeigte leere Teilbaum)
+ * bekommt eine eigene Spalte, so breit wie er selbst. So überschneidet sich nie etwas. */
+const LUECKE = 12, LEER = 16;
+function ordneBaum(b) {
+  const pos = new Map(), leere = [];
+  let rand = 0;                                         // rechter Rand der zuletzt vergebenen Spalte
+  const spalte = w => { const x = rand + w / 2; rand += w + LUECKE; return x; };
+  const besuche = (id, tiefe) => {
+    const k = Baum.knoten(b, id);
+    const kind = (kid, seite) => {
+      if (kid) besuche(kid, tiefe + 1);
+      else if (b.leereZeigen) leere.push({ vater: k.id, seite, x: spalte(LEER), y: (tiefe + 1) * DY });
+    };
+    kind(k.links, "links");
+    pos.set(k.id, { x: spalte(Math.max(breite(k.wert), 2 * R + 8)), y: tiefe * DY });
+    kind(k.rechts, "rechts");
+  };
+  if (Baum.knoten(b, b.wurzel)) besuche(b.wurzel, 0);
+  return { pos, leere };
+}
+
+function plusKnopf(x, y, ziel, text) {
+  return `<g class="g-plus" data-ziel="${ziel}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${R - 3}" stroke-width="1.6"/>` +
+    `<text x="${f1(x)}" y="${f1(y)}" ${SCHRIFT} font-size="20" text-anchor="middle" dominant-baseline="central">＋</text>` +
+    (text ? `<text x="${f1(x)}" y="${f1(y + R + 12)}" ${SCHRIFT} font-size="12" text-anchor="middle">${esc(text)}</text>` : "") + "</g>";
+}
+
+function zeichneBaum(m, z = {}) {
+  const b = m.baum, { pos, leere } = ordneBaum(b), linien = [], knoten = [];
+  const linie = (p, q) => `<line x1="${f1(p.x)}" y1="${f1(p.y)}" x2="${f1(q.x)}" y2="${f1(q.y)}" ` +
+    'stroke="#000" stroke-width="1.6" class="g-kante"/>';
+  b.knoten.forEach(k => {
+    const p = pos.get(k.id); if (!p) return;
+    [k.links, k.rechts].forEach(c => { if (c && pos.get(c)) linien.push(linie(p, pos.get(c))); });
+    knoten.push(knotenform(p.x, p.y, k.wert, z.auswahl === "b:" + k.id ? "markiert" : "", `data-ziel="b:${esc(k.id)}"`));
+  });
+  leere.forEach(l => {                             // leere Teilbäume; beim Bearbeiten legt Antippen dort ein Kind an
+    linien.push(linie(pos.get(l.vater), l));
+    const ziel = z.bearbeiten ? ` data-ziel="plus:${l.seite}:${esc(l.vater)}"` : "";
+    knoten.push(`<g${ziel}><rect x="${f1(l.x - 7)}" y="${f1(l.y - 7)}" width="14" height="14" fill="#fff" stroke="#000" stroke-width="1.4" class="g-leer"/>` +
+      (ziel ? `<rect x="${f1(l.x - 18)}" y="${f1(l.y - 18)}" width="36" height="36" fill="transparent"/>` : "") + "</g>");
+  });
+  const sel = b.knoten.find(k => z.auswahl === "b:" + k.id), plus = [];
+  if (sel && !b.leereZeigen) {                     // Stellen für neue Kinder neben dem gewählten Knoten
+    const p = pos.get(sel.id), versatz = breite(sel.wert) / 2 + 8;
+    if (!sel.links) plus.push(plusKnopf(p.x - versatz, p.y + DY, "plus:links:" + sel.id));
+    if (!sel.rechts) plus.push(plusKnopf(p.x + versatz, p.y + DY, "plus:rechts:" + sel.id));
+  }
+  if (z.bearbeiten && !b.wurzel) plus.push(plusKnopf(0, 0, "plus:wurzel", "Wurzel"));
+  const xs = [...pos.values()].map(p => p.x);
+  const titel = xs.length ? titelText(m.titel, Math.min(...xs) - R, -R - 24) : "";
+  return titel + linien.join("") + knoten.join("") + plus.join("");
+}
+
+function zeichne(m, z = {}) { return m.art === "baum" ? zeichneBaum(m, z) : zeichneGraph(m, z); }
+
+/* ------------------------------------------------------------------ Java-Code (Klassen der Abiturvorgaben NRW) */
+const JAVA_WORTE = new Set(("abstract assert boolean break byte case catch char class const continue default do double else enum extends final " +
+  "finally float for goto if implements import instanceof int interface long native new package private protected public return short static " +
+  "strictfp super switch synchronized this throw throws transient try void volatile while true false null var record yield graph").split(" "));
+const Java = {
+  text: s => '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"',
+  // Variablennamen für die Knoten: der Name selbst, wenn er sich eignet, sonst v1, v2, …
+  variablen(m) {
+    const vergeben = new Set(), aus = new Map();
+    m.knoten.forEach((k, i) => {
+      let n = k.name.trim();
+      n = n && /^[A-Za-zÄÖÜäöüß_][A-Za-z0-9ÄÖÜäöüß_]*$/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : "";
+      if (!n || JAVA_WORTE.has(n) || vergeben.has(n)) n = "v" + (i + 1);
+      while (vergeben.has(n)) n += "_";
+      vergeben.add(n); aus.set(k.id, n);
+    });
+    return aus;
+  },
+  graph(m) {
+    const v = this.variablen(m), zeilen = [];
+    zeilen.push("// Erzeugt den gezeichneten Graphen. Benötigt die Klassen Graph, Vertex, Edge und List der Abiturvorgaben NRW.");
+    if (m.gerichtet) zeilen.push("// Achtung: Die Klasse Graph ist ungerichtet – die Pfeilrichtungen gehen verloren.");
+    if (!m.gewichtet) zeilen.push("// Der Graph ist ungewichtet; jede Kante bekommt das Gewicht 1.");
+    const namen = m.knoten.map(k => k.name), doppelt = [...new Set(namen.filter((n, i) => namen.indexOf(n) !== i))];
+    if (doppelt.length) {
+      zeilen.push(`// Achtung: ${doppelt.map(n => `„${n}“`).join(", ")} kommt mehrfach vor – addVertex fügt jeweils nur den ersten Knoten ein.`);
+    }
+    zeilen.push("public Graph erzeugeGraph() {", "    Graph graph = new Graph();");
+    m.knoten.forEach(k => zeilen.push(`    Vertex ${v.get(k.id)} = new Vertex(${this.text(k.name)});`));
+    m.knoten.forEach(k => zeilen.push(`    graph.addVertex(${v.get(k.id)});`));
+    const paare = new Set();
+    m.kanten.forEach(e => {
+      const paar = [e.von, e.nach].sort().join("|");
+      if (paare.has(paar)) {
+        zeilen.push(`    // ${Graph.name(m, e.von)} – ${Graph.name(m, e.nach)} gibt es schon: Graph erlaubt nur eine Kante je Knotenpaar`);
+        return;
+      }
+      paare.add(paar);
+      const g = m.gewichtet ? Graph.zahl(e.gewicht) : 1;
+      zeilen.push(`    graph.addEdge(new Edge(${v.get(e.von)}, ${v.get(e.nach)}, ${g === null ? "0 /* Gewicht fehlt */" : g}));`);
+    });
+    zeilen.push("    return graph;", "}");
+    return zeilen.join("\n");
+  },
+  baum(m) {
+    const b = m.baum, folge = Baum.postorder(b);
+    const zahlen = folge.length && folge.every(k => /^-?\d{1,9}$/.test(String(k.wert).trim()));
+    const typ = zahlen ? "Integer" : "String", wert = k => zahlen ? String(k.wert).trim() : this.text(k.wert);
+    const namen = new Map(folge.map((k, i) => [k.id, "b" + (i + 1)]));
+    const teil = id => id ? namen.get(id) : "new BinaryTree<>()";
+    const zeilen = ["// Erzeugt den gezeichneten Binärbaum von unten nach oben. Benötigt die Klasse BinaryTree der Abiturvorgaben NRW.",
+      `public BinaryTree<${typ}> erzeugeBaum() {`];
+    if (!folge.length) zeilen.push(`    return new BinaryTree<>();       // leerer Baum`);
+    folge.forEach(k => {
+      const rumpf = k.links || k.rechts ? `new BinaryTree<>(${wert(k)}, ${teil(k.links)}, ${teil(k.rechts)})` : `new BinaryTree<>(${wert(k)})`;
+      zeilen.push(`    BinaryTree<${typ}> ${namen.get(k.id)} = ${rumpf};`);
+    });
+    if (folge.length) zeilen.push(`    return ${namen.get(b.wurzel)};`);
+    zeilen.push("}");
+    return zeilen.join("\n");
+  }
+};
+
+/* ------------------------------------------------------------------ Beispiele */
+const K = (id, name, x, y) => ({ id, name, x, y });
+const E = (id, von, nach, gewicht = "") => ({ id, von, nach, gewicht });
+const BEISPIELE = {
+  wege: { art: "graph", titel: "Wegenetz", gewichtet: true, gerichtet: false,
+    knoten: [K("k1", "A", 0, 120), K("k2", "B", 150, 20), K("k3", "C", 150, 220), K("k4", "D", 320, 20), K("k5", "E", 320, 220), K("k6", "F", 460, 120)],
+    kanten: [E("e1", "k1", "k2", "4"), E("e2", "k1", "k3", "2"), E("e3", "k2", "k3", "1"), E("e4", "k2", "k4", "5"), E("e5", "k3", "k5", "8"),
+      E("e6", "k3", "k4", "10"), E("e7", "k4", "k5", "2"), E("e8", "k4", "k6", "6"), E("e9", "k5", "k6", "3")] },
+  freunde: { art: "graph", titel: "Wer ist mit wem befreundet?", gewichtet: false, gerichtet: false,
+    knoten: [K("k1", "Ali", 0, 0), K("k2", "Ben", 170, 0), K("k3", "Cem", 85, 130), K("k4", "Dana", 300, 120),
+      K("k5", "Eva", 430, 0), K("k6", "Finn", 430, 200)],
+    kanten: [E("e1", "k1", "k2"), E("e2", "k1", "k3"), E("e3", "k2", "k3"), E("e4", "k3", "k4"), E("e5", "k4", "k5"), E("e6", "k4", "k6")] },
+  aufgaben: { art: "graph", titel: "Einbahnstraßen", gewichtet: true, gerichtet: true,
+    knoten: [K("k1", "A", 0, 100), K("k2", "B", 160, 0), K("k3", "C", 160, 200), K("k4", "D", 330, 100), K("k5", "E", 480, 100)],
+    kanten: [E("e1", "k1", "k2", "3"), E("e2", "k1", "k3", "6"), E("e3", "k2", "k4", "4"), E("e4", "k3", "k4", "2"), E("e5", "k4", "k5", "5"),
+      E("e6", "k2", "k3", "2"), E("e7", "k4", "k2", "1")] },
+  suchbaum: { art: "baum", titel: "Binärer Suchbaum", werte: "50 30 70 20 40 60 80 35 65" },
+  woerter: { art: "baum", titel: "Wörter alphabetisch", werte: "Mond Apfel Zebra Igel Baum Pilz Kiwi" },
+  term: { art: "baum", titel: "Rechenbaum für (3 + 4) * 2",
+    baum: { wurzel: "b1", knoten: [{ id: "b1", wert: "*", links: "b2", rechts: "b3" }, { id: "b2", wert: "+", links: "b4", rechts: "b5" },
+      { id: "b3", wert: "2", links: null, rechts: null }, { id: "b4", wert: "3", links: null, rechts: null },
+      { id: "b5", wert: "4", links: null, rechts: null }] } }
+};
+
+/* ------------------------------------------------------------------ Daten von außen streng prüfen (Dateien, Links, Speicher) */
+function vervollstaendige(d) {
+  const P = Kern.pruefe, m = leer();
+  d = d && typeof d === "object" ? d : {};
+  m.art = P.wahl(d.art, ["graph", "baum"], "graph");
+  m.titel = P.text(d.titel).slice(0, 200);
+  m.gerichtet = !!d.gerichtet; m.gewichtet = !!d.gewichtet;
+  const ids = new Set();
+  m.knoten = P.liste(d.knoten).filter(k => P.id(k.id) && !ids.has(k.id) && ids.add(k.id)).slice(0, 300)
+    .map(k => ({ id: k.id, name: P.text(k.name).slice(0, 40), x: P.zahl(k.x), y: P.zahl(k.y) }));
+  const eids = new Set(), paare = new Set();
+  m.kanten = P.liste(d.kanten).filter(e => P.id(e.id) && !eids.has(e.id) && ids.has(e.von) && ids.has(e.nach) && e.von !== e.nach)
+    .filter(e => { const p = e.von + ">" + e.nach; if (paare.has(p)) return false; paare.add(p); eids.add(e.id); return true; })
+    .slice(0, 2000).map(e => ({ id: e.id, von: e.von, nach: e.nach, gewicht: P.text(e.gewicht).slice(0, 20) }));
+  m.baum = pruefeBaum(d.baum);
+  return m;
+}
+// Nur was von der Wurzel aus als echter Baum erreichbar ist, bleibt erhalten (keine Kreise, kein Knoten mit zwei Vätern)
+function pruefeBaum(d) {
+  const P = Kern.pruefe, b = leer().baum;
+  d = d && typeof d === "object" ? d : {};
+  b.leereZeigen = !!d.leereZeigen;
+  const roh = new Map();
+  P.liste(d.knoten).forEach(k => { if (P.id(k.id) && !roh.has(k.id)) roh.set(k.id, k); });
+  if (!roh.has(d.wurzel)) return b;
+  const gesehen = new Set(), offen = [d.wurzel];
+  gesehen.add(d.wurzel);
+  while (offen.length && b.knoten.length < 500) {
+    const k = roh.get(offen.shift()), neu = { id: k.id, wert: P.text(k.wert).slice(0, 40), links: null, rechts: null };
+    ["links", "rechts"].forEach(s => {
+      if (roh.has(k[s]) && !gesehen.has(k[s]) && gesehen.size < 500) { gesehen.add(k[s]); neu[s] = k[s]; offen.push(k[s]); }
+    });
+    b.knoten.push(neu);
+  }
+  b.wurzel = d.wurzel;
+  return b;
+}
+
+/* ------------------------------------------------------------------ Anwendung */
+const App = {
+  m: leer(), auswahl: null, modus: "auswahl",
+
+  init() {
+    Kern.design("btn-design");
+    this.verlauf = new Kern.Verlauf(() => JSON.stringify(this.m), s => {
+      this.m = JSON.parse(s);
+      this.pruefeAuswahl();
+      this.aktualisiere();
+    });
+    const g = Kern.speicher.lies(SPEICHER);
+    if (g && g.format === FORMAT) this.m = vervollstaendige(g);
+    this.flaeche = new Kern.Flaeche($("zeichnung"), this.flaechenOptionen());
+    this.binde();
+    this.aktualisiere();
+    requestAnimationFrame(() => this.flaeche.einpassen());
+    this.ladeAusLink();
+    window.addEventListener("hashchange", () => this.ladeAusLink());   // Link in schon geöffnetem Tab
+  },
+
+  flaechenOptionen() {
+    return {
+      modus: () => this.istBaum() ? "auswahl" : this.modus,
+      onKlick: z => this.klick(z),
+      onDoppel: (z, p) => this.doppel(z, p),
+      onZiehStart: () => this.verlauf.merke(),
+      onZiehen: (z, dx, dy) => {
+        const k = this.graphKnoten(z.id); if (!k) return;
+        k.x += dx; k.y += dy; this.zeichneNur();
+      },
+      onZiehEnde: () => { this.m.knoten.forEach(k => { k.x = Math.round(k.x); k.y = Math.round(k.y); }); this.speichere(); this.knoepfe(); },
+      onVerbinde: (von, nach) => this.verbinde(von, nach),
+      onVerbindeStart: () => this.zeichneNur(),
+      beschreibe: zid => this.beschreibe(zid),
+      onZoom: () => { if (this.graphKnoten(this.auswahl)) this.zeichneNur(); }
+    };
+  },
+  beschreibe(zid) {                              // für Screenreader bei Tastaturbedienung
+    const k = this.graphKnoten(zid), e = this.kante(zid), b = this.baumKnoten(zid);
+    if (k) return `Knoten ${k.name || "ohne Namen"}, ${Graph.nachbarn(this.m, k.id).length} Nachbarn`;
+    if (e) return `Kante ${Graph.name(this.m, e.von)} ${this.m.gerichtet ? "nach" : "und"} ${Graph.name(this.m, e.nach)}` +
+      (this.m.gewichtet ? `, Gewicht ${e.gewicht || "fehlt"}` : "");
+    if (b) return `Baumknoten ${b.wert || "ohne Wert"}${b.links ? ", hat linkes Kind" : ""}${b.rechts ? ", hat rechtes Kind" : ""}`;
+    if (zid && zid.startsWith("plus:")) return zid === "plus:wurzel" ? "Wurzel anlegen" : `${zid.split(":")[1]}es Kind anhängen`;
+    return "";
+  },
+
+  istBaum() { return this.m.art === "baum"; },
+  graphKnoten(zid) { return zid && zid.startsWith("k:") ? this.m.knoten.find(k => k.id === zid.slice(2)) : null; },
+  kante(zid) { return zid && zid.startsWith("e:") ? this.m.kanten.find(e => e.id === zid.slice(2)) : null; },
+  baumKnoten(zid) { return zid && zid.startsWith("b:") ? Baum.knoten(this.m.baum, zid.slice(2)) : null; },
+  neueId(praefix, liste) { let n = 1; while (liste.some(x => x.id === praefix + n)) n++; return praefix + n; },
+  pruefeAuswahl() {
+    const passt = this.istBaum() ? this.baumKnoten(this.auswahl) : this.graphKnoten(this.auswahl) || this.kante(this.auswahl);
+    if (!passt) this.auswahl = null;
+  },
+
+  aendere(f) { this.verlauf.merke(); f(); this.aktualisiere(); },
+  speichere() { Kern.speicher.schreib(SPEICHER, this.m); },
+
+  zeichneNur() {
+    this.flaeche.inhalt(zeichne(this.m, { auswahl: this.auswahl, bearbeiten: true,
+      verbindeVon: this.flaeche.verbindeVon ? this.flaeche.verbindeVon.id : null, skala: this.flaeche.s }));
+    const verbinden = !this.istBaum() && (this.modus === "verbinden" || this.flaeche.verbindeVon);
+    $("modus-hinweis").hidden = !verbinden;
+    $("modus-hinweis").textContent = this.flaeche.verbindeVon ? "Jetzt den zweiten Knoten antippen"
+      : "Kante: von Knoten zu Knoten ziehen oder nacheinander antippen";
+  },
+  aktualisiere() {
+    this.zeichneNur();
+    this.zeigeEigenschaften();
+    this.zeigeDarstellung();
+    this.zeigeArt();
+    this.knoepfe();
+    this.speichere();
+  },
+  zeigeArt() {
+    const baum = this.istBaum();
+    $("art-graph").setAttribute("aria-pressed", String(!baum)); $("art-graph").classList.toggle("aktiv", !baum);
+    $("art-baum").setAttribute("aria-pressed", String(baum)); $("art-baum").classList.toggle("aktiv", baum);
+    $("gruppe-graph").hidden = baum; $("gruppe-baum").hidden = !baum; $("bereich-werte").hidden = !baum;
+    $("zeichnung").setAttribute("aria-label", baum ? "Binärbaum" : "Graph");
+    $("darstellung-titel").textContent = baum ? "Traversierungen, Eigenschaften und Java-Code" : "Adjazenzmatrix, Adjazenzliste und Java-Code";
+    $("so-gehts").innerHTML = '<h2 style="color:var(--text)">So geht\'s</h2>' + (baum
+      ? "Den Baum ordnet das Werkzeug selbst an. Auf das <strong>＋</strong> tippen legt die Wurzel an; einen Knoten antippen und dann das " +
+        "<strong>＋</strong> links oder rechts darunter (oder die Tasten L und R) hängt ein Kind an. Werte für einen Suchbaum lassen sich auch " +
+        "unter der Zeichnung der Reihe nach einfügen. Ihr Baum wird automatisch in diesem Browser gespeichert."
+      : "Doppelt auf die Fläche tippen legt einen Knoten an. Knoten lassen sich jederzeit verschieben. Für eine Kante den Knoten antippen und " +
+        "am <strong>blauen Pfeil</strong> zum zweiten Knoten ziehen – oder Pfeil und Knoten nacheinander antippen. Hintergrund ziehen verschiebt " +
+        "die Ansicht, zwei Finger oder das Mausrad zoomen. Ihr Graph wird automatisch in diesem Browser gespeichert.");
+  },
+  knoepfe() {
+    const b = this.baumKnoten(this.auswahl);
+    $("btn-loeschen").disabled = !this.auswahl;
+    $("btn-rueck").disabled = !this.verlauf.zurueck.length;
+    $("btn-vor").disabled = !this.verlauf.vor.length;
+    $("btn-verbinden").classList.toggle("aktiv", this.modus === "verbinden");
+    $("btn-links").disabled = !!(b ? b.links : this.m.baum.wurzel);
+    $("btn-rechts").disabled = !b || !!b.rechts;
+    $("btn-links").textContent = b || this.m.baum.wurzel ? "＋ links" : "＋ Wurzel";
+  },
+  waehle(zid) { this.auswahl = zid; this.zeichneNur(); this.zeigeEigenschaften(); this.knoepfe(); },
+  setzeArt(art) {
+    if (this.m.art === art) return;
+    this.aendere(() => { this.m.art = art; this.auswahl = null; this.modus = "auswahl"; this.flaeche.setzeVerbindeVon(null); });
+    requestAnimationFrame(() => this.flaeche.einpassen());
+  },
+
+  /* ---------- Antippen */
+  klick(z) {
+    if (z && z.id.startsWith("plus:")) {
+      const [, seite, id] = z.id.split(":");
+      if (seite === "wurzel") this.neueWurzel(); else this.neuesKind(id, seite);
+      return;
+    }
+    this.waehle(z ? z.id : null);
+  },
+  doppel(z, p) {
+    if (z && z.id.startsWith("plus:")) { this.klick(z); return; }      // auch Eingabetaste auf einem ＋
+    if (this.istBaum()) {
+      if (!z && !this.m.baum.wurzel) this.neueWurzel();
+      else if (z) { this.waehle(z.id); this.fokusFeld(); }
+      return;
+    }
+    if (!z) { this.neuerKnoten(p.x, p.y); return; }
+    this.waehle(z.id); this.fokusFeld();
+  },
+  fokusFeld() { const f = $("eigenschaften").querySelector("input"); if (f) { f.focus(); f.select(); } },
+
+  /* ---------- Graph bearbeiten */
+  naechsterName() {
+    for (let c = 65; c <= 90; c++) { const n = String.fromCharCode(c); if (!this.m.knoten.some(k => k.name === n)) return n; }
+    let n = 1; while (this.m.knoten.some(k => k.name === "K" + n)) n++; return "K" + n;
+  },
+  neuerKnoten(x, y) {
+    if (x === undefined) {
+      const mi = this.flaeche.mitte(); x = mi.x; y = mi.y;
+      while (this.m.knoten.some(k => Math.hypot(k.x - x, k.y - y) < 2.5 * R)) { x += 70; if (x > mi.x + 400) { x = mi.x - 140; y += 90; } }
+    }
+    const k = { id: this.neueId("k", this.m.knoten), name: this.naechsterName(), x: Math.round(x), y: Math.round(y) };
+    this.aendere(() => { this.m.knoten.push(k); this.auswahl = "k:" + k.id; });
+  },
+  verbinde(von, nach) {
+    this.modus = "auswahl";                          // Verbinden gilt nur für eine Kante
+    const a = this.graphKnoten(von), b = this.graphKnoten(nach);
+    if (!a || !b) return;
+    if (a === b) { Kern.meldung("Eine Kante verbindet zwei verschiedene Knoten."); this.knoepfe(); this.zeichneNur(); return; }
+    const da = Graph.kanteZwischen(this.m, a.id, b.id);
+    if (da) { this.waehle("e:" + da.id); Kern.meldung("Diese Kante gibt es schon."); return; }
+    const e = { id: this.neueId("e", this.m.kanten), von: a.id, nach: b.id, gewicht: "" };
+    this.aendere(() => { this.m.kanten.push(e); this.auswahl = "e:" + e.id; });
+    if (this.m.gewichtet) this.fokusFeld();
+  },
+
+  /* ---------- Baum bearbeiten */
+  neueWurzel() {
+    if (this.m.baum.wurzel) return;
+    const k = { id: this.neueId("b", this.m.baum.knoten), wert: "", links: null, rechts: null };
+    this.aendere(() => { this.m.baum.knoten.push(k); this.m.baum.wurzel = k.id; this.auswahl = "b:" + k.id; });
+    this.fokusFeld();
+  },
+  neuesKind(vaterId, seite) {
+    const v = Baum.knoten(this.m.baum, vaterId);
+    if (!v || v[seite]) return;
+    const k = { id: this.neueId("b", this.m.baum.knoten), wert: "", links: null, rechts: null };
+    this.aendere(() => { this.m.baum.knoten.push(k); v[seite] = k.id; this.auswahl = "b:" + k.id; });
+    this.fokusFeld();
+  },
+  kindTaste(seite) {
+    const b = this.baumKnoten(this.auswahl);
+    if (b) this.neuesKind(b.id, seite);
+    else if (!this.m.baum.wurzel) this.neueWurzel();
+  },
+  fuegeWerteEin() {
+    const werte = $("werte").value.split(/[\s;]+|,(?!\d)/).map(w => w.trim()).filter(Boolean).slice(0, 200);
+    if (!werte.length) { Kern.meldung("Bitte Werte eingeben, z. B. 50 30 70."); return; }
+    const doppelt = [], warSuchbaum = !Baum.suchbaumFehler(this.m.baum);
+    let letzter = null;
+    this.aendere(() => {
+      werte.forEach(w => {
+        const k = Baum.fuegeEin(this.m.baum, w.slice(0, 40), () => this.neueId("b", this.m.baum.knoten));
+        if (k) letzter = k; else doppelt.push(w);
+      });
+      if (letzter) this.auswahl = "b:" + letzter.id;
+    });
+    $("werte").value = "";
+    requestAnimationFrame(() => this.flaeche.einpassen());
+    const n = werte.length - doppelt.length;
+    Kern.meldung(`${n} ${n === 1 ? "Wert" : "Werte"} eingefügt` + (doppelt.length ? ` – schon vorhanden: ${doppelt.join(", ")}` : "") + "." +
+      (warSuchbaum ? "" : " Hinweis: Der Baum war schon vorher kein Suchbaum; eingefügt wurde trotzdem nach der Suchbaum-Regel."));
+  },
+
+  /* ---------- Löschen */
+  loesche() {
+    const k = this.graphKnoten(this.auswahl), e = this.kante(this.auswahl), b = this.baumKnoten(this.auswahl);
+    if (k) this.aendere(() => {
+      this.m.knoten = this.m.knoten.filter(x => x !== k);
+      this.m.kanten = this.m.kanten.filter(x => x.von !== k.id && x.nach !== k.id);
+      this.auswahl = null;
+    });
+    else if (e) this.aendere(() => { this.m.kanten = this.m.kanten.filter(x => x !== e); this.auswahl = null; });
+    else if (b) this.loescheTeilbaum(b);
+  },
+  loescheTeilbaum(b) {
+    const bm = this.m.baum, weg = new Set(Baum.teilbaum(bm, b.id)), vater = Baum.vater(bm, b.id);
+    this.aendere(() => {
+      bm.knoten = bm.knoten.filter(x => !weg.has(x.id));
+      if (vater) { if (vater.links === b.id) vater.links = null; else vater.rechts = null; } else bm.wurzel = null;
+      this.auswahl = vater ? "b:" + vater.id : null;
+    });
+    if (weg.size > 1) Kern.meldung(`Teilbaum mit ${weg.size} Knoten gelöscht – „Rückgängig“ holt ihn zurück.`);
+  },
+
+  /* ---------- Eigenschaften */
+  feld(text, wert, setzen, hinweis = "") {
+    const h = document.createElement("div"); h.className = "feld";
+    const id = "f" + Math.random().toString(36).slice(2, 8);
+    h.innerHTML = `<label for="${id}">${esc(text)}</label><input id="${id}" type="text" spellcheck="false" autocomplete="off">` +
+      (hinweis ? `<small class="dezent">${hinweis}</small>` : "");
+    const e = h.querySelector("input"); e.value = wert || "";
+    let gemerkt = false;
+    e.addEventListener("focus", () => { gemerkt = false; });
+    e.addEventListener("input", () => {
+      if (!gemerkt) { this.verlauf.merke(); gemerkt = true; }
+      setzen(e.value.slice(0, 40));
+      this.zeichneNur(); this.zeigeDarstellung(); this.knoepfe(); this.speichere();
+    });
+    e.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); e.blur(); } });
+    return h;
+  },
+  haken(text, wert, setzen) {
+    const l = document.createElement("label"); l.className = "haken";
+    l.innerHTML = `<input type="checkbox" ${wert ? "checked" : ""}> ${esc(text)}`;
+    l.querySelector("input").addEventListener("change", ev => this.aendere(() => setzen(ev.target.checked)));
+    return l;
+  },
+  knopf(text, aktion, gesperrt = false) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.disabled = gesperrt;
+    b.addEventListener("click", aktion); return b;
+  },
+  zeile(...knoepfe) { const z = document.createElement("div"); z.className = "zeile"; z.append(...knoepfe); return z; },
+  hinweis(html) { const t = document.createElement("p"); t.className = "dezent klein"; t.innerHTML = html; return t; },
+
+  zeigeEigenschaften() {
+    const p = $("eigenschaften"); p.innerHTML = "";
+    const h = document.createElement("h2"); p.appendChild(h);
+    const k = this.graphKnoten(this.auswahl), e = this.kante(this.auswahl), b = this.baumKnoten(this.auswahl);
+    if (k) this.eigenschaftenKnoten(p, h, k);
+    else if (e) this.eigenschaftenKante(p, h, e);
+    else if (b) this.eigenschaftenBaumknoten(p, h, b);
+    else if (this.istBaum()) this.eigenschaftenBaum(p, h);
+    else this.eigenschaftenGraph(p, h);
+  },
+  eigenschaftenGraph(p, h) {
+    h.textContent = "Graph";
+    p.appendChild(this.feld("Titel", this.m.titel, v => { this.m.titel = v; }));
+    p.appendChild(this.haken("gerichtet (Kanten mit Pfeil)", this.m.gerichtet, v => { this.m.gerichtet = v; }));
+    p.appendChild(this.haken("gewichtet (Kanten mit Zahl)", this.m.gewichtet, v => { this.m.gewichtet = v; }));
+    p.appendChild(this.hinweis("Doppelt auf die Fläche tippen: neuer Knoten. Knoten antippen: bearbeiten, ziehen: verschieben. " +
+      "Kante: Knoten antippen und am blauen Pfeil zum zweiten Knoten ziehen."));
+  },
+  eigenschaftenKnoten(p, h, k) {
+    h.textContent = "Knoten";
+    p.appendChild(this.feld("Name", k.name, v => { k.name = v; }));
+    const n = Graph.nachbarn(this.m, k.id).map(x => Graph.name(this.m, x.id));
+    p.appendChild(this.hinweis(n.length ? `Nachbarn: ${esc(n.join(", "))}` : "Noch keine Kanten."));
+    p.appendChild(this.zeile(
+      this.knopf("Kante von hier …", () => { this.flaeche.setzeVerbindeVon({ id: "k:" + k.id }); this.knoepfe(); this.zeichneNur(); }),
+      this.knopf("Löschen", () => this.loesche())));
+  },
+  eigenschaftenKante(p, h, e) {
+    h.textContent = `Kante ${Graph.name(this.m, e.von)} ${this.m.gerichtet ? "→" : "–"} ${Graph.name(this.m, e.nach)}`;
+    if (this.m.gewichtet) p.appendChild(this.feld("Gewicht", e.gewicht, v => { e.gewicht = v; }, "z. B. 4 oder 2,5"));
+    else p.appendChild(this.hinweis("Gewichte lassen sich einschalten, wenn nichts ausgewählt ist: „gewichtet“."));
+    const knoepfe = [];
+    if (this.m.gerichtet && !Graph.gegenkante(this.m, e)) {
+      knoepfe.push(this.knopf("Richtung umkehren", () => this.aendere(() => { [e.von, e.nach] = [e.nach, e.von]; })));
+    }
+    knoepfe.push(this.knopf("Löschen", () => this.loesche()));
+    p.appendChild(this.zeile(...knoepfe));
+  },
+  eigenschaftenBaum(p, h) {
+    h.textContent = "Binärbaum";
+    p.appendChild(this.feld("Titel", this.m.titel, v => { this.m.titel = v; }));
+    p.appendChild(this.haken("leere Teilbäume zeigen", this.m.baum.leereZeigen, v => { this.m.baum.leereZeigen = v; }));
+    if (!this.m.baum.wurzel) p.appendChild(this.zeile(this.knopf("Wurzel anlegen", () => this.neueWurzel())));
+    p.appendChild(this.hinweis("Einen Knoten antippen, um seinen Wert zu ändern oder Kinder anzuhängen."));
+  },
+  eigenschaftenBaumknoten(p, h, b) {
+    const vater = Baum.vater(this.m.baum, b.id);
+    h.textContent = vater ? `Knoten (${vater.links === b.id ? "linkes" : "rechtes"} Kind von ${vater.wert || "…"})` : "Wurzel";
+    p.appendChild(this.feld("Wert", b.wert, v => { b.wert = v; }));
+    const groesse = Baum.teilbaum(this.m.baum, b.id).length;
+    p.appendChild(this.zeile(
+      this.knopf("＋ linkes Kind", () => this.neuesKind(b.id, "links"), !!b.links),
+      this.knopf("＋ rechtes Kind", () => this.neuesKind(b.id, "rechts"), !!b.rechts)));
+    p.appendChild(this.zeile(
+      this.knopf("Kinder tauschen", () => this.aendere(() => { [b.links, b.rechts] = [b.rechts, b.links]; }), !b.links && !b.rechts),
+      this.knopf(groesse > 1 ? `Teilbaum löschen (${groesse})` : "Knoten löschen", () => this.loesche())));
+  },
+
+  /* ---------- Darstellungen und Java-Code */
+  zeigeDarstellung() {
+    if (!$("darstellung").open) return;
+    $("darstellung-inhalt").innerHTML = this.istBaum() ? this.darstellungBaum() : this.darstellungGraph();
+  },
+  darstellungGraph() {
+    const m = this.m;
+    if (!m.knoten.length) return '<p class="dezent">Noch kein Knoten gezeichnet.</p>';
+    const t = Graph.matrix(m);
+    const tabelle = `<div class="tabelle-rahmen"><table class="tabelle"><tr>${t.kopf.map(k => `<th>${esc(k)}</th>`).join("")}</tr>` +
+      t.zeilen.map(z => `<tr>${z.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join("")}</tr>`).join("") + "</table></div>";
+    const hinweise = [];
+    if (!Graph.zusammenhaengend(m)) hinweise.push("Der Graph ist nicht zusammenhängend.");
+    if (!m.gerichtet && m.kanten.some(e => Graph.gegenkante(m, e))) hinweise.push("Zwischen manchen Knoten gibt es zwei Kanten – ungerichtet zählt nur eine.");
+    if (m.gewichtet && m.kanten.some(e => Graph.zahl(e.gewicht) === null)) hinweise.push("Bei manchen Kanten fehlt das Gewicht (?).");
+    const namen = m.knoten.map(k => k.name);
+    if (namen.some((n, i) => namen.indexOf(n) !== i)) hinweise.push("Manche Knotennamen kommen mehrfach vor.");
+    return `<div><h3>Adjazenzmatrix</h3>${tabelle}<div class="zeile"><button type="button" data-kopiere="matrix">Matrix kopieren</button></div></div>` +
+      `<div><h3>Adjazenzliste</h3><pre class="code">${esc(Graph.liste(m).join("\n"))}</pre>` +
+      `<h3>Eigenschaften</h3><ul class="liste"><li>${m.knoten.length} Knoten, ${m.kanten.length} Kanten</li>` +
+      `<li>${m.gerichtet ? "gerichtet" : "ungerichtet"}, ${m.gewichtet ? "gewichtet" : "ungewichtet"}</li>` +
+      hinweise.map(x => `<li>${esc(x)}</li>`).join("") + "</ul></div>" + this.javaBlock(Java.graph(m));
+  },
+  darstellungBaum() {
+    const b = this.m.baum;
+    if (!b.wurzel) return '<p class="dezent">Der Baum ist leer.</p>';
+    const folge = f => esc(f.map(k => k.wert || "…").join(", "));
+    const fehler = Baum.suchbaumFehler(b), blaetter = b.knoten.filter(k => !k.links && !k.rechts).length;
+    const suchbaum = fehler ? `nein – ${esc(fehler[1].wert || "…")} steht in der Inorder-Folge nicht hinter ${esc(fehler[0].wert || "…")}` : "ja";
+    return `<div><h3>Traversierungen</h3><ul class="liste mono">` +
+      `<li>Preorder: ${folge(Baum.preorder(b))}</li><li>Inorder: ${folge(Baum.inorder(b))}</li>` +
+      `<li>Postorder: ${folge(Baum.postorder(b))}</li><li>Levelorder: ${folge(Baum.levelorder(b))}</li></ul>` +
+      `<h3>Eigenschaften</h3><ul class="liste"><li>${b.knoten.length} Knoten, davon ${blaetter} ${blaetter === 1 ? "Blatt" : "Blätter"}</li>` +
+      `<li>${Baum.ebenen(b)} Ebenen</li><li>binärer Suchbaum: ${suchbaum}</li></ul></div>` + this.javaBlock(Java.baum(this.m));
+  },
+  javaBlock(code) {
+    return `<div class="breit"><h3>Java-Code</h3><pre class="code" id="java">${esc(code)}</pre>` +
+      `<div class="zeile"><button type="button" data-kopiere="java">Code kopieren</button></div></div>`;
+  },
+  async kopiere(was) {
+    if (was === "java") {
+      const ok = await Kern.kopiere(Java[this.istBaum() ? "baum" : "graph"](this.m));
+      Kern.meldung(ok ? "Code kopiert." : "Kopieren war nicht möglich.");
+      return;
+    }
+    const t = Graph.matrix(this.m);
+    const zeilen = [t.kopf, ...t.zeilen].map(z => `<tr>${z.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+    const html = `<table border="1" cellpadding="4" style="border-collapse:collapse">${zeilen}</table>`;
+    const text = [t.kopf, ...t.zeilen].map(z => z.join("\t")).join("\n");
+    Kern.meldung(await Kern.kopiereFormatiert(html, text) ? "Matrix kopiert – z. B. in Word einfügen." : "Kopieren war nicht möglich.");
+  },
+
+  /* ---------- Dateien */
+  istLeer() { return !this.m.knoten.length && !this.m.baum.knoten.length; },
+  exportBild() { return Kern.bildAus(zeichne(this.m, {})); },
+  dateiname(endung) { return Kern.dateiname(this.m.titel || (this.istBaum() ? "binaerbaum" : "graph"), endung); },
+  neu() {
+    const los = () => {
+      const art = this.m.art;
+      this.aendere(() => { this.m = leer(); this.m.art = art; this.auswahl = null; });
+      this.flaeche.tx = 40; this.flaeche.ty = 40; this.flaeche.s = 1; this.flaeche.setze();
+    };
+    if (this.istLeer()) return los();
+    Kern.dialog("Neu anfangen", "<p>Graph und Baum werden geleert. Mit „Rückgängig“ holen Sie beides zurück.</p>",
+      [{ text: "Abbrechen" }, { text: "Leeren", primaer: true, aktion: los }]);
+  },
+  lade(daten, meldung) {
+    if (!daten || daten.format !== FORMAT) throw new Error("Format");
+    const neu = vervollstaendige(daten);
+    zeichne(neu, {});                                    // Probezeichnung: Fehler hier ändern noch nichts
+    this.aendere(() => { this.m = neu; this.auswahl = null; });
+    requestAnimationFrame(() => this.flaeche.einpassen());
+    if (meldung) Kern.meldung(meldung);
+  },
+  ladeBeispiel(name) {
+    const b = BEISPIELE[name]; if (!b) return;
+    const d = Object.assign(leer(), JSON.parse(JSON.stringify(b)));
+    if (b.werte) b.werte.split(" ").forEach(w => Baum.fuegeEin(d.baum, w, () => "b" + (d.baum.knoten.length + 1)));
+    delete d.werte;
+    if (b.art === "baum") { d.knoten = this.m.knoten; d.kanten = this.m.kanten; d.gerichtet = this.m.gerichtet; d.gewichtet = this.m.gewichtet; }
+    else d.baum = this.m.baum;                           // die jeweils andere Zeichnung bleibt erhalten
+    this.lade(d, "Beispiel geladen – „Rückgängig“ stellt Ihre Zeichnung wieder her.");
+  },
+  async ladeAusLink() {
+    const t = location.hash.match(/^#g=(.+)$/); if (!t) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    let daten;
+    try { daten = await Kern.dekodiere(t[1]); } catch (e) { Kern.meldung("Der Link enthält keine lesbare Zeichnung."); return; }
+    Kern.linkOeffnen(this.istLeer(), () => {
+      try { this.lade(daten, "Geteilte Zeichnung geöffnet – „Rückgängig“ stellt Ihre vorherige wieder her."); }
+      catch (e) { Kern.meldung("Der Link enthält keine lesbare Zeichnung."); }
+    });
+  },
+  async teile() {
+    const link = location.origin + location.pathname + "#g=" + await Kern.kodiere(this.m);
+    const ok = await Kern.kopiere(link);
+    Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht diese Zeichnung.</p>` +
+      `<textarea readonly rows="4" class="link-feld">${esc(link)}</textarea>` +
+      `<p class="dezent klein">Die Zeichnung steckt im Link selbst (nach dem #) und wird nie an den Server übertragen.</p>`,
+      [{ text: "Schließen", primaer: true }]);
+  },
+
+  /* ---------- Ereignisse */
+  binde() {
+    const klick = (id, f) => $(id).addEventListener("click", f);
+    klick("art-graph", () => this.setzeArt("graph"));
+    klick("art-baum", () => this.setzeArt("baum"));
+    klick("btn-knoten", () => this.neuerKnoten());
+    klick("btn-verbinden", () => {
+      this.modus = this.modus === "verbinden" ? "auswahl" : "verbinden";
+      this.flaeche.setzeVerbindeVon(null);
+      this.knoepfe(); this.zeichneNur();
+    });
+    klick("btn-links", () => this.kindTaste("links"));
+    klick("btn-rechts", () => this.kindTaste("rechts"));
+    klick("btn-loeschen", () => this.loesche());
+    klick("btn-rueck", () => this.verlauf.rueckgaengig());
+    klick("btn-vor", () => this.verlauf.wiederholen());
+    klick("btn-neu", () => this.neu());
+    klick("btn-einfuegen", () => this.fuegeWerteEin());
+    $("werte").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); this.fuegeWerteEin(); } });
+    $("beispiele").addEventListener("change", ev => { const n = ev.target.value; ev.target.value = ""; this.ladeBeispiel(n); });
+    $("darstellung").addEventListener("toggle", () => this.zeigeDarstellung());
+    $("darstellung-inhalt").addEventListener("click", ev => { const b = ev.target.closest("[data-kopiere]"); if (b) this.kopiere(b.dataset.kopiere); });
+    this.bindeDateien();
+    this.bindeTastatur();
+  },
+  bindeDateien() {
+    $("btn-oeffnen").addEventListener("click", async () => {
+      const d = await Kern.oeffneDatei(".graph,.json,application/json"); if (!d) return;
+      try { this.lade(JSON.parse(d.text), `„${d.name}“ geöffnet.`); } catch (e) { Kern.meldung("Diese Datei ist keine Zeichnung dieses Werkzeugs."); }
+    });
+    $("btn-speichern").addEventListener("click", () => Kern.speichereDatei(this.dateiname("graph"), JSON.stringify(this.m, null, 1), "application/json"));
+    $("btn-svg").addEventListener("click", () => Kern.exportiereSVG(this.exportBild().svg, this.dateiname("svg")));
+    $("btn-png").addEventListener("click", async () => {
+      const b = this.exportBild();
+      try { await Kern.exportierePNG(b.svg, b.breite, b.hoehe, this.dateiname("png")); }
+      catch (e) { Kern.meldung("PNG-Export war nicht möglich – bitte SVG verwenden."); }
+    });
+    $("btn-drucken").addEventListener("click", () => { $("druck").innerHTML = this.exportBild().svg; window.print(); });
+    $("btn-teilen").addEventListener("click", () => this.teile());
+    $("zoom-plus").addEventListener("click", () => this.flaeche.zoom(1.25));
+    $("zoom-minus").addEventListener("click", () => this.flaeche.zoom(0.8));
+    $("zoom-passend").addEventListener("click", () => this.flaeche.einpassen());
+  },
+  bindeTastatur() {
+    document.addEventListener("keydown", ev => {
+      const imFeld = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+      const strg = ev.ctrlKey || ev.metaKey, t = ev.key.toLowerCase();
+      if (imFeld || document.querySelector("dialog[open]")) return;
+      if (strg && t === "z" && !ev.shiftKey) { ev.preventDefault(); this.verlauf.rueckgaengig(); }
+      else if (strg && (t === "y" || (t === "z" && ev.shiftKey))) { ev.preventDefault(); this.verlauf.wiederholen(); }
+      else if ((ev.key === "Delete" || ev.key === "Backspace") && this.auswahl) { ev.preventDefault(); this.loesche(); }
+      else if (this.istBaum() && !strg && !ev.altKey && (t === "l" || t === "r")) { ev.preventDefault(); this.kindTaste(t === "l" ? "links" : "rechts"); }
+      else if (ev.key === "Escape" && this.modus === "verbinden") {
+        this.modus = "auswahl"; this.flaeche.setzeVerbindeVon(null); this.knoepfe(); this.zeichneNur();
+      }
+    });
+  }
+};
+
+App.init();
+</script>
+</body>
+</html>

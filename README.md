@@ -18,6 +18,7 @@ Alle Werkzeuge liegen nebeneinander im Ordner `werkzeuge/`. Jedes ist ein eigens
 | `qr` | QR-Code-Generator | alle | Einzeln, als Druckbogen oder mehrfach auf einer Seite – ohne Tracking, ohne Umleitung |
 | `struktogramm` | Struktogramm-Editor | Informatikunterricht | Struktogramme angelehnt an DIN 66261, Export als Grafik sowie Java- oder Pseudocode-Gerüst |
 | `automat` | Automaten-Editor | Informatikunterricht | Endliche Automaten zeichnen, Wörter prüfen, Übergangstabelle, Grammatik, NEA → DEA |
+| `graph` | Graphen und Bäume | Informatikunterricht | Graphen frei zeichnen (gerichtet, gewichtet), Binärbäume automatisch angeordnet, Suchbaum aus Werten, Adjazenzmatrix, Traversierungen, Java-Code mit den NRW-Abiturklassen |
 | `uml` | UML-Editor | Informatikunterricht | Entwurfs- und Implementationsdiagramme, NRW-Abiturklassen als Vorlagen, Java-Gerüst |
 | `schaltung` | Schaltungs-Editor | Informatikunterricht | Logische Schaltungen simulieren, Schaltzeichen ANSI/IEEE oder DIN EN 60617, Wahrheitstabelle, Schaltterme |
 | `er` | ER-Editor | Informatikunterricht | ER-Modelle in Chen-Notation, Überführung ins relationale Schema mit SQL-Gerüst |
