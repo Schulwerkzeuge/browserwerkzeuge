@@ -44,6 +44,7 @@ footer a{color:inherit}
 
 /* Meine Listen */
 .listen{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+h3.gruppe{font-size:1rem;margin:18px 0 0;color:var(--dezent)}
 .listen li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:1px solid var(--rand);border-radius:8px;padding:10px 12px}
 .listen li.gewaehlt{border-color:var(--akzent);background:var(--akzent-hell)}
 .listen .name{font-weight:600;overflow-wrap:anywhere}

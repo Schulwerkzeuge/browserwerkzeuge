@@ -3,12 +3,12 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=7b8e238525" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=c64ca77c1d" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <title>Vokabeltrainer</title>
-<link rel="stylesheet" href="vokabeln.css?v=aae3f013ec">
+<link rel="stylesheet" href="vokabeln.css?v=b843fb2646">
 <style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
 <!-- pwa -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -56,9 +56,10 @@
       <div class="zeile"><button type="button" id="btn-erste-liste" class="primaer">Erste Liste anlegen</button>
         <button type="button" id="btn-beispiel">Beispielliste ansehen</button></div>
     </div>
-    <ul id="listen" class="listen"></ul>
+    <div id="listen"></div>
     <div id="ueben-leiste" class="zeile" hidden>
       <span id="ueben-auswahl" class="dezent wachsen"></span>
+      <button type="button" id="btn-auswahl-datei">Als Datei speichern</button>
       <button type="button" id="btn-ueben" class="primaer">Üben ▶</button>
     </div>
   </section>
@@ -199,12 +200,13 @@
       Teile in Klammern dürfen fehlen, z. B. bei <span class="mono">(to) feed</span>. Im Deutschen darf der Artikel fehlen, in der Fremdsprache nicht – dort gehört er zum Lernen dazu.
       Bei kleinen Tippfehlern fragt der Trainer nach, ob die Antwort zählen soll – ehrlich bleiben lohnt sich.</p>
     <p>Alles bleibt auf diesem Gerät. Eine Liste lässt sich als Link oder Datei weitergeben; dabei wird nur die Liste weitergegeben, nicht der Lernstand.
-      Eigene Fotos und Aufnahmen gehen nur in der Datei mit, Symbole auch im Link.</p>
+      Eigene Fotos und Aufnahmen gehen nur in der Datei mit, Symbole auch im Link.
+      Mehrere Listen auf einmal: in der Übersicht ankreuzen und „Als Datei speichern“ wählen.</p>
   </details>
 </main>
 
 <footer>
-  Vokabeltrainer · Version 1.1.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Vokabeltrainer · Version 1.2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -248,6 +250,6 @@
 </dialog>
 
 <script src="medien.js?v=de6dda139f"></script>
-<script src="vokabeln.js?v=77e00a2cc4"></script>
+<script src="vokabeln.js?v=fc4cbb8116"></script>
 </body>
 </html>
