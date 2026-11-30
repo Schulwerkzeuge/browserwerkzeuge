@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "vokabeln";
-const STAND = "4b5bb26a01";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "2fa0b16a87";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -17,11 +17,11 @@ const DATEIEN = [
   "./",
   "manifest.webmanifest",
   "medien.js?v=86f40f7056",
-  "pwa.js?v=4b5bb26a01",
+  "pwa.js?v=2fa0b16a87",
   "symbole-lizenzen.txt",
   "symbole.js",
   "vokabeln.css?v=ba2308a83e",
-  "vokabeln.js?v=4de4dfdfb5"
+  "vokabeln.js?v=0e35d37763"
 ];
 const WARTEZEIT_MS = 3500;
 const STARTSEITE = new URL(self.registration.scope).pathname;
