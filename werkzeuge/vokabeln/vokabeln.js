@@ -279,6 +279,11 @@ const Weitergabe = {
  */
 const Stimme = {
   verfuegbar: typeof speechSynthesis !== "undefined",
+  // Safari auf iPad und iPhone, besonders als installierte App, meldet die Stimmen oft erst spät oder gar nicht und
+  // führt Spaß- und nicht geladene Stimmen mit auf, die stumm bleiben. Apple-Browser (WebKit) sprechen nur mit den
+  // Stimmen des Geräts – dort wird deshalb nur die Sprache angegeben, und das Gerät nimmt seine Standardstimme.
+  apple: /Apple/.test(typeof navigator !== "undefined" && navigator.vendor || ""),
+  STANDARD: { en: "en-GB", fr: "fr-FR", es: "es-ES" },
   stimme(sprache) {
     const s = SPRACHEN[sprache];
     if (!this.verfuegbar || !s || !s.stimme) return null;
@@ -286,7 +291,11 @@ const Stimme = {
   },
   // „en-GB“, manche Systeme melden auch „en_GB“
   passende: s => speechSynthesis.getVoices().filter(v => String(v.lang).toLowerCase().replace("_", "-").startsWith(s.stimme)),
-  kann(sprache) { return !!this.stimme(sprache); },
+  ohneListe(sprache) {
+    const s = SPRACHEN[sprache];
+    return this.verfuegbar && this.apple && !!(s && s.stimme) && !speechSynthesis.getVoices().length;
+  },
+  kann(sprache) { return !!this.stimme(sprache) || this.ohneListe(sprache); },
   // Warum es keine Stimme gibt – damit niemand rätseln muss
   grund(sprache) {
     const s = SPRACHEN[sprache];
@@ -297,12 +306,18 @@ const Stimme = {
       "Die nutzt der Trainer nicht, damit keine Wörter an fremde Server gehen.";
     return `Für ${s.name} ist auf diesem Gerät keine Stimme installiert.`;
   },
+  // Nur abbrechen, wenn wirklich etwas läuft: Safari verschluckt sonst das direkt folgende speak()
+  stoppe() {
+    if (this.verfuegbar && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+  },
   sprich(text, sprache, fertig = () => {}) {
     const v = this.stimme(sprache);
-    if (!v || !text) { fertig(); return; }
-    speechSynthesis.cancel();
+    if ((!v && !this.ohneListe(sprache)) || !text) { fertig(); return; }
+    this.stoppe();
     const u = new SpeechSynthesisUtterance(String(text).replace(/\([^)]*\)/g, " "));
-    u.voice = v; u.lang = v.lang; u.rate = 0.9;
+    if (v && !this.apple) { u.voice = v; u.lang = v.lang; }
+    else u.lang = this.STANDARD[SPRACHEN[sprache].stimme] || SPRACHEN[sprache].stimme;
+    u.rate = 0.9;
     u.onend = u.onerror = fertig;
     speechSynthesis.speak(u);
   }
@@ -404,7 +419,10 @@ const App = {
     this.ladeAusLink();
     window.addEventListener("hashchange", () => this.ladeAusLink());
     document.addEventListener("browserwerkzeuge-gesichert", () => { this.d.gesichert = Date.now(); this.speichere(); this.zeigeHinweise(); });
-    if (Stimme.verfuegbar) speechSynthesis.addEventListener("voiceschanged", () => this.zeigeVorlesenHinweis());
+    if (Stimme.verfuegbar) speechSynthesis.addEventListener("voiceschanged", () => {
+      this.zeigeVorlesenHinweis();
+      if ($("medien-dialog").open) this.zeigeMedien();
+    });
     this.meldeZusatzAn();
     // Nicht aufräumen, wenn die Listen nicht lesbar waren – sonst gingen die Fotos der beiseitegelegten Listen verloren
     if (!this.ohneSpeicher && !this.unlesbar) Medien.raeumeAuf(this.verweise());
@@ -757,7 +775,7 @@ const App = {
   verstumme() {
     this.wiedergabe = (this.wiedergabe || 0) + 1;       // Rückmeldungen früherer Wiedergaben zählen nicht mehr
     this.zeigeWiedergabe(false);
-    if (Stimme.verfuegbar) speechSynthesis.cancel();
+    Stimme.stoppe();
     if (Medien.spieler) Medien.spieler.pause();
   },
   // Sichtbar machen, dass gerade etwas abgespielt wird: Lautsprecher werden zu Stopp-Knöpfen und pulsieren
