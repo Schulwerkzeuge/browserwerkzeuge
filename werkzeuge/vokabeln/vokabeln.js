@@ -16,6 +16,7 @@ const SPEICHER = "browserwerkzeuge-vokabeln";
 const DESIGN = "browserwerkzeuge-theme";
 const FORMAT = "browserwerkzeuge-vokabeln";          // alle Listen samt Lernstand (Speicher)
 const LISTEN_FORMAT = "browserwerkzeuge-vokabelliste"; // eine Liste ohne Lernstand (Link, Datei)
+const SAMMLUNG_FORMAT = "browserwerkzeuge-vokabellisten"; // mehrere Listen in einer Datei, Medien gemeinsam
 const TAG = 24 * 60 * 60 * 1000;
 const GRENZEN = { listen: 200, karten: 2000, text: 200 };
 const RICHTUNGEN = ["fd", "df", "bf", "hf"];          // Fremd → Deutsch, Deutsch → Fremd, Bild → Fremd, Hören → Fremd
@@ -200,20 +201,32 @@ const Weitergabe = {
       if (k.symbol) aus.symbol = k.symbol;
       return aus;
     }) }),
-  async paketMitMedien(liste) {
-    const p = this.paket(liste), medien = {};
-    const karten = liste.karten.filter(k => k.fremd || k.deutsch);
-    for (let i = 0; i < karten.length; i++) {
-      for (const art of ["bild", "ton"]) {
-        const id = karten[i][art];
-        if (!id) continue;
-        if (!(id in medien)) medien[id] = await Medien.alsDaten(id);
-        if (medien[id]) p.karten[i][art] = id;
+  // Pakete mehrerer Listen und ihre Fotos und Aufnahmen (jedes Medium nur einmal, auch wenn mehrere Vokabeln es nutzen)
+  async mitMedien(listen) {
+    const medien = {}, pakete = [];
+    for (const liste of listen) {
+      const p = this.paket(liste), karten = liste.karten.filter(k => k.fremd || k.deutsch);
+      for (let i = 0; i < karten.length; i++) {
+        for (const art of ["bild", "ton"]) {
+          const id = karten[i][art];
+          if (!id) continue;
+          if (!(id in medien)) medien[id] = await Medien.alsDaten(id);
+          if (medien[id]) p.karten[i][art] = id;
+        }
       }
+      pakete.push(p);
     }
     Object.keys(medien).forEach(id => { if (!medien[id]) delete medien[id]; });
+    return { pakete, medien };
+  },
+  async paketMitMedien(liste) {
+    const { pakete: [p], medien } = await this.mitMedien([liste]);
     if (Object.keys(medien).length) { p.version = 2; p.medien = medien; }
     return p;
+  },
+  async sammlung(listen) {
+    const { pakete, medien } = await this.mitMedien(listen);
+    return { format: SAMMLUNG_FORMAT, version: 1, listen: pakete, medien };
   },
   hatMedien: liste => liste.karten.some(k => (k.fremd || k.deutsch) && (k.bild || k.ton)),
   b64: bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); },
@@ -239,12 +252,24 @@ const Weitergabe = {
   // Fotos und Aufnahmen nur aus Dateien; Verweise auf Medien, die nicht mitkamen, fallen weg.
   async alsListe(d, mitMedien = false) {
     if (!d || d.format !== LISTEN_FORMAT) throw new Error("Format");
+    return this.bereinige(d, mitMedien ? await Medien.uebernimm(d.medien) : new Set());
+  },
+  bereinige(d, da) {
+    if (!d || d.format !== LISTEN_FORMAT) throw new Error("Format");
     const l = Daten.liste(d, false);
     l.id = neueId();
     if (!l.karten.length) throw new Error("leer");
-    const da = mitMedien ? await Medien.uebernimm(d.medien) : new Set();
     l.karten.forEach(k => { if (!da.has(k.bild)) k.bild = ""; if (!da.has(k.ton)) k.ton = ""; });
     return l;
+  },
+  // Eine Datei enthält eine Liste oder eine Sammlung; geliefert werden immer neue Listen
+  async alsListen(d) {
+    if (!d || d.format !== SAMMLUNG_FORMAT) return [await this.alsListe(d, true)];
+    if (!Array.isArray(d.listen)) throw new Error("Format");
+    const da = await Medien.uebernimm(d.medien), aus = [];
+    d.listen.slice(0, GRENZEN.listen).forEach(p => { try { aus.push(this.bereinige(p, da)); } catch (e) { /* leere Liste */ } });
+    if (!aus.length) throw new Error("leer");
+    return aus;
   }
 };
 
@@ -353,9 +378,9 @@ const App = {
   /* ---------------------------------------------------------------- Meine Listen */
   zeigeListen() {
     this.zeige("listen");
-    const ul = $("listen"), jetzt = Date.now();
+    const jetzt = Date.now();
     this.gewaehlt.forEach(id => { if (!this.liste(id)) this.gewaehlt.delete(id); });
-    ul.innerHTML = this.d.listen.map(l => {
+    const eintrag = l => {
       const sprache = SPRACHEN[l.sprache], voll = l.karten.filter(k => k.fremd && k.deutsch);
       const faellig = Kasten.anzahlFaellig(voll, jetzt), anteil = Kasten.gelernt(voll);
       const balken = Array.from({ length: 10 }, (_, i) => `<span class="${i < Math.round(anteil * 10) ? "voll" : ""}"></span>`).join("");
@@ -366,7 +391,13 @@ const App = {
           `${faellig ? `<span class="faellig">${faellig} fällig</span>` : "nichts fällig"} · ${Math.round(anteil * 100)} % gelernt</div>
           <div class="kasten" title="${Math.round(anteil * 100)} % gelernt">${balken}</div></div>
         <div class="zeile"><button type="button" data-ueben>Üben</button><button type="button" data-bearbeiten>Bearbeiten</button></div></li>`;
-    }).join("");
+    };
+    // nach Sprache gruppiert (Überschriften erst ab zwei Sprachen), darin nach Namen – „Unit 2“ vor „Unit 10“
+    const sortiert = [...this.d.listen].sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true, sensitivity: "base" }));
+    const gruppen = Object.keys(SPRACHEN).map(s => [s, sortiert.filter(l => l.sprache === s)]).filter(([, l]) => l.length);
+    const titel = s => s === "xx" ? "Andere Sprachen" : SPRACHEN[s].name;
+    $("listen").innerHTML = gruppen.map(([s, listen]) => (gruppen.length > 1 ? `<h3 class="gruppe">${esc(titel(s))}</h3>` : "") +
+      `<ul class="listen">${listen.map(eintrag).join("")}</ul>`).join("");
     $("leer-hinweis").hidden = this.d.listen.length > 0;
     this.zeigeAuswahl();
   },
@@ -658,7 +689,17 @@ const App = {
   async teileDatei() {
     const paket = await Weitergabe.paketMitMedien(this.offen);
     if (!paket.karten.length) { this.meldung("Die Liste ist noch leer."); return; }
-    const name = (this.offen.name || "vokabeln").replace(/[^\wäöüÄÖÜß -]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "vokabeln";
+    this.gibDatei(paket, this.offen.name || "vokabeln");
+  },
+  // Ausgewählte Listen in einer Datei, mit Fotos und Aufnahmen; eine einzelne Liste im gewohnten Format
+  async teileAuswahl() {
+    const listen = this.d.listen.filter(l => this.gewaehlt.has(l.id) && l.karten.some(k => k.fremd || k.deutsch));
+    if (!listen.length) { this.meldung("Die ausgewählten Listen sind leer."); return; }
+    if (listen.length === 1) { this.gibDatei(await Weitergabe.paketMitMedien(listen[0]), listen[0].name || "vokabeln"); return; }
+    this.gibDatei(await Weitergabe.sammlung(listen), `${listen.length} Vokabellisten`);
+  },
+  async gibDatei(paket, titel) {
+    const name = titel.replace(/[^\wäöüÄÖÜß -]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "vokabeln";
     const datei = new File([JSON.stringify(paket, null, 1)], `${name}.vokabeln.json`, { type: "application/json" });
     if (/iPad|iPhone|iPod/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [datei] })) {
       try { await navigator.share({ files: [datei], title: datei.name }); return; } catch (e) { if (e && e.name === "AbortError") return; }
@@ -676,8 +717,10 @@ const App = {
       if (f.size > 60e6) { this.meldung("Die Datei ist zu groß für eine Vokabelliste."); return; }
       let d;
       try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
-      try { this.uebernimm(await Weitergabe.alsListe(d, true)); }
-      catch (e) { this.meldung("Diese Datei ist keine Vokabelliste. (Eine Sicherung aller Listen lädt man unten mit „Daten laden“.)"); }
+      let listen;
+      try { listen = await Weitergabe.alsListen(d); }
+      catch (e) { this.meldung("Diese Datei ist keine Vokabelliste. (Eine Sicherung aller Listen lädt man unten mit „Daten laden“.)"); return; }
+      this.uebernimm(...listen);
     });
     eingabe.click();
   },
@@ -691,16 +734,21 @@ const App = {
       "kommt als neue Liste dazu. Vorhandene Listen bleiben unverändert.</p>", [
       { text: "Abbrechen" }, { text: "Übernehmen", primaer: true, aktion: () => this.uebernimm(liste) }]);
   },
-  uebernimm(liste) {
-    if (this.d.listen.length >= GRENZEN.listen) { this.meldung(`Es sind höchstens ${GRENZEN.listen} Listen möglich.`); return; }
+  // Neue Listen anhängen; gleiche Namen bekommen eine Nummer, vorhandene Listen bleiben unverändert
+  uebernimm(...listen) {
+    const platz = GRENZEN.listen - this.d.listen.length, neu = listen.slice(0, Math.max(0, platz));
     const namen = new Set(this.d.listen.map(l => l.name));
-    let name = liste.name, n = 2;
-    while (namen.has(name)) name = `${liste.name} (${n++})`;
-    liste.name = name;
-    this.d.listen.push(liste);
-    this.speichere();
-    this.zeigeListen();
-    this.meldung(`„${name}“ übernommen.`);
+    neu.forEach(liste => {
+      let name = liste.name, n = 2;
+      while (namen.has(name)) name = `${liste.name} (${n++})`;
+      liste.name = name;
+      namen.add(name);
+      this.d.listen.push(liste);
+    });
+    if (neu.length) { this.speichere(); this.zeigeListen(); }
+    this.meldung(neu.length < listen.length ? `Es sind höchstens ${GRENZEN.listen} Listen möglich` +
+      (neu.length ? ` – ${neu.length} von ${listen.length} übernommen.` : ".")
+      : neu.length === 1 ? `„${neu[0].name}“ übernommen.` : `${neu.length} Listen übernommen.`);
   },
 
   /* ---------------------------------------------------------------- Einstellungen */
@@ -939,6 +987,7 @@ const App = {
     klick("btn-beispiel", async () => { const l = await Weitergabe.alsListe(BEISPIEL); this.uebernimm(l); this.oeffneListe(l.id); });
     klick("btn-datei-oeffnen", () => this.oeffneDatei());
     klick("btn-ueben", () => this.zeigeEinstellungen([...this.gewaehlt]));
+    klick("btn-auswahl-datei", () => this.teileAuswahl());
     $("listen").addEventListener("click", ev => {
       const li = ev.target.closest("li"); if (!li) return;
       if (ev.target.closest("[data-ueben]")) this.zeigeEinstellungen([li.dataset.id]);
