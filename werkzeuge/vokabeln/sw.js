@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "vokabeln";
-const STAND = "acb5aea220";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "8c6d976399";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -17,7 +17,7 @@ const DATEIEN = [
   "./",
   "manifest.webmanifest",
   "medien.js?v=86f40f7056",
-  "pwa.js?v=acb5aea220",
+  "pwa.js?v=8c6d976399",
   "symbole-lizenzen.txt",
   "symbole.js",
   "vokabeln.css?v=ba2308a83e",

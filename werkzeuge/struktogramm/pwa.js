@@ -1,4 +1,4 @@
-/* Browserwerkzeuge · pwa.js · Version 2.4.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · pwa.js · Version 2.4.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Macht ein Tool als Web-App installierbar und offline nutzbar und ergänzt in der Fußzeile:
  *   „Als App installieren“ · „Daten sichern“ · „Daten laden“ · „Daten löschen“
@@ -30,6 +30,8 @@
  * Für Tools (seit 2.4.0): window.browserwerkzeuge = { sichern(), installieren(), istApp() } öffnet dieselben Dialoge
  * wie die Knöpfe in der Fußzeile. Nach dem Erstellen einer Sicherungsdatei wird auf document das Ereignis
  * „browserwerkzeuge-gesichert“ ausgelöst – damit kann ein Tool z. B. an eine fällige Sicherung erinnern.
+ *
+ * Farbe der Statusleiste (seit 2.4.2): theme-color folgt der Kopfzeile des Tools, auch beim Umschalten Hell/Dunkel.
  */
 (function () {
   "use strict";
@@ -351,6 +353,28 @@
     link.hidden = false;
   }
 
+  /* ------------------------------------------------------------ Farbe der Statusleiste */
+  // Die installierte App färbt die Statusleiste mit theme-color und blendet sie nach unten in die Seite über.
+  // Weicht die Farbe von der Kopfzeile ab (die Tools haben einen eigenen Hell/Dunkel-Schalter), wirkt der obere Rand
+  // auf iPadOS verschwommen. Deshalb übernimmt theme-color die Hintergrundfarbe der Kopfzeile.
+  function statusfarbe() {
+    const kopf = document.querySelector("header") || document.body;
+    const farbe = kopf && getComputedStyle(kopf).backgroundColor;
+    if (!farbe || farbe === "transparent" || /^rgba\(.*,\s*0\)$/.test(farbe)) return;
+    const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
+    metas.slice(1).forEach(m => m.remove());
+    const m = metas[0] || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "theme-color" }));
+    m.removeAttribute("media");
+    if (m.content !== farbe) m.content = farbe;
+  }
+  function beobachteFarbe() {
+    statusfarbe();
+    const spaeter = () => requestAnimationFrame(statusfarbe);
+    new MutationObserver(spaeter).observe(document.documentElement, { attributes: true, attributeFilter: ["data-design", "class"] });
+    const dunkel = matchMedia("(prefers-color-scheme: dark)");
+    if (dunkel.addEventListener) dunkel.addEventListener("change", spaeter);
+  }
+
   /* ------------------------------------------------------------ Oberfläche */
   const STIL = `
 .ap-leiste{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:6px}
@@ -415,7 +439,7 @@
   }
 
   window.browserwerkzeuge = { sichern: sichere, installieren: installiere, istApp };
-  const start = () => { ruecklink(); baueLeiste(); };
+  const start = () => { ruecklink(); baueLeiste(); beobachteFarbe(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
