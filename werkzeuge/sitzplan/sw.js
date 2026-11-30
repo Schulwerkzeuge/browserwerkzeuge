@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "sitzplan";
-const STAND = "f4a3b2d92e";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "94ab6197f9";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -16,7 +16,7 @@ const DATEIEN = [
   "icons/icon.svg",
   "./",
   "manifest.webmanifest",
-  "pwa.js?v=f4a3b2d92e"
+  "pwa.js?v=94ab6197f9"
 ];
 const WARTEZEIT_MS = 3500;
 const STARTSEITE = new URL(self.registration.scope).pathname;
@@ -75,6 +75,7 @@ self.addEventListener("fetch", ereignis => {
   if (anfrage.method !== "GET") return;
   const url = new URL(anfrage.url);
   if (url.origin !== location.origin) return;        // fremde Adressen nicht anfassen
+  if (!url.href.startsWith(self.registration.scope)) return;   // nur Dateien dieses Werkzeugs (z. B. keine Bildersuche)
   if (anfrage.headers.has("range")) return;          // Teilanfragen (Audio/Video) direkt durchreichen
   const navigation = anfrage.mode === "navigate";
 

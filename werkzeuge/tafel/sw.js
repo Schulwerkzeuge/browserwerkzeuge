@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "tafel";
-const STAND = "db38d6c37c";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "5f80bb959b";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -16,7 +16,7 @@ const DATEIEN = [
   "icons/icon.svg",
   "./",
   "manifest.webmanifest",
-  "pwa.js?v=db38d6c37c",
+  "pwa.js?v=5f80bb959b",
   "qr-kodierung.js?v=6b02ba6db4",
   "tafel.css?v=ed5b2c57d8",
   "tafel.js?v=17f96d8b4f"
@@ -78,6 +78,7 @@ self.addEventListener("fetch", ereignis => {
   if (anfrage.method !== "GET") return;
   const url = new URL(anfrage.url);
   if (url.origin !== location.origin) return;        // fremde Adressen nicht anfassen
+  if (!url.href.startsWith(self.registration.scope)) return;   // nur Dateien dieses Werkzeugs (z. B. keine Bildersuche)
   if (anfrage.headers.has("range")) return;          // Teilanfragen (Audio/Video) direkt durchreichen
   const navigation = anfrage.mode === "navigate";
 
