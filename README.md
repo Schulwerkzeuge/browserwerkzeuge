@@ -24,7 +24,7 @@ Alle Werkzeuge liegen nebeneinander im Ordner `werkzeuge/`. Jedes ist ein eigens
 | `er` | ER-Editor | Informatikunterricht | ER-Modelle in Chen-Notation, Überführung ins relationale Schema mit SQL-Gerüst |
 | `gruppen` | Zufall & Gruppen | Lehrkräfte | Fair drannehmen, Gruppen bilden (auch mit „nicht zusammen“ und Rollen), Zufallszahlen, Würfel |
 | `tafel` | Tafel | Lehrkräfte | Arbeitsphasen am Beamer: Restzeit (groß, klein oder ausgeblendet), Aufgabe, Bild, Sozialform, Material als QR-Code, Lärmampel |
-| `vokabeln` | Vokabeltrainer | Lernende | Eigene Vokabellisten (Englisch, Französisch, Latein, Spanisch, andere), Abfrage in beiden Richtungen, nach Bild oder als Diktat, mit Tippen oder Karteikarte, Karteikasten mit wachsenden Abständen, eigene Fotos, Symbole und Aufnahmen, Vorlesen, Weitergabe als Link oder Datei (auch mehrere Listen), Tabellen (CSV) einlesen |
+| `vokabeln` | Vokabeltrainer | Lernende | Eigene Vokabellisten (Englisch, Französisch, Latein, Spanisch, andere), Abfrage in beiden Richtungen, nach Bild oder als Diktat, mit Tippen oder Karteikarte, Karteikasten mit wachsenden Abständen, eigene Fotos, Symbole und Aufnahmen, auf Wunsch Piktogramme und Fotos aus dem Netz (Bildersuche, Server-Einrichtung nötig), Vorlesen, Weitergabe als Link oder Datei (auch mehrere Listen), Tabellen (CSV) einlesen |
 | `sitzplan` | Sitzplan | Lehrkräfte | Tische anordnen, Namen setzen oder verteilen, mehrere Pläne je Klasse, Druck aus Lehrkraftsicht |
 | `gutachten` | Gutachten-Generator | Ausbildungslehrkräfte | Textentwürfe für Gutachten zu Lehramtsanwärterinnen und -anwärtern, ODT-Export |
 | `anleitung` | Anleitung für Lehrkräfte | Lehrkräfte | Anleitung zu Zufall & Gruppen, Tafel, Sitzplan, QR-Codes, Passwort- und Gutachten-Generator, zum Lesen oder Ausdrucken |
@@ -143,18 +143,171 @@ location ^~ /werkzeuge/ {
 
 Achtung: Sobald ein `location`-Block eigene `add_header` setzt, übernimmt nginx die `add_header` des `server`-Blocks nicht mehr – weitere Kopfzeilen (etwa HSTS) dort dann wiederholen.
 
-### 6. Datenschutzerklärung (Textbaustein)
+### 6. Bildersuche im Vokabeltrainer (freiwillig)
+
+Im Dialog „Bild und Ton“ kann der Vokabeltrainer Piktogramme von [ARASAAC](https://arasaac.org/) (CC BY-NC-SA) und Fotos von [Pixabay](https://pixabay.com/) (Pixabay-Inhaltslizenz) vorschlagen. Das Suchfeld ist mit der deutschen Bedeutung vorbelegt; gesucht wird erst auf Knopfdruck. Das gewählte Bild wird wie ein eigenes Foto geprüft, verkleinert und auf dem Gerät gespeichert; seine Herkunft steht beim Bild und geht beim Weitergeben als Datei mit.
+
+Die Geräte fragen dabei **nur Ihren eigenen Server**. Er reicht die Anfragen weiter – ohne Cookies, Browserkennung oder IP-Adresse der Geräte; bei ARASAAC und Pixabay kommen nur das Suchwort und die Adresse Ihres Servers an. Ohne diese Einrichtung erscheint die Bildersuche nicht, alles andere funktioniert wie gewohnt.
+
+So richten Sie sie ein (nginx, getestet mit 1.24):
+
+1. Bei Pixabay ein kostenloses Konto anlegen; der API-Schlüssel steht dann unter pixabay.com/api/docs/.
+2. Die drei Dateien unten anlegen und den Schlüssel in eine eigene Datei schreiben, die nur root lesen kann:
+   ```bash
+   sudo install -m 600 /dev/null /etc/nginx/pixabay-schluessel.conf
+   sudo nano /etc/nginx/pixabay-schluessel.conf   # Inhalt: map $host $pixabay_schluessel { default "IHR-SCHLÜSSEL"; }
+   sudo mkdir -p /var/cache/nginx/bildersuche && sudo chown www-data: /var/cache/nginx/bildersuche
+   ```
+3. Im `server`-Block `include snippets/bildersuche.conf;` ergänzen, dann `sudo nginx -t && sudo systemctl reload nginx`.
+4. Im Vokabeltrainer den Platzhalter im Kopf der `index.html` füllen (wie in Schritt 2, auch nach jedem Update):
+   ```html
+   <!-- bildersuche --><meta name="bildersuche" content="/bildersuche/"><!-- /bildersuche -->
+   ```
+5. Prüfen: `curl -s 'https://ihre-schule.de/bildersuche/arasaac/Hund' | head -c 200` und
+   `curl -s 'https://ihre-schule.de/bildersuche/pixabay?q=Hund' | head -c 200` liefern beide JSON.
+
+Grenzen: Pixabay erlaubt 100 Suchanfragen pro Minute und Schlüssel und verlangt, Ergebnisse 24 Stunden zwischenzuspeichern – das übernimmt nginx. Pixabay bittet außerdem darum, bei Suchergebnissen die Herkunft zu nennen; das tut der Vokabeltrainer. Der Jugendschutzfilter von Pixabay ist eingeschaltet, eine Garantie ist er nicht.
+
+<details><summary><code>/etc/nginx/conf.d/bildersuche.conf</code> (http-Bereich)</summary>
+
+```nginx
+# Bildersuche des Vokabeltrainers – http-Teil. Ziel: /etc/nginx/conf.d/bildersuche.conf
+# Der server-Teil steht in /etc/nginx/snippets/bildersuche.conf.
+
+# DNS erst bei der Anfrage auflösen: So startet nginx auch dann, wenn ARASAAC oder Pixabay gerade nicht erreichbar sind.
+# 127.0.0.53 ist der lokale Resolver von Ubuntu (systemd-resolved); prüfen mit: grep nameserver /etc/resolv.conf
+resolver 127.0.0.53 valid=300s ipv6=off;
+resolver_timeout 5s;
+
+# Zwischenspeicher: Suchergebnisse 24 Stunden (verlangt Pixabay), Bilder 7 Tage, höchstens 2 GB
+proxy_cache_path /var/cache/nginx/bildersuche levels=1:2 keys_zone=bildersuche:10m max_size=2g inactive=7d
+                 use_temp_path=off;
+
+# Obergrenzen für Suchanfragen insgesamt (nicht je Gerät: in der Schule teilen sich viele Geräte eine Adresse).
+# Pixabay erlaubt 100 Anfragen pro Minute und Schlüssel; Treffer aus dem Zwischenspeicher zählen hier mit.
+limit_req_zone $server_name zone=bildersuche_pixabay:1m rate=90r/m;
+limit_req_zone $server_name zone=bildersuche_arasaac:1m rate=120r/m;
+limit_req_status 429;
+
+# Pixabay-Schlüssel: steht in einer eigenen Datei, die nur root lesen kann
+include /etc/nginx/pixabay-schluessel.conf;
+```
+</details>
+
+<details><summary><code>/etc/nginx/snippets/bildersuche-gemeinsam.conf</code></summary>
+
+```nginx
+# Bildersuche – gemeinsame Einstellungen für alle Weiterleitungen. Ziel: /etc/nginx/snippets/bildersuche-gemeinsam.conf
+
+# Von der Anfrage des Geräts geht nichts mit: keine Cookies, keine Browserkennung, keine Sprache, keine IP-Adresse
+proxy_pass_request_headers off;
+proxy_pass_request_body off;
+proxy_set_header Accept "*/*";
+proxy_set_header User-Agent "Vokabeltrainer-Bildersuche/1.0 (https://ihre-schule.de/werkzeuge/vokabeln/; it@ihre-schule.de)";
+proxy_http_version 1.1;
+proxy_set_header Connection "";
+
+# Verschlüsselt und mit geprüftem Zertifikat
+proxy_ssl_server_name on;
+proxy_ssl_verify on;
+proxy_ssl_verify_depth 3;
+proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+# Von der Antwort kommt nichts mit, was das Gerät verfolgen könnte
+proxy_hide_header Set-Cookie;
+proxy_ignore_headers Set-Cookie Cache-Control Expires Vary;
+
+proxy_cache bildersuche;
+proxy_cache_lock on;
+proxy_cache_use_stale error timeout updating http_429 http_500 http_502 http_503 http_504;
+proxy_connect_timeout 5s;
+proxy_read_timeout 10s;
+```
+</details>
+
+<details><summary><code>/etc/nginx/snippets/bildersuche.conf</code> (server-Bereich)</summary>
+
+```nginx
+# Bildersuche des Vokabeltrainers – server-Teil. Ziel: /etc/nginx/snippets/bildersuche.conf
+# Im server-Block Ihrer Website einbinden:   include snippets/bildersuche.conf;
+#
+# Der Vokabeltrainer fragt nur diese Adressen; nginx reicht sie an ARASAAC und Pixabay weiter.
+#   /bildersuche/arasaac/<wort>                  Piktogramme suchen
+#   /bildersuche/arasaac-bild/<id>/<id>_300.png  Piktogramm laden
+#   /bildersuche/pixabay?q=<wort>                Fotos suchen (Schlüssel, Jugendschutz, Sprache setzt der Server)
+#   /bildersuche/pixabay-cdn/…, /pixabay-get/…   Vorschau bzw. Foto laden
+# Alles andere unter /bildersuche/ gibt es nicht.
+
+location ^~ /bildersuche/ {
+    location ~ "^/bildersuche/arasaac/[^/]{1,100}$" {
+        limit_req zone=bildersuche_arasaac burst=40 nodelay;
+        set $bs_ziel "api.arasaac.org";
+        rewrite ^/bildersuche/arasaac/(.+)$ /v1/pictograms/de/search/$1 break;
+        proxy_pass https://$bs_ziel;
+        include snippets/bildersuche-gemeinsam.conf;
+        proxy_cache_valid 200 24h;
+        proxy_cache_valid 404 1h;                 # ARASAAC meldet „nichts gefunden“ mit 404
+    }
+
+    location ~ "^/bildersuche/arasaac-bild/\d{1,7}/\d{1,7}_300\.png$" {
+        set $bs_ziel "static.arasaac.org";
+        rewrite ^/bildersuche/arasaac-bild/(.+)$ /pictograms/$1 break;
+        proxy_pass https://$bs_ziel;
+        include snippets/bildersuche-gemeinsam.conf;
+        proxy_cache_valid 200 7d;
+    }
+
+    location = /bildersuche/pixabay {
+        limit_req zone=bildersuche_pixabay burst=40 nodelay;
+        if ($arg_q = "") { return 400; }
+        set $bs_ziel "pixabay.com";
+        # Nur diese Angaben gehen an Pixabay; was das Gerät sonst noch anhängt, fällt weg
+        set $args "key=$pixabay_schluessel&q=$arg_q&lang=de&safesearch=true&image_type=all&per_page=20";
+        rewrite ^ /api/ break;
+        proxy_pass https://$bs_ziel;
+        include snippets/bildersuche-gemeinsam.conf;
+        proxy_cache_key "pixabay $arg_q";       # ohne Schlüssel, damit er nirgends im Zwischenspeicher steht
+        proxy_cache_valid 200 24h;
+    }
+
+    location ~ "^/bildersuche/pixabay-cdn/photo/[\w/.-]{1,200}\.(jpg|png)$" {
+        set $bs_ziel "cdn.pixabay.com";
+        rewrite ^/bildersuche/pixabay-cdn/(.+)$ /$1 break;
+        proxy_pass https://$bs_ziel;
+        include snippets/bildersuche-gemeinsam.conf;
+        proxy_cache_valid 200 7d;
+    }
+
+    location ~ "^/bildersuche/pixabay-get/[\w.-]{1,200}\.(jpg|png)$" {
+        set $bs_ziel "pixabay.com";
+        rewrite ^/bildersuche/pixabay-get/(.+)$ /get/$1 break;
+        proxy_pass https://$bs_ziel;
+        include snippets/bildersuche-gemeinsam.conf;
+        proxy_cache_valid 200 7d;
+    }
+
+    return 404;
+}
+```
+</details>
+
+### 7. Datenschutzerklärung (Textbaustein)
 
 Die Werkzeuge senden keine Eingaben an den Server. Für die Datenschutzerklärung Ihrer Website können Sie den folgenden Baustein anpassen – bitte mit Ihrer bzw. Ihrem Datenschutzbeauftragten abstimmen (keine Rechtsberatung):
 
 > **Browserwerkzeuge (Unterrichtswerkzeuge unter …/werkzeuge/)**
-> Die Werkzeuge laufen vollständig im Browser des genutzten Geräts. Eingaben wie Klassenlisten, Sitzpläne, Diagramme oder Gutachtentexte werden ausschließlich im Speicher dieses Browsers (localStorage, Bilder der Tafel in IndexedDB) abgelegt und nicht an unseren Server oder an Dritte übertragen. Es werden keine Cookies gesetzt, keine Analyse- oder Trackingdienste und keine externen Schriften oder Skripte verwendet. Damit die Werkzeuge offline funktionieren, speichert der Browser zusätzlich die Programmdateien. Gespeicherte Daten lassen sich jederzeit mit „Daten löschen“ im jeweiligen Werkzeug oder über die Einstellungen des Browsers entfernen. Beim Aufruf der Seiten verarbeitet unser Webserver die technisch notwendigen Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Datei) wie bei jeder anderen Seite dieser Website.
+> Die Werkzeuge laufen vollständig im Browser des genutzten Geräts. Eingaben wie Klassenlisten, Sitzpläne, Diagramme oder Gutachtentexte werden ausschließlich im Speicher dieses Browsers (localStorage; Bilder der Tafel sowie Fotos und Aufnahmen des Vokabeltrainers in IndexedDB) abgelegt und nicht an unseren Server oder an Dritte übertragen. Es werden keine Cookies gesetzt, keine Analyse- oder Trackingdienste und keine externen Schriften oder Skripte verwendet. Damit die Werkzeuge offline funktionieren, speichert der Browser zusätzlich die Programmdateien. Gespeicherte Daten lassen sich jederzeit mit „Daten löschen“ im jeweiligen Werkzeug oder über die Einstellungen des Browsers entfernen. Beim Aufruf der Seiten verarbeitet unser Webserver die technisch notwendigen Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Datei) wie bei jeder anderen Seite dieser Website.
 
 Den letzten Satz bitte an Ihren Webspace anpassen (Protokolldauer, Anbieter).
 
+Falls Sie die Bildersuche des Vokabeltrainers eingerichtet haben (Schritt 6), zusätzlich:
+
+> **Bildersuche im Vokabeltrainer**
+> Wer im Vokabeltrainer ausdrücklich „Suchen“ wählt, schickt das eingegebene Suchwort an unseren Server. Dieser leitet nur das Suchwort an die Bilddienste ARASAAC (Regierung von Aragón, Spanien) und Pixabay (Canva Germany GmbH) weiter und lädt von dort Vorschaubilder und das gewählte Bild. Die IP-Adresse, Cookies und Browserangaben des Geräts werden dabei nicht weitergegeben. Suchergebnisse und Bilder speichert unser Server bis zu sieben Tage zwischen.
+
 ### Updates
 
-Neue Version herunterladen, den Ordner `werkzeuge/` erneut hochladen (vorhandene Dateien überschreiben), dann **Schritt 2 wiederholen**.
+Neue Version herunterladen, den Ordner `werkzeuge/` erneut hochladen (vorhandene Dateien überschreiben), dann **Schritt 2 wiederholen** (und bei eingerichteter Bildersuche Schritt 6.4).
 
 Gespeicherte Daten gehen dabei nicht verloren: Sie liegen im Browser und hängen an der Domain, nicht an den Dateien. Aus demselben Grund dürfen Sie Ordner auch später verschieben. Installierte Apps, Lesezeichen und gedruckte QR-Codes zeigen aber auf die alte Adresse – die Adressen daher nach der Einführung möglichst nicht mehr ändern.
 

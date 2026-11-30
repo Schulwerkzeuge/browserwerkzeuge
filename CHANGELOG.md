@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1. Dezember 2026
+
+- Vokabeltrainer 1.5.0 – Bildersuche (freiwillig, braucht eine Einrichtung auf dem Server, siehe README Schritt 6): Im Dialog „Bild und Ton“ schlägt der Trainer Piktogramme von ARASAAC (CC BY-NC-SA) und Fotos von Pixabay vor. Das Suchfeld ist mit der deutschen Bedeutung vorbelegt, ein anderes Wort lässt sich eintippen; gesucht wird erst auf Knopfdruck. Die Geräte fragen nur den eigenen Server, der die Anfragen ohne Cookies, Browserkennung und IP-Adresse weiterreicht. Das gewählte Bild wird geprüft und verkleinert wie ein eigenes Foto; seine Herkunft (Urheber, Anbieter, Lizenz) steht im Dialog und unter dem Bild in der Abfrage und geht mit „Als Datei speichern“ mit. Ohne Einrichtung erscheint die Suche nicht.
+- Alle Werkzeuge als Web-App (Web-App-Generator 2.4.4): Der Service Worker speichert nur noch Dateien aus dem Ordner seines Werkzeugs. Bisher landete jede Antwort derselben Website im Offline-Speicher, etwa auch Suchergebnisse. Alle Versionen um eine Stelle angehoben.
+
 ## 30. November 2026
 
 - Vokabeltrainer 1.4.0 – eine einzige Datei: Der Trainer besteht wie die übrigen Werkzeuge nur noch aus `index.html` (plus den Web-App-Dateien); die bisherigen `vokabeln.js`, `vokabeln.css`, `medien.js`, `symbole.js` und `symbole-lizenzen.txt` entfallen, die Lizenztexte der Symbol-Daten stehen jetzt als Kommentar in der Seite. Der Code ist in Abschnitte mit je einer Aufgabe gegliedert (Prüfung der Antworten, Karteikasten, Daten, Weitergabe, Tabellen, Stimme, Bilder, Medien, Aufnahme, Symbole, Übersicht, Bearbeiten, Bild und Ton, Einlesen, Teilen, Einstellungen, Abfrage), jeder mit einer kurzen Beschreibung am Anfang.
