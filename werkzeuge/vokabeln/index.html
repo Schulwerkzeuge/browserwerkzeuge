@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<!-- pwa --><script src="pwa.js?v=1d886b26be" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex">
+<title>Vokabeltrainer</title>
+<link rel="stylesheet" href="vokabeln.css?v=b9f25db9e5">
+<style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
+<!-- pwa -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vokabeln">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- /pwa -->
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>Vokabeltrainer</h1>
+    <a id="ruecklink" href="../" hidden>← Übersicht</a>
+    <button type="button" id="btn-design">Dunkel</button>
+  </div>
+</header>
+
+<main>
+  <!-- Hinweise: als App installieren, an Sicherung erinnern -->
+  <section id="hinweis-app" class="hinweis" hidden>
+    <p><strong>Tipp: Als App installieren.</strong> Die Listen werden nur auf diesem Gerät gespeichert. Läuft der Trainer
+      im normalen Browser-Fenster, kann der Browser – vor allem Safari auf iPad und iPhone – sie nach einigen Tagen ohne Nutzung löschen.</p>
+    <div class="zeile"><button type="button" class="primaer" id="btn-installieren">Als App installieren</button>
+      <button type="button" id="btn-hinweis-app-zu">Später</button></div>
+  </section>
+  <section id="hinweis-sicherung" class="hinweis" hidden>
+    <p id="hinweis-sicherung-text"></p>
+    <div class="zeile"><button type="button" class="primaer" id="btn-sichern">Jetzt sichern</button>
+      <button type="button" id="btn-hinweis-sicherung-zu">Später</button></div>
+  </section>
+
+  <!-- 1. Meine Listen -->
+  <section id="ansicht-listen" aria-labelledby="titel-listen">
+    <div class="zeile">
+      <h2 id="titel-listen" class="wachsen">Meine Listen</h2>
+      <button type="button" id="btn-neue-liste" class="primaer">＋ Neue Liste</button>
+      <button type="button" id="btn-datei-oeffnen">Liste öffnen …</button>
+    </div>
+    <div id="leer-hinweis" class="leer" hidden>
+      <p>Noch keine Liste. Am besten die Vokabeln der aktuellen Lektion selbst eintippen – schon das Eintippen hilft beim Lernen.</p>
+      <div class="zeile"><button type="button" id="btn-erste-liste" class="primaer">Erste Liste anlegen</button>
+        <button type="button" id="btn-beispiel">Beispielliste ansehen</button></div>
+    </div>
+    <ul id="listen" class="listen"></ul>
+    <div id="ueben-leiste" class="zeile" hidden>
+      <span id="ueben-auswahl" class="dezent wachsen"></span>
+      <button type="button" id="btn-ueben" class="primaer">Üben ▶</button>
+    </div>
+  </section>
+
+  <!-- 2. Liste bearbeiten -->
+  <section id="ansicht-liste" hidden aria-labelledby="titel-liste">
+    <div class="zeile">
+      <button type="button" class="zurueck" data-zurueck>← Meine Listen</button>
+      <h2 id="titel-liste" class="wachsen">Liste bearbeiten</h2>
+    </div>
+    <div class="kopf-felder">
+      <label class="feld"><span>Name der Liste</span><input type="text" id="liste-name" maxlength="80" autocomplete="off" placeholder="z. B. Unit 3 – At the zoo"></label>
+      <label class="feld"><span>Sprache</span><select id="liste-sprache"></select></label>
+    </div>
+    <p class="dezent klein" id="liste-tipp"></p>
+    <div class="tabelle-rahmen">
+      <table class="vokabeln" aria-describedby="liste-tipp">
+        <thead><tr><th scope="col" id="kopf-fremd">Fremdsprache</th><th scope="col">Deutsch</th><th scope="col">Zusatz <span class="dezent">(freiwillig)</span></th><th scope="col"><span class="unsichtbar">Lernstand und Löschen</span></th></tr></thead>
+        <tbody id="zeilen"></tbody>
+      </table>
+    </div>
+    <div class="zeichen-leiste" id="zeichen-liste" aria-label="Sonderzeichen einfügen"></div>
+    <details class="einfuegen">
+      <summary>Viele Vokabeln auf einmal einfügen</summary>
+      <p class="dezent klein">Eine Vokabel pro Zeile, Fremdsprache und Deutsch getrennt durch <span class="mono">=</span>, Tabulator (aus einer Tabelle kopiert) oder <span class="mono">;</span>. Ein dritter Teil wird zum Zusatz.</p>
+      <textarea id="einfuegen-text" rows="6" spellcheck="false" placeholder="dog = der Hund&#10;cat = die Katze&#10;(to) feed = füttern"></textarea>
+      <div class="zeile"><button type="button" id="btn-einfuegen">Einfügen</button><span id="einfuegen-vorschau" class="dezent klein"></span></div>
+    </details>
+    <div class="zeile trenner">
+      <button type="button" id="btn-liste-ueben" class="primaer">Diese Liste üben ▶</button>
+      <span class="wachsen"></span>
+      <button type="button" id="btn-teilen-link">Als Link weitergeben</button>
+      <button type="button" id="btn-teilen-datei">Als Datei speichern</button>
+    </div>
+    <div class="zeile">
+      <span class="wachsen"></span>
+      <button type="button" id="btn-lernstand-zurueck">Lernstand zurücksetzen</button>
+      <button type="button" id="btn-liste-loeschen" class="gefahr">Liste löschen</button>
+    </div>
+  </section>
+
+  <!-- 3. Üben: Einstellungen -->
+  <section id="ansicht-einstellungen" hidden aria-labelledby="titel-einstellungen">
+    <div class="zeile">
+      <button type="button" class="zurueck" data-zurueck>← Meine Listen</button>
+      <h2 id="titel-einstellungen" class="wachsen">So möchte ich üben</h2>
+    </div>
+    <p id="einstellungen-listen" class="dezent"></p>
+    <div class="optionen">
+      <fieldset>
+        <legend>Richtung</legend>
+        <label><input type="radio" name="richtung" value="fd"> <span data-sprache-name>Fremdsprache</span> → Deutsch</label>
+        <label><input type="radio" name="richtung" value="df"> Deutsch → <span data-sprache-name>Fremdsprache</span></label>
+        <label><input type="radio" name="richtung" value="mix"> gemischt</label>
+      </fieldset>
+      <fieldset>
+        <legend>Antworten</legend>
+        <label><input type="radio" name="antwort" value="tippen"> eintippen – der Trainer prüft</label>
+        <label><input type="radio" name="antwort" value="karte"> im Kopf – Karte umdrehen und selbst bewerten</label>
+      </fieldset>
+      <fieldset>
+        <legend>Welche Vokabeln?</legend>
+        <label><input type="radio" name="auswahl" value="faellig"> nur fällige (Karteikasten)</label>
+        <label><input type="radio" name="auswahl" value="alle"> alle – z. B. vor einem Test</label>
+        <label class="feld-zeile">Höchstens <select id="umfang"><option value="10">10</option><option value="20">20</option><option value="40">40</option><option value="0">alle</option></select> Vokabeln</label>
+      </fieldset>
+      <fieldset>
+        <legend>Hören</legend>
+        <label><input type="checkbox" id="vorlesen"> Fremdsprache automatisch vorlesen</label>
+        <p class="dezent klein" id="vorlesen-hinweis"></p>
+      </fieldset>
+    </div>
+    <div class="zeile"><span class="wachsen"></span><button type="button" id="btn-start" class="primaer">Los geht's ▶</button></div>
+  </section>
+
+  <!-- 4. Abfrage -->
+  <section id="ansicht-abfrage" hidden aria-labelledby="frage-richtung">
+    <div class="zeile">
+      <button type="button" class="zurueck" id="btn-abbrechen">← Beenden</button>
+      <div class="fortschritt wachsen" aria-hidden="true"><div id="fortschritt-balken"></div></div>
+      <span id="fortschritt-text" class="dezent klein"></span>
+    </div>
+    <div class="karte" id="karte">
+      <p class="frage-richtung dezent klein" id="frage-richtung"></p>
+      <div class="frage"><span id="frage-text" lang=""></span>
+        <button type="button" id="btn-frage-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Vorlesen" hidden>🔊</button></div>
+      <div id="tipp-bereich">
+        <label for="antwort" class="unsichtbar">Antwort</label>
+        <input type="text" id="antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+        <div class="zeichen-leiste" id="zeichen-abfrage" aria-label="Sonderzeichen einfügen"></div>
+        <div class="zeile mitte"><button type="button" id="btn-pruefen" class="primaer">Prüfen</button>
+          <button type="button" id="btn-weiss-nicht">Weiß ich nicht</button></div>
+      </div>
+      <div id="karte-bereich" class="zeile mitte" hidden><button type="button" id="btn-umdrehen" class="primaer">Lösung zeigen</button></div>
+      <div id="ergebnis" class="ergebnis" aria-live="polite" hidden>
+        <p id="ergebnis-urteil" class="urteil"></p>
+        <p class="loesung"><span id="ergebnis-loesung"></span>
+          <button type="button" id="btn-loesung-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Lösung vorlesen" hidden>🔊</button></p>
+        <p id="ergebnis-zusatz" class="dezent"></p>
+        <div class="zeile mitte" id="knoepfe-weiter"><button type="button" id="btn-weiter" class="primaer">Weiter</button></div>
+        <div class="zeile mitte" id="knoepfe-fast" hidden>
+          <button type="button" id="btn-fast-richtig" class="gut">Zählt als richtig</button>
+          <button type="button" id="btn-fast-falsch">Zählt als falsch</button></div>
+        <div class="zeile mitte" id="knoepfe-selbst" hidden>
+          <button type="button" id="btn-gewusst" class="gut">Gewusst</button>
+          <button type="button" id="btn-nicht-gewusst" class="schlecht">Nicht gewusst</button></div>
+      </div>
+    </div>
+    <p class="dezent klein mitte" id="abfrage-tasten"></p>
+  </section>
+
+  <!-- 5. Ergebnis -->
+  <section id="ansicht-ende" hidden aria-labelledby="ende-titel">
+    <h2 id="ende-titel"></h2>
+    <p id="ende-text"></p>
+    <ul id="ende-falsch" class="falsch-liste"></ul>
+    <div class="zeile">
+      <button type="button" id="btn-falsche-ueben" class="primaer">Falsche noch einmal üben</button>
+      <button type="button" id="btn-weiter-ueben">Weiter üben</button>
+      <button type="button" data-zurueck>Zu meinen Listen</button>
+    </div>
+    <p class="dezent klein" id="ende-kasten"></p>
+  </section>
+
+  <details class="hilfe">
+    <summary>So funktioniert der Karteikasten</summary>
+    <p>Jede Vokabel liegt – für jede Richtung getrennt – in einem von fünf Fächern. Neue Vokabeln sind sofort fällig. Gewusst: Die Vokabel
+      rückt ein Fach weiter und kommt erst später wieder dran (Fach 1 nach einem Tag, dann nach 2, 4, 8 und 16 Tagen). Nicht gewusst: zurück in
+      Fach 1, am nächsten Tag ist sie wieder fällig. Wer täglich die fälligen Vokabeln übt, wiederholt also genau das, was gerade nötig ist.</p>
+    <p>Beim Eintippen zählen Groß- und Kleinschreibung nicht. Mehrere Bedeutungen trennt man mit Komma oder Semikolon; eine davon genügt.
+      Teile in Klammern dürfen fehlen, z. B. bei <span class="mono">(to) feed</span>. Im Deutschen darf der Artikel fehlen, in der Fremdsprache nicht – dort gehört er zum Lernen dazu.
+      Bei kleinen Tippfehlern fragt der Trainer nach, ob die Antwort zählen soll – ehrlich bleiben lohnt sich.</p>
+    <p>Alles bleibt auf diesem Gerät. Eine Liste lässt sich als Link oder Datei weitergeben; dabei wird nur die Liste weitergegeben, nicht der Lernstand.</p>
+  </details>
+</main>
+
+<footer>
+  Vokabeltrainer · Version 1.0.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+</footer>
+
+<div id="meldung" role="status" hidden></div>
+<dialog id="dialog" aria-labelledby="dialog-titel">
+  <h2 id="dialog-titel"></h2>
+  <div id="dialog-inhalt"></div>
+  <div class="zeile" id="dialog-knoepfe"></div>
+</dialog>
+
+<script src="vokabeln.js?v=e858fcf61c"></script>
+</body>
+</html>

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 30. November 2026
+
+- Neues Werkzeug **Vokabeltrainer** (1.0.0) für Lernende: eigene Listen anlegen (auch viele Vokabeln auf einmal aus einer Tabelle einfügen), Sonderzeichen-Knöpfe für Französisch, Spanisch und Latein. Abfrage Fremdsprache → Deutsch, umgekehrt oder gemischt; Antwort eintippen (mit Nachsicht bei Groß-/Kleinschreibung, Klammern, mehreren Bedeutungen, deutschem Artikel; Rückfrage bei Tippfehlern und Akzenten) oder Karte umdrehen und selbst bewerten. Karteikasten mit fünf Fächern (1, 2, 4, 8, 16 Tage), falsch beantwortete Vokabeln kommen am Ende der Runde noch einmal. Vorlesen mit der Sprachausgabe des Geräts. Listen als Link oder Datei weitergeben (ohne Lernstand). Hinweise, den Trainer als App zu installieren und regelmäßig zu sichern.
+- pwa.js 2.4.0: Tools können „Daten sichern“ und „Als App installieren“ selbst aufrufen (`window.browserwerkzeuge`) und erfahren, wann gesichert wurde (Ereignis „browserwerkzeuge-gesichert“).
+
 ## 20. November 2026
 
 - Neues Werkzeug **Graphen und Bäume** (1.0.0): Graphen frei zeichnen – gerichtet oder ungerichtet, mit oder ohne Kantengewichte – und Binärbäume aufbauen, die das Werkzeug selbst anordnet (Kinder per ＋ oder mit den Tasten L und R, auf Wunsch mit leeren Teilbäumen). Werte lassen sich wie mit `BinarySearchTree.insert` in einen Suchbaum einfügen. Zugeklappt unter der Zeichnung: Adjazenzmatrix und -liste, Pre-, In-, Post- und Levelorder, ob der Baum ein Suchbaum ist, und Java-Code, der die Zeichnung mit den Klassen `Graph`, `Vertex`, `Edge` bzw. `BinaryTree` der Abiturvorgaben aufbaut. Export als SVG und PNG, Drucken, Speichern, Link teilen.
