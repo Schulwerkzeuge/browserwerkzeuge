@@ -1,4 +1,4 @@
-/* Browserwerkzeuge · pwa.js · Version 2.4.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · pwa.js · Version 2.4.3 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Macht ein Tool als Web-App installierbar und offline nutzbar und ergänzt in der Fußzeile:
  *   „Als App installieren“ · „Daten sichern“ · „Daten laden“ · „Daten löschen“
@@ -32,6 +32,7 @@
  * „browserwerkzeuge-gesichert“ ausgelöst – damit kann ein Tool z. B. an eine fällige Sicherung erinnern.
  *
  * Farbe der Statusleiste (seit 2.4.2): theme-color folgt der Kopfzeile des Tools, auch beim Umschalten Hell/Dunkel.
+ * Abstand oben (seit 2.4.3): In der installierten App auf iPad/iPhone rückt die Kopfzeile unter den Unschärfe-Verlauf.
  */
 (function () {
   "use strict";
@@ -375,6 +376,17 @@
     if (dunkel.addEventListener) dunkel.addEventListener("change", spaeter);
   }
 
+  /* ------------------------------------------------------------ Abstand unter der Statusleiste */
+  // iPadOS legt in installierten Web-Apps über die obersten gut 20 pt der Seite einen Unschärfe-Verlauf
+  // (gemessen mit iPadOS 27 über eine Testseite mit Linien alle 10 pt: ab 30 pt war alles scharf).
+  // Die Kopfzeile bekommt dort oben zusätzlichen Innenabstand in ihrer eigenen Farbe – Titel und Knöpfe bleiben scharf.
+  const ABSTAND_OBEN = 24;
+  function abstandOben() {
+    if (!istIOS || !istApp()) return;
+    const ziel = document.querySelector("body > header") || document.querySelector("header") || document.body;
+    ziel.style.paddingTop = `calc(${getComputedStyle(ziel).paddingTop} + ${ABSTAND_OBEN}px)`;
+  }
+
   /* ------------------------------------------------------------ Oberfläche */
   const STIL = `
 .ap-leiste{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:6px}
@@ -439,7 +451,7 @@
   }
 
   window.browserwerkzeuge = { sichern: sichere, installieren: installiere, istApp };
-  const start = () => { ruecklink(); baueLeiste(); beobachteFarbe(); };
+  const start = () => { ruecklink(); baueLeiste(); beobachteFarbe(); abstandOben(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
