@@ -283,11 +283,14 @@ const Stimme = {
   // führt Spaß- und nicht geladene Stimmen mit auf, die stumm bleiben. Apple-Browser (WebKit) sprechen nur mit den
   // Stimmen des Geräts – dort wird deshalb nur die Sprache angegeben, und das Gerät nimmt seine Standardstimme.
   apple: /Apple/.test(typeof navigator !== "undefined" && navigator.vendor || ""),
+  // Firefox bietet nur Stimmen des Systems an (Windows, macOS, unter Linux über speech-dispatcher), meldet die von
+  // speech-dispatcher aber als nicht lokal. Online-Stimmen (Google, Microsoft) gibt es nur in Chrome und Edge.
+  nurSystem: typeof navigator !== "undefined" && (/Apple/.test(navigator.vendor || "") || /\bFirefox\//.test(navigator.userAgent)),
   STANDARD: { en: "en-GB", fr: "fr-FR", es: "es-ES" },
   stimme(sprache) {
     const s = SPRACHEN[sprache];
     if (!this.verfuegbar || !s || !s.stimme) return null;
-    return this.passende(s).find(v => v.localService) || null;
+    return this.passende(s).find(v => v.localService || this.nurSystem) || null;
   },
   // „en-GB“, manche Systeme melden auch „en_GB“
   passende: s => speechSynthesis.getVoices().filter(v => String(v.lang).toLowerCase().replace("_", "-").startsWith(s.stimme)),
