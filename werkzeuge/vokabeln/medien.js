@@ -97,7 +97,8 @@ const Medien = {
       await this.vorgang("readwrite", s => s.put({ daten, typ: medium.blob.type, art: medium.art, erstellt: Date.now() }, id));
     } catch (e) {
       this.fluechtig.set(id, medium.blob);
-      if (!this.gewarnt) { this.gewarnt = true; App.meldung("Bilder und Aufnahmen können hier nicht dauerhaft gespeichert werden (privates Fenster?)."); }
+      if (!this.gewarnt) { this.gewarnt = true; App.meldung("Bilder und Aufnahmen können nicht dauerhaft gespeichert werden (Speicher voll oder privates Fenster?) – " +
+        "sie bleiben nur bis zum Schließen erhalten."); }
     }
     return id;
   },
@@ -177,13 +178,15 @@ const Medien = {
     return da;
   },
 
-  // Abspielen; ist die Adresse schon bekannt, ohne Umweg – Safari spielt Ton nur direkt nach einem Tippen ab
-  spiele(id) {
+  // Abspielen; ist die Adresse schon bekannt, ohne Umweg – Safari spielt Ton nur direkt nach einem Tippen ab.
+  // „fertig“ wird gerufen, wenn die Wiedergabe endet oder angehalten wird; liefert false, wenn sie nicht startete.
+  spiele(id, fertig = () => {}) {
     const los = u => {
       if (!u) return Promise.resolve(false);
       if (this.spieler) this.spieler.pause();
-      this.spieler = new Audio(u);
-      return this.spieler.play().then(() => true, () => false);
+      const a = this.spieler = new Audio(u);
+      a.addEventListener("ended", fertig); a.addEventListener("pause", fertig);
+      return a.play().then(() => true, () => false);
     };
     return this.urls.has(id) ? los(this.urls.get(id)) : this.url(id).then(los);
   }
@@ -191,7 +194,7 @@ const Medien = {
 
 /* ------------------------------------------------------------------ Sprachaufnahme */
 const Aufnahme = {
-  laeuft: null,           // { recorder, strom, teile, timer }
+  laeuft: null,           // { recorder, timer } während einer Aufnahme
   moeglich() {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return false;
     const regel = document.permissionsPolicy || document.featurePolicy;   // Website erlaubt das Mikrofon nicht (Permissions-Policy)
