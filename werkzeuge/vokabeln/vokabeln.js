@@ -282,16 +282,95 @@ const Stimme = {
   stimme(sprache) {
     const s = SPRACHEN[sprache];
     if (!this.verfuegbar || !s || !s.stimme) return null;
-    return speechSynthesis.getVoices().find(v => v.localService && v.lang.toLowerCase().startsWith(s.stimme)) || null;
+    return this.passende(s).find(v => v.localService) || null;
   },
+  // „en-GB“, manche Systeme melden auch „en_GB“
+  passende: s => speechSynthesis.getVoices().filter(v => String(v.lang).toLowerCase().replace("_", "-").startsWith(s.stimme)),
   kann(sprache) { return !!this.stimme(sprache); },
-  sprich(text, sprache) {
+  // Warum es keine Stimme gibt – damit niemand rätseln muss
+  grund(sprache) {
+    const s = SPRACHEN[sprache];
+    if (!this.verfuegbar) return "Dieser Browser kann nicht vorlesen.";
+    if (!s.stimme) return `Für ${s.name} gibt es keine Gerätestimme – dafür eigene Aufnahmen verwenden.`;
+    if (!speechSynthesis.getVoices().length) return "Der Browser meldet keine Stimmen.";
+    if (this.passende(s).length) return `Für ${s.name} bietet der Browser nur Online-Stimmen an. ` +
+      "Die nutzt der Trainer nicht, damit keine Wörter an fremde Server gehen.";
+    return `Für ${s.name} ist auf diesem Gerät keine Stimme installiert.`;
+  },
+  sprich(text, sprache, fertig = () => {}) {
     const v = this.stimme(sprache);
-    if (!v || !text) return;
+    if (!v || !text) { fertig(); return; }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text).replace(/\([^)]*\)/g, " "));
     u.voice = v; u.lang = v.lang; u.rate = 0.9;
+    u.onend = u.onerror = fertig;
     speechSynthesis.speak(u);
+  }
+};
+
+/* ================================================================== Tabellen einlesen (CSV, TSV, Text)
+ * Aus Excel, Numbers, LibreOffice oder anderen Vokabeltrainern: Trennzeichen Semikolon, Komma oder Tabulator
+ * (in Anführungszeichen dürfen sie vorkommen), alternativ „fremd = deutsch“. Zeichensatz UTF-8, UTF-16
+ * (Excel „Unicode-Text“) oder Windows-1252 (ältere Excel-CSV). Eine Überschriftenzeile wird erkannt und bestimmt,
+ * welche Spalte Deutsch ist und welche Sprache die Liste hat.
+ */
+const Tabelle = {
+  dekodiere(puffer) {
+    const b = new Uint8Array(puffer);
+    if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder("utf-16le").decode(b.subarray(2));
+    if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder("utf-16be").decode(b.subarray(2));
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(b).replace(/^﻿/, ""); }
+    catch (e) { return new TextDecoder("windows-1252").decode(b); }
+  },
+  // Trennzeichen, das in den ersten Zeilen außerhalb von Anführungszeichen am regelmäßigsten vorkommt
+  trennzeichen(text) {
+    const proben = text.split(/\r?\n/).filter(z => z.trim()).slice(0, 8).map(z => z.replace(/"[^"]*"/g, ""));
+    const treffer = ["\t", "=", ";", ","].filter(t => proben.length && proben.every(z => z.includes(t)));
+    return treffer[0] || ["\t", "=", ";", ","].find(t => proben.some(z => z.includes(t))) || ";";
+  },
+  // CSV nach RFC 4180: Felder in "…" dürfen Trennzeichen, Zeilenumbrüche und "" (für ") enthalten
+  zeilen(text, trenner) {
+    const zeilen = []; let zeile = [], feld = "", inAnf = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inAnf) {
+        if (c === '"' && text[i + 1] === '"') { feld += '"'; i++; }
+        else if (c === '"') inAnf = false;
+        else feld += c;
+      } else if (c === '"' && !feld.trim()) { inAnf = true; feld = ""; }
+      else if (c === trenner) { zeile.push(feld); feld = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        zeile.push(feld); zeilen.push(zeile); zeile = []; feld = "";
+      } else feld += c;
+    }
+    zeile.push(feld); zeilen.push(zeile);
+    return zeilen.map(z => z.map(f => f.trim())).filter(z => z.some(Boolean)).slice(0, GRENZEN.karten + 1);
+  },
+  SPALTEN: {
+    deutsch: /^(deutsch|german|bedeutung|übersetzung|uebersetzung|antwort|rückseite|back|definition)\b/i,
+    zusatz: /^(zusatz|beispiel|beispielsatz|notiz|hinweis|bemerkung|example|note)\b/i,
+    sprache: { en: /^(englisch|english)/i, fr: /^(französisch|franzoesisch|french|français)/i, es: /^(spanisch|spanish|español)/i,
+      la: /^(latein|latin|lateinisch)/i },
+    fremd: /^(fremdsprache|vokabel|wort|frage|vorderseite|front|term)\b/i
+  },
+  // Liest die Tabelle; liefert Zeilen, ob die erste eine Überschrift ist, die Spaltenzuordnung und ggf. die Sprache
+  lies(text) {
+    const zeilen = this.zeilen(text, this.trennzeichen(text)), kopf = zeilen[0] || [], S = this.SPALTEN;
+    const sprache = Object.keys(S.sprache).find(k => kopf.some(f => S.sprache[k].test(f))) || "";
+    const istKopf = kopf.some(f => S.deutsch.test(f) || S.zusatz.test(f) || S.fremd.test(f)) || !!sprache;
+    let deutsch = istKopf ? kopf.findIndex(f => S.deutsch.test(f)) : -1;
+    if (deutsch < 0) deutsch = 1;
+    const fremd = deutsch === 0 ? 1 : 0;
+    let zusatz = istKopf ? kopf.findIndex(f => S.zusatz.test(f)) : -1;
+    if (zusatz < 0) zusatz = [0, 1, 2].find(i => i !== fremd && i !== deutsch);
+    return { zeilen, istKopf, spalten: { fremd, deutsch, zusatz }, sprache };
+  },
+  karten(lesung, ohneKopf, tauschen) {
+    let { fremd, deutsch } = lesung.spalten;
+    if (tauschen) [fremd, deutsch] = [deutsch, fremd];
+    return lesung.zeilen.slice(ohneKopf ? 1 : 0).map(z => ({ fremd: z[fremd] || "", deutsch: z[deutsch] || "",
+      zusatz: z[lesung.spalten.zusatz] || "" })).filter(k => k.fremd && k.deutsch);
   }
 };
 
@@ -367,6 +446,7 @@ const App = {
   },
   zeige(ansicht) {
     ["listen", "liste", "einstellungen", "abfrage", "ende"].forEach(a => { $("ansicht-" + a).hidden = a !== ansicht; });
+    document.body.dataset.ansicht = ansicht;               // Hinweise nur in der Übersicht (vokabeln.css)
     if (ansicht !== "abfrage") this.verstumme();
     window.scrollTo(0, 0);
   },
@@ -399,6 +479,7 @@ const App = {
     $("listen").innerHTML = gruppen.map(([s, listen]) => (gruppen.length > 1 ? `<h3 class="gruppe">${esc(titel(s))}</h3>` : "") +
       `<ul class="listen">${listen.map(eintrag).join("")}</ul>`).join("");
     $("leer-hinweis").hidden = this.d.listen.length > 0;
+    this.zeigeHinweise();
     this.zeigeAuswahl();
   },
   zeigeAuswahl() {
@@ -560,6 +641,7 @@ const App = {
     $("md-vokabel").textContent = [k.fremd, k.deutsch].filter(Boolean).join(" – ") || "Neue Vokabel";
     $("md-suche").value = ""; $("md-treffer").innerHTML = "";
     $("md-ton-hinweis").textContent = "";
+    this.verstumme();
     this.zeigeMedien();
     $("medien-dialog").showModal();
     $("md-foto").focus();
@@ -581,12 +663,13 @@ const App = {
     const sprache = this.offen.sprache, stimme = Stimme.kann(sprache);
     $("md-ton-weg").hidden = !k.ton;
     $("md-abspielen").disabled = !k.ton && !stimme;
-    $("md-abspielen").textContent = k.ton ? "▶ Aufnahme anhören" : "▶ Gerätestimme anhören";
+    $("md-abspielen").dataset.ruhe = k.ton ? "▶ Aufnahme anhören" : "▶ Gerätestimme anhören";
+    if (!this.spielt) $("md-abspielen").textContent = $("md-abspielen").dataset.ruhe;
     $("md-aufnehmen").disabled = !Aufnahme.moeglich();
     if (!$("md-ton-hinweis").dataset.fest) {
       $("md-ton-hinweis").textContent = !Aufnahme.moeglich() ? "Aufnehmen ist hier nicht möglich (Browser oder Einstellung der Website)."
         : k.ton ? "Eine neue Aufnahme ersetzt die alte." : stimme ? "Ohne Aufnahme liest die Stimme des Geräts vor. Eine Aufnahme dauert höchstens 8 Sekunden."
-        : "Eine Aufnahme dauert höchstens 8 Sekunden.";
+        : `${Stimme.grund(sprache)} Eine Aufnahme dauert höchstens 8 Sekunden.`;
     }
   },
   symbolKnoepfe: liste => liste.map(s => `<button type="button" class="symbol-knopf" data-symbol="${esc(s.zeichen)}" title="${esc(s.name)}" ` +
@@ -661,13 +744,33 @@ const App = {
   // Fremdwort hörbar machen: eigene Aufnahme, sonst die Stimme des Geräts
   spreche(karte, sprache) {
     this.verstumme();
-    if (karte.ton) Medien.spiele(karte.ton).then(ok => { if (!ok) Stimme.sprich(karte.fremd, sprache); });
-    else Stimme.sprich(karte.fremd, sprache);
+    const nr = this.wiedergabe, fertig = () => { if (nr === this.wiedergabe) this.zeigeWiedergabe(false); };
+    this.zeigeWiedergabe(true);
+    if (karte.ton) Medien.spiele(karte.ton, fertig).then(ok => { if (!ok) Stimme.sprich(karte.fremd, sprache, fertig); });
+    else Stimme.sprich(karte.fremd, sprache, fertig);
+  },
+  // Ein Tippen auf den Lautsprecher während der Wiedergabe hält sie an
+  spieleOderStoppe(karte, sprache) {
+    if (this.spielt) this.verstumme(); else this.spreche(karte, sprache);
   },
   hoerbar: (karte, sprache) => !!karte.ton || Stimme.kann(sprache),
   verstumme() {
+    this.wiedergabe = (this.wiedergabe || 0) + 1;       // Rückmeldungen früherer Wiedergaben zählen nicht mehr
+    this.zeigeWiedergabe(false);
     if (Stimme.verfuegbar) speechSynthesis.cancel();
     if (Medien.spieler) Medien.spieler.pause();
+  },
+  // Sichtbar machen, dass gerade etwas abgespielt wird: Lautsprecher werden zu Stopp-Knöpfen und pulsieren
+  zeigeWiedergabe(an) {
+    this.spielt = an;
+    document.body.classList.toggle("spielt", an);
+    ["btn-frage-vorlesen", "btn-loesung-vorlesen", "btn-hoeren", "md-abspielen"].forEach(id => {
+      const b = $(id);
+      if (!b.dataset.ruhe) b.dataset.ruhe = b.textContent;
+      b.textContent = an ? (b.classList.contains("vorlesen") ? "■" : "■ Stopp") : b.dataset.ruhe;
+      b.setAttribute("aria-label", an ? "Wiedergabe anhalten" : b.dataset.ruheLabel || b.dataset.ruhe);
+      if (b.classList.contains("vorlesen")) b.title = an ? "Wiedergabe anhalten" : "Vorlesen";
+    });
   },
 
   /* ---------------------------------------------------------------- Weitergeben */
@@ -698,6 +801,13 @@ const App = {
     if (listen.length === 1) { this.gibDatei(await Weitergabe.paketMitMedien(listen[0]), listen[0].name || "vokabeln"); return; }
     this.gibDatei(await Weitergabe.sammlung(listen), `${listen.length} Vokabellisten`);
   },
+  // Mit vielen Fotos dauert das Zusammenstellen einen Moment: Knopf solange sperren und Bescheid geben
+  async beschaeftigt(knopf, arbeit) {
+    if (knopf.disabled) return;
+    const text = knopf.textContent;
+    knopf.disabled = true; knopf.textContent = "Wird vorbereitet …";
+    try { await arbeit(); } finally { knopf.disabled = false; knopf.textContent = text; }
+  },
   async gibDatei(paket, titel) {
     const name = titel.replace(/[^\wäöüÄÖÜß -]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "vokabeln";
     const datei = new File([JSON.stringify(paket, null, 1)], `${name}.vokabeln.json`, { type: "application/json" });
@@ -711,18 +821,53 @@ const App = {
   },
   oeffneDatei() {
     const eingabe = document.createElement("input");
-    eingabe.type = "file"; eingabe.accept = ".json,application/json";
+    eingabe.type = "file"; eingabe.accept = ".json,application/json,.csv,text/csv,.tsv,.txt,text/plain";
     eingabe.addEventListener("change", async () => {
       const f = eingabe.files[0]; if (!f) return;
       if (f.size > 60e6) { this.meldung("Die Datei ist zu groß für eine Vokabelliste."); return; }
+      const text = Tabelle.dekodiere(await f.arrayBuffer());
       let d;
-      try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
+      try { d = JSON.parse(text); } catch (e) { d = null; }
+      if (!d) { this.liesTabelle(text, f.name); return; }      // keine JSON-Datei: als Tabelle versuchen
       let listen;
       try { listen = await Weitergabe.alsListen(d); }
       catch (e) { this.meldung("Diese Datei ist keine Vokabelliste. (Eine Sicherung aller Listen lädt man unten mit „Daten laden“.)"); return; }
       this.uebernimm(...listen);
     });
     eingabe.click();
+  },
+  // Tabelle einlesen: Vorschau mit Name, Sprache, Überschrift ja/nein und Spaltentausch, dann als neue Liste übernehmen
+  liesTabelle(text, dateiname) {
+    const lesung = Tabelle.lies(text);
+    if (!Tabelle.karten(lesung, false, false).length) {
+      this.meldung("In der Datei wurde keine Zeile mit Fremdsprache und Deutsch gefunden (Spalten getrennt mit ; , oder Tabulator).");
+      return;
+    }
+    const sprache = lesung.sprache || (this.d.listen.length ? this.d.listen[this.d.listen.length - 1].sprache : "en");
+    const name = dateiname.replace(/\.(csv|tsv|txt)$/i, "").replace(/[_]+/g, " ").slice(0, 60);
+    const optionen = Object.entries(SPRACHEN).map(([k, v]) => `<option value="${k}"${k === sprache ? " selected" : ""}>${esc(v.name)}</option>`).join("");
+    this.dialog("Tabelle einlesen",
+      `<label class="feld"><span>Name der Liste</span><input type="text" id="tab-name" maxlength="80" value="${esc(name)}"></label>
+       <label class="feld"><span>Sprache</span><select id="tab-sprache">${optionen}</select></label>
+       <label><input type="checkbox" id="tab-kopf"${lesung.istKopf ? " checked" : ""}> Erste Zeile ist eine Überschrift</label>
+       <label><input type="checkbox" id="tab-tauschen"> Spalten tauschen (Deutsch steht vorne)</label>
+       <p class="dezent klein" id="tab-anzahl"></p>
+       <table class="tabelle tab-vorschau"><thead><tr><th>Fremdsprache</th><th>Deutsch</th><th>Zusatz</th></tr></thead>
+         <tbody id="tab-vorschau"></tbody></table>`,
+      [{ text: "Abbrechen" }, { text: "Als neue Liste übernehmen", primaer: true, aktion: () => {
+        const l = Daten.liste({ name: $("tab-name").value.trim() || name || "Eingelesene Liste", sprache: $("tab-sprache").value,
+          karten: Tabelle.karten(lesung, $("tab-kopf").checked, $("tab-tauschen").checked) }, false);
+        l.id = neueId();
+        this.uebernimm(l);
+      } }]);
+    const vorschau = () => {
+      const karten = Tabelle.karten(lesung, $("tab-kopf").checked, $("tab-tauschen").checked);
+      $("tab-anzahl").textContent = `${karten.length} ${karten.length === 1 ? "Vokabel" : "Vokabeln"} erkannt – Vorschau der ersten:`;
+      $("tab-vorschau").innerHTML = karten.slice(0, 4).map(k =>
+        `<tr><td>${esc(k.fremd)}</td><td>${esc(k.deutsch)}</td><td>${esc(k.zusatz)}</td></tr>`).join("");
+    };
+    ["tab-kopf", "tab-tauschen"].forEach(id => $(id).addEventListener("change", vorschau));
+    vorschau();
   },
   async ladeAusLink() {
     const t = location.hash.match(/^#liste=([\w-]+)$/); if (!t) return;
@@ -809,8 +954,8 @@ const App = {
     const ohne = sprachen.filter(s => !Stimme.kann(s)).map(s => SPRACHEN[s].name);
     const eigen = this.zaehleMedien().eigen;
     $("vorlesen").disabled = ohne.length === sprachen.length && !eigen;
-    $("vorlesen-hinweis").textContent = !Stimme.verfuegbar && !eigen ? "Dieser Browser kann nicht vorlesen."
-      : ohne.length ? `Für ${ohne.join(" und ")} gibt es auf diesem Gerät keine Stimme${eigen ? " – nur eigene Aufnahmen werden abgespielt" : ""}.`
+    const gruende = sprachen.filter(s => !Stimme.kann(s)).map(s => Stimme.grund(s)).join(" ");
+    $("vorlesen-hinweis").textContent = ohne.length ? gruende + (eigen ? " Eigene Aufnahmen werden abgespielt." : "")
       : eigen ? "Abgespielt wird die eigene Aufnahme, sonst die Stimme des Geräts." : "Vorgelesen wird mit der Stimme des Geräts.";
     if (!$("ansicht-einstellungen").hidden) this.zeigeRichtungHinweis();
   },
@@ -859,6 +1004,7 @@ const App = {
   },
   frage() { return this.runde.fragen[this.runde.nr]; },
   zeigeFrage() {
+    this.verstumme();                                      // was von der letzten Frage noch läuft, endet hier
     const r = this.runde, f = this.frage(), e = this.d.einstellungen, k = f.karte, richtung = f.richtung;
     const sprache = f.liste.sprache, sName = SPRACHEN[sprache].name, fremdName = sprache === "xx" ? "Fremdsprache" : sName;
     const zeigeFremd = richtung === "fd", fremdAntwort = !zeigeFremd;
@@ -970,7 +1116,12 @@ const App = {
   zeigeHinweise() {
     const api = window.browserwerkzeuge, jetzt = Date.now();
     const daten = this.d.listen.some(l => l.karten.length);
-    $("hinweis-app").hidden = !api || api.istApp() || !daten || jetzt - this.d.hinweisAppAus < 7 * TAG;
+    // gleich beim ersten Öffnen zeigen: Auf iPad und iPhone hat die installierte App einen eigenen Speicher
+    $("hinweis-app").hidden = !api || api.istApp() || jetzt - this.d.hinweisAppAus < 7 * TAG;
+    $("hinweis-app-umzug").textContent = daten
+      ? "Auf iPad und iPhone hat die App einen eigenen Speicher. Vorhandene Listen samt Lernstand nimmt man mit: " +
+        "hier unten „Daten sichern“, dann in der App „Daten laden“."
+      : "Am besten gleich jetzt, vor den ersten Listen: Auf iPad und iPhone hat die App einen eigenen Speicher.";
     const seit = this.d.gesichert || this.d.angelegt, tage = Math.floor((jetzt - seit) / TAG);
     const faellig = daten && tage >= 14 && jetzt - this.d.hinweisSicherungAus > 3 * TAG;
     $("hinweis-sicherung").hidden = !api || !faellig;
@@ -987,7 +1138,7 @@ const App = {
     klick("btn-beispiel", async () => { const l = await Weitergabe.alsListe(BEISPIEL); this.uebernimm(l); this.oeffneListe(l.id); });
     klick("btn-datei-oeffnen", () => this.oeffneDatei());
     klick("btn-ueben", () => this.zeigeEinstellungen([...this.gewaehlt]));
-    klick("btn-auswahl-datei", () => this.teileAuswahl());
+    klick("btn-auswahl-datei", ev => this.beschaeftigt(ev.currentTarget, () => this.teileAuswahl()));
     $("listen").addEventListener("click", ev => {
       const li = ev.target.closest("li"); if (!li) return;
       if (ev.target.closest("[data-ueben]")) this.zeigeEinstellungen([li.dataset.id]);
@@ -1021,7 +1172,7 @@ const App = {
     $("btn-einfuegen").addEventListener("click", () => this.fuegeEin());
     $("btn-liste-ueben").addEventListener("click", () => this.zeigeEinstellungen([this.offen.id]));
     $("btn-teilen-link").addEventListener("click", () => this.teileLink());
-    $("btn-teilen-datei").addEventListener("click", () => this.teileDatei());
+    $("btn-teilen-datei").addEventListener("click", ev => this.beschaeftigt(ev.currentTarget, () => this.teileDatei()));
     $("btn-liste-loeschen").addEventListener("click", () => this.loescheListe());
     $("btn-lernstand-zurueck").addEventListener("click", () => this.setzeLernstandZurueck());
     this.bindeMedien();
@@ -1045,7 +1196,7 @@ const App = {
     }));
     $("md-suche").addEventListener("input", ev => this.sucheSymbol(ev.target.value));
     $("md-aufnehmen").addEventListener("click", () => this.nimmAuf());
-    $("md-abspielen").addEventListener("click", () => this.spreche(this.mk, this.offen.sprache));
+    $("md-abspielen").addEventListener("click", () => this.spieleOderStoppe(this.mk, this.offen.sprache));
     $("md-ton-weg").addEventListener("click", () => {
       delete $("md-ton-hinweis").dataset.fest;
       this.setzeMedium({ ton: "" });
@@ -1065,7 +1216,7 @@ const App = {
     $("btn-gewusst").addEventListener("click", () => this.entscheide(true));
     $("btn-nicht-gewusst").addEventListener("click", () => this.entscheide(false));
     ["btn-frage-vorlesen", "btn-loesung-vorlesen", "btn-hoeren"].forEach(id =>
-      $(id).addEventListener("click", () => { const f = this.frage(); this.spreche(f.karte, f.liste.sprache); }));
+      $(id).addEventListener("click", () => { const f = this.frage(); this.spieleOderStoppe(f.karte, f.liste.sprache); }));
     document.querySelectorAll("[name=richtung]").forEach(c => c.addEventListener("change", () => this.zeigeRichtungHinweis()));
     $("btn-abbrechen").addEventListener("click", () => this.zeigeListen());
     $("btn-falsche-ueben").addEventListener("click", () => this.uebeFalsche());

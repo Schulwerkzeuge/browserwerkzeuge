@@ -3,12 +3,12 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=c64ca77c1d" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=4b5bb26a01" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <title>Vokabeltrainer</title>
-<link rel="stylesheet" href="vokabeln.css?v=b843fb2646">
+<link rel="stylesheet" href="vokabeln.css?v=ba2308a83e">
 <style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
 <!-- pwa -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -33,8 +33,10 @@
 <main>
   <!-- Hinweise: als App installieren, an Sicherung erinnern -->
   <section id="hinweis-app" class="hinweis" hidden>
-    <p><strong>Tipp: Als App installieren.</strong> Die Listen werden nur auf diesem Gerät gespeichert. Läuft der Trainer
-      im normalen Browser-Fenster, kann der Browser – vor allem Safari auf iPad und iPhone – sie nach einigen Tagen ohne Nutzung löschen.</p>
+    <p><strong>Empfohlen: als App installieren.</strong> Die Listen liegen nur auf diesem Gerät. Im normalen Browser-Fenster
+      kann der Browser sie nach einigen Tagen ohne Nutzung löschen, vor allem Safari auf iPad und iPhone. Als App läuft der Trainer
+      außerdem ohne Internet.</p>
+    <p id="hinweis-app-umzug"></p>
     <div class="zeile"><button type="button" class="primaer" id="btn-installieren">Als App installieren</button>
       <button type="button" id="btn-hinweis-app-zu">Später</button></div>
   </section>
@@ -52,7 +54,8 @@
       <button type="button" id="btn-datei-oeffnen">Liste öffnen …</button>
     </div>
     <div id="leer-hinweis" class="leer" hidden>
-      <p>Noch keine Liste. Am besten die Vokabeln der aktuellen Lektion selbst eintippen – schon das Eintippen hilft beim Lernen.</p>
+      <p>Noch keine Liste. Am besten die Vokabeln der aktuellen Lektion selbst eintippen – schon das Eintippen hilft beim Lernen.
+        Eine Tabelle (CSV aus Excel, Numbers oder einem anderen Vokabeltrainer) lässt sich mit „Liste öffnen …“ einlesen.</p>
       <div class="zeile"><button type="button" id="btn-erste-liste" class="primaer">Erste Liste anlegen</button>
         <button type="button" id="btn-beispiel">Beispielliste ansehen</button></div>
     </div>
@@ -148,9 +151,9 @@
     <div class="karte" id="karte">
       <p class="frage-richtung dezent klein" id="frage-richtung"></p>
       <div class="frage-bild" id="frage-bild" hidden></div>
-      <button type="button" id="btn-hoeren" class="hoeren" hidden>🔊 Anhören</button>
+      <button type="button" id="btn-hoeren" class="hoeren" data-ruhe-label="Anhören" hidden>🔊 Anhören</button>
       <div class="frage"><span id="frage-text" lang=""></span>
-        <button type="button" id="btn-frage-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Vorlesen" hidden>🔊</button></div>
+        <button type="button" id="btn-frage-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Vorlesen" data-ruhe-label="Vorlesen" hidden>🔊</button></div>
       <div id="tipp-bereich">
         <label for="antwort" class="unsichtbar">Antwort</label>
         <input type="text" id="antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
@@ -162,7 +165,7 @@
       <div id="ergebnis" class="ergebnis" aria-live="polite" hidden>
         <p id="ergebnis-urteil" class="urteil"></p>
         <p class="loesung"><span id="ergebnis-loesung"></span>
-          <button type="button" id="btn-loesung-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Lösung vorlesen" hidden>🔊</button></p>
+          <button type="button" id="btn-loesung-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Lösung vorlesen" data-ruhe-label="Lösung vorlesen" hidden>🔊</button></p>
         <p id="ergebnis-deutsch" class="bedeutung"></p>
         <p id="ergebnis-zusatz" class="dezent"></p>
         <div class="zeile mitte" id="knoepfe-weiter"><button type="button" id="btn-weiter" class="primaer">Weiter</button></div>
@@ -206,7 +209,7 @@
 </main>
 
 <footer>
-  Vokabeltrainer · Version 1.2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Vokabeltrainer · Version 1.3.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -249,7 +252,7 @@
   <div class="zeile md-fuss"><span class="wachsen"></span><button type="button" class="primaer" id="md-fertig">Fertig</button></div>
 </dialog>
 
-<script src="medien.js?v=de6dda139f"></script>
-<script src="vokabeln.js?v=fc4cbb8116"></script>
+<script src="medien.js?v=86f40f7056"></script>
+<script src="vokabeln.js?v=4de4dfdfb5"></script>
 </body>
 </html>
