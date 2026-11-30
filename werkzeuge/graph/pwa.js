@@ -1,4 +1,4 @@
-/* Browserwerkzeuge · pwa.js · Version 2.3.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · pwa.js · Version 2.4.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
  * Macht ein Tool als Web-App installierbar und offline nutzbar und ergänzt in der Fußzeile:
  *   „Als App installieren“ · „Daten sichern“ · „Daten laden“ · „Daten löschen“
@@ -26,6 +26,10 @@
  *   window.browserwerkzeugeZusatz = { beschreibung(): Promise<string[]>,   // Zeilen für die Liste im Dialog
  *                                     sichern(): Promise<object>, laden(daten): Promise, loeschen(): Promise };
  * Die Daten stehen in der Sicherungsdatei unter „zusatz“; Laden übergibt sie dem Tool, das sie selbst prüft.
+ *
+ * Für Tools (seit 2.4.0): window.browserwerkzeuge = { sichern(), installieren(), istApp() } öffnet dieselben Dialoge
+ * wie die Knöpfe in der Fußzeile. Nach dem Erstellen einer Sicherungsdatei wird auf document das Ereignis
+ * „browserwerkzeuge-gesichert“ ausgelöst – damit kann ein Tool z. B. an eine fällige Sicherung erinnern.
  */
 (function () {
   "use strict";
@@ -207,8 +211,9 @@
     const name = `browserwerkzeuge-daten-${TOOL}-${heute.getFullYear()}-${zwei(heute.getMonth() + 1)}-${zwei(heute.getDate())}.json`;
     const datei = new File([inhalt], name, { type: "application/json" });
     // iPad/iPhone: Teilen-Menü („In Dateien sichern“, AirDrop …); sonst normaler Download
+    const gesichert = () => document.dispatchEvent(new CustomEvent("browserwerkzeuge-gesichert"));
     if (istIOS && navigator.canShare && navigator.canShare({ files: [datei] })) {
-      try { await navigator.share({ files: [datei], title: name }); return; }
+      try { await navigator.share({ files: [datei], title: name }); gesichert(); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
     const a = document.createElement("a");
@@ -216,6 +221,7 @@
     a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    gesichert();
   }
 
   function lade() {
@@ -408,6 +414,7 @@
     fuss.appendChild(leiste);
   }
 
+  window.browserwerkzeuge = { sichern: sichere, installieren: installiere, istApp };
   const start = () => { ruecklink(); baueLeiste(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
