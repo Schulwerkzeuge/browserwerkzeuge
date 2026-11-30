@@ -24,7 +24,7 @@ Alle Werkzeuge liegen nebeneinander im Ordner `werkzeuge/`. Jedes ist ein eigens
 | `er` | ER-Editor | Informatikunterricht | ER-Modelle in Chen-Notation, Überführung ins relationale Schema mit SQL-Gerüst |
 | `gruppen` | Zufall & Gruppen | Lehrkräfte | Fair drannehmen, Gruppen bilden (auch mit „nicht zusammen“ und Rollen), Zufallszahlen, Würfel |
 | `tafel` | Tafel | Lehrkräfte | Arbeitsphasen am Beamer: Restzeit (groß, klein oder ausgeblendet), Aufgabe, Bild, Sozialform, Material als QR-Code, Lärmampel |
-| `vokabeln` | Vokabeltrainer | Lernende | Eigene Vokabellisten (Englisch, Französisch, Latein, Spanisch, andere), Abfrage in beiden Richtungen mit Tippen oder Karteikarte, Karteikasten mit wachsenden Abständen, Vorlesen, Weitergabe als Link oder Datei |
+| `vokabeln` | Vokabeltrainer | Lernende | Eigene Vokabellisten (Englisch, Französisch, Latein, Spanisch, andere), Abfrage in beiden Richtungen, nach Bild oder als Diktat, mit Tippen oder Karteikarte, Karteikasten mit wachsenden Abständen, eigene Fotos, Symbole und Aufnahmen, Vorlesen, Weitergabe als Link oder Datei |
 | `sitzplan` | Sitzplan | Lehrkräfte | Tische anordnen, Namen setzen oder verteilen, mehrere Pläne je Klasse, Druck aus Lehrkraftsicht |
 | `gutachten` | Gutachten-Generator | Ausbildungslehrkräfte | Textentwürfe für Gutachten zu Lehramtsanwärterinnen und -anwärtern, ODT-Export |
 | `anleitung` | Anleitung für Lehrkräfte | Lehrkräfte | Anleitung zu Zufall & Gruppen, Tafel, Sitzplan, QR-Codes, Passwort- und Gutachten-Generator, zum Lesen oder Ausdrucken |
@@ -114,7 +114,7 @@ Legen Sie Ihr Logo als `logo.svg` (oder `logo.png`) in den Ordner des QR-Generat
 Wenn Ihr Webserver es erlaubt, sollte er für die Werkzeuge diese Kopfzeilen senden:
 
 - `Content-Security-Policy`: nur eigene Quellen (siehe unten)
-- `Permissions-Policy`: Kamera, Mikrofon und Standort aus – das Mikrofon nur für die Tafel (Lärmampel)
+- `Permissions-Policy`: Kamera, Mikrofon und Standort aus – das Mikrofon nur für die Tafel (Lärmampel) und den Vokabeltrainer (eigene Aufnahmen)
 - `Cache-Control: no-cache`, damit neue Versionen sofort ankommen (offline hilft der Service Worker)
 - `X-Content-Type-Options: nosniff` und `Referrer-Policy: same-origin`
 - Endung `.webmanifest` als `application/manifest+json`
@@ -126,6 +126,7 @@ Beispiel für nginx (getestet mit nginx 1.24):
 map $uri $bw_permissions {
     default         "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
     ~/tafel/        "camera=(), microphone=(self), geolocation=(), payment=(), usb=()";
+    ~/vokabeln/     "camera=(), microphone=(self), geolocation=(), payment=(), usb=()";
 }
 
 # im server-Block:
