@@ -73,6 +73,11 @@ table.vokabeln tr.neu input{border-style:dashed}
 button.klein-knopf{min-height:32px;padding:2px 9px}
 .zeichen-leiste{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 .zeichen-leiste button{min-width:38px;min-height:36px;padding:2px 6px}
+button.medien-knopf{display:inline-flex;align-items:center;gap:2px;margin-right:6px;font-size:.85rem;color:var(--dezent);width:78px;justify-content:center;padding:2px 4px}
+button.medien-knopf.mit{color:var(--text)}
+button.medien-knopf img{width:30px;height:30px;object-fit:cover;border-radius:4px;display:block}
+button.medien-knopf .symbol{font-size:1.45rem;line-height:1}
+button.medien-knopf .ton{font-size:.95rem}
 details.einfuegen{margin-top:10px}
 details summary{cursor:pointer;color:var(--akzent)}
 
@@ -105,10 +110,32 @@ button.vorlesen{border-radius:50%;width:44px;height:44px;padding:0;font-size:1.2
 .ergebnis p:empty{display:none}
 .falsch-liste{padding-left:20px}
 
+.frage-bild{margin:8px auto 4px;display:flex;justify-content:center}
+.frage-bild img{max-width:100%;max-height:min(260px,36vh);border-radius:8px;border:1px solid var(--rand)}
+.frage-bild .symbol{font-size:clamp(4rem,14vw,6.5rem);line-height:1.15}
+button.hoeren{font-size:1.25rem;padding:12px 26px;margin:10px 0 18px;min-height:56px}
+.bedeutung{font-size:1.1rem;margin:2px 0 6px}
+
 /* Dialog */
 dialog{border:1px solid var(--rand);border-radius:10px;background:var(--flaeche);color:var(--text);max-width:min(520px,92vw);padding:18px 20px}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog textarea{font-size:.85rem}
+/* Bild und Ton */
+#medien-dialog{width:min(560px,94vw);max-height:92vh;overflow-y:auto}
+#medien-dialog h3{font-size:1rem;margin:0 0 6px}
+.md-vokabel{font-weight:600;margin:2px 0 10px;overflow-wrap:anywhere}
+.md-teil{border-top:1px solid var(--rand);padding:10px 0 4px}
+.md-bild{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.md-vorschau{width:120px;height:120px;border:1px dashed var(--rand-feld);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;text-align:center}
+.md-vorschau img{width:100%;height:100%;object-fit:cover}
+.md-vorschau .symbol{font-size:4.2rem;line-height:1}
+.md-knoepfe{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.symbol-raster{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+button.symbol-knopf{font-size:1.6rem;line-height:1;width:48px;height:48px;padding:0}
+button.symbol-knopf[aria-pressed="true"]{border:3px solid var(--akzent);background:var(--akzent-hell)}
+.md-fuss{position:sticky;bottom:-18px;background:var(--flaeche);border-top:1px solid var(--rand);margin:0 -20px -18px;padding:8px 20px 12px}
+#md-aufnehmen.aufnahme{background:var(--rot);border-color:var(--rot);color:var(--auf-akzent)}
+input[type=search]{padding:7px 9px;border:1px solid var(--rand-feld);border-radius:6px;background:var(--flaeche);width:100%}
 
 @media (max-width:640px){
   main{padding:0 10px}

@@ -6,3 +6,9 @@ Erstellt mit KI-Unterstützung.
 
 Lizenziert unter der Apache License, Version 2.0 (siehe LICENSE).
 https://github.com/Schulwerkzeuge/browserwerkzeuge
+
+Bestandteile Dritter
+--------------------
+werkzeuge/vokabeln/symbole.js: Emoji-Namen und Stichwörter aus emojibase-data 18.0.0
+(MIT License, Copyright (c) 2017-2019 Miles Johnson) und Unicode CLDR (Unicode License v3,
+Copyright © 2001–2026 Unicode, Inc.). Lizenztexte: werkzeuge/vokabeln/symbole-lizenzen.txt

@@ -3,12 +3,12 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- pwa --><script src="pwa.js?v=1d886b26be" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=7b8e238525" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <title>Vokabeltrainer</title>
-<link rel="stylesheet" href="vokabeln.css?v=b9f25db9e5">
+<link rel="stylesheet" href="vokabeln.css?v=aae3f013ec">
 <style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
 <!-- pwa -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -76,7 +76,7 @@
     <p class="dezent klein" id="liste-tipp"></p>
     <div class="tabelle-rahmen">
       <table class="vokabeln" aria-describedby="liste-tipp">
-        <thead><tr><th scope="col" id="kopf-fremd">Fremdsprache</th><th scope="col">Deutsch</th><th scope="col">Zusatz <span class="dezent">(freiwillig)</span></th><th scope="col"><span class="unsichtbar">Lernstand und Löschen</span></th></tr></thead>
+        <thead><tr><th scope="col" id="kopf-fremd">Fremdsprache</th><th scope="col">Deutsch</th><th scope="col">Zusatz <span class="dezent">(freiwillig)</span></th><th scope="col"><span class="unsichtbar">Bild und Ton, Lernstand, Löschen</span></th></tr></thead>
         <tbody id="zeilen"></tbody>
       </table>
     </div>
@@ -109,10 +109,12 @@
     <p id="einstellungen-listen" class="dezent"></p>
     <div class="optionen">
       <fieldset>
-        <legend>Richtung</legend>
-        <label><input type="radio" name="richtung" value="fd"> <span data-sprache-name>Fremdsprache</span> → Deutsch</label>
-        <label><input type="radio" name="richtung" value="df"> Deutsch → <span data-sprache-name>Fremdsprache</span></label>
-        <label><input type="radio" name="richtung" value="mix"> gemischt</label>
+        <legend>Abfragen als</legend>
+        <label><input type="checkbox" name="richtung" value="fd"> <span data-sprache-name>Fremdsprache</span> → Deutsch</label>
+        <label><input type="checkbox" name="richtung" value="df"> Deutsch → <span data-sprache-name>Fremdsprache</span></label>
+        <label><input type="checkbox" name="richtung" value="bf"> Bild → <span data-sprache-name>Fremdsprache</span></label>
+        <label><input type="checkbox" name="richtung" value="hf"> Hören → <span data-sprache-name>Fremdsprache</span> (Diktat)</label>
+        <p class="dezent klein" id="richtung-hinweis"></p>
       </fieldset>
       <fieldset>
         <legend>Antworten</legend>
@@ -126,7 +128,8 @@
         <label class="feld-zeile">Höchstens <select id="umfang"><option value="10">10</option><option value="20">20</option><option value="40">40</option><option value="0">alle</option></select> Vokabeln</label>
       </fieldset>
       <fieldset>
-        <legend>Hören</legend>
+        <legend>Bild und Ton</legend>
+        <label><input type="checkbox" id="bild-zeigen"> Bild oder Symbol zur Frage zeigen</label>
         <label><input type="checkbox" id="vorlesen"> Fremdsprache automatisch vorlesen</label>
         <p class="dezent klein" id="vorlesen-hinweis"></p>
       </fieldset>
@@ -143,6 +146,8 @@
     </div>
     <div class="karte" id="karte">
       <p class="frage-richtung dezent klein" id="frage-richtung"></p>
+      <div class="frage-bild" id="frage-bild" hidden></div>
+      <button type="button" id="btn-hoeren" class="hoeren" hidden>🔊 Anhören</button>
       <div class="frage"><span id="frage-text" lang=""></span>
         <button type="button" id="btn-frage-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Vorlesen" hidden>🔊</button></div>
       <div id="tipp-bereich">
@@ -157,6 +162,7 @@
         <p id="ergebnis-urteil" class="urteil"></p>
         <p class="loesung"><span id="ergebnis-loesung"></span>
           <button type="button" id="btn-loesung-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Lösung vorlesen" hidden>🔊</button></p>
+        <p id="ergebnis-deutsch" class="bedeutung"></p>
         <p id="ergebnis-zusatz" class="dezent"></p>
         <div class="zeile mitte" id="knoepfe-weiter"><button type="button" id="btn-weiter" class="primaer">Weiter</button></div>
         <div class="zeile mitte" id="knoepfe-fast" hidden>
@@ -187,16 +193,18 @@
     <summary>So funktioniert der Karteikasten</summary>
     <p>Jede Vokabel liegt – für jede Richtung getrennt – in einem von fünf Fächern. Neue Vokabeln sind sofort fällig. Gewusst: Die Vokabel
       rückt ein Fach weiter und kommt erst später wieder dran (Fach 1 nach einem Tag, dann nach 2, 4, 8 und 16 Tagen). Nicht gewusst: zurück in
-      Fach 1, am nächsten Tag ist sie wieder fällig. Wer täglich die fälligen Vokabeln übt, wiederholt also genau das, was gerade nötig ist.</p>
+      Fach 1, am nächsten Tag ist sie wieder fällig. Wer täglich die fälligen Vokabeln übt, wiederholt also genau das, was gerade nötig ist.
+      „Bild → Fremdsprache“ und „Hören → Fremdsprache“ haben jeweils einen eigenen Stand.</p>
     <p>Beim Eintippen zählen Groß- und Kleinschreibung nicht. Mehrere Bedeutungen trennt man mit Komma oder Semikolon; eine davon genügt.
       Teile in Klammern dürfen fehlen, z. B. bei <span class="mono">(to) feed</span>. Im Deutschen darf der Artikel fehlen, in der Fremdsprache nicht – dort gehört er zum Lernen dazu.
       Bei kleinen Tippfehlern fragt der Trainer nach, ob die Antwort zählen soll – ehrlich bleiben lohnt sich.</p>
-    <p>Alles bleibt auf diesem Gerät. Eine Liste lässt sich als Link oder Datei weitergeben; dabei wird nur die Liste weitergegeben, nicht der Lernstand.</p>
+    <p>Alles bleibt auf diesem Gerät. Eine Liste lässt sich als Link oder Datei weitergeben; dabei wird nur die Liste weitergegeben, nicht der Lernstand.
+      Eigene Fotos und Aufnahmen gehen nur in der Datei mit, Symbole auch im Link.</p>
   </details>
 </main>
 
 <footer>
-  Vokabeltrainer · Version 1.0.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Vokabeltrainer · Version 1.1.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -206,6 +214,40 @@
   <div class="zeile" id="dialog-knoepfe"></div>
 </dialog>
 
-<script src="vokabeln.js?v=e858fcf61c"></script>
+<!-- Bild und Ton zu einer Vokabel -->
+<dialog id="medien-dialog" aria-labelledby="md-titel">
+  <h2 id="md-titel">Bild und Ton</h2>
+  <p id="md-vokabel" class="md-vokabel"></p>
+  <div class="md-teil">
+    <h3>Bild</h3>
+    <div class="md-bild">
+      <div id="md-vorschau" class="md-vorschau"></div>
+      <div class="md-knoepfe">
+        <button type="button" id="md-foto">Foto aufnehmen oder auswählen …</button>
+        <button type="button" id="md-bild-weg">Bild entfernen</button>
+      </div>
+    </div>
+    <p class="dezent klein" id="md-symbole-titel">Passende Symbole</p>
+    <div id="md-symbole" class="symbol-raster"></div>
+    <label class="feld"><span>Anderes Symbol suchen</span>
+      <input type="search" id="md-suche" autocomplete="off" spellcheck="false" placeholder="z. B. Hund, Haus, Sonne"></label>
+    <div id="md-treffer" class="symbol-raster"></div>
+    <p class="dezent klein">Fotos bleiben auf diesem Gerät – nur „Als Datei speichern“ und „Daten sichern“ nehmen sie mit.
+      Bitte keine Personen fotografieren, die nicht einverstanden sind.</p>
+  </div>
+  <div class="md-teil">
+    <h3>Aussprache</h3>
+    <div class="zeile">
+      <button type="button" id="md-aufnehmen">● Aufnehmen</button>
+      <button type="button" id="md-abspielen">▶ Anhören</button>
+      <button type="button" id="md-ton-weg">Aufnahme entfernen</button>
+    </div>
+    <p class="dezent klein" id="md-ton-hinweis" aria-live="polite"></p>
+  </div>
+  <div class="zeile md-fuss"><span class="wachsen"></span><button type="button" class="primaer" id="md-fertig">Fertig</button></div>
+</dialog>
+
+<script src="medien.js?v=de6dda139f"></script>
+<script src="vokabeln.js?v=77e00a2cc4"></script>
 </body>
 </html>

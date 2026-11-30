@@ -2,6 +2,8 @@
  *
  * Lernende legen eigene Vokabellisten an und üben sie: Richtung wählbar, Antwort eintippen oder Karte umdrehen,
  * Karteikasten mit fünf Fächern und wachsenden Abständen, Vorlesen mit der Sprachausgabe des Geräts.
+ * Zu jeder Vokabel lassen sich ein Foto oder Symbol und eine eigene Aufnahme speichern (medien.js);
+ * dann gibt es auch die Abfrage „Bild → Fremdsprache“ und das Diktat „Hören → Fremdsprache“.
  * Listen lassen sich als Link oder Datei weitergeben (ohne Lernstand). Alles bleibt im Browser.
  *
  * Inhalt:  Grundlagen · Sprachen · Antwort prüfen · Karteikasten · Daten prüfen · Weitergeben · Vorlesen
@@ -16,6 +18,9 @@ const FORMAT = "browserwerkzeuge-vokabeln";          // alle Listen samt Lernsta
 const LISTEN_FORMAT = "browserwerkzeuge-vokabelliste"; // eine Liste ohne Lernstand (Link, Datei)
 const TAG = 24 * 60 * 60 * 1000;
 const GRENZEN = { listen: 200, karten: 2000, text: 200 };
+const RICHTUNGEN = ["fd", "df", "bf", "hf"];          // Fremd → Deutsch, Deutsch → Fremd, Bild → Fremd, Hören → Fremd
+// Symbol: ein Emoji (auch zusammengesetzt), nie HTML-Zeichen oder Steuerzeichen
+const SYMBOL = /^(?=.*(\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3))[^\s<>&"'\u0000-\u001f]{1,16}$/u;
 const LOESCHKNOPF = '<button type="button" class="klein-knopf" data-loeschen aria-label="Vokabel löschen" title="Vokabel löschen">✕</button>';
 
 const $ = id => document.getElementById(id);
@@ -118,12 +123,13 @@ const Pruefung = {
  */
 const Kasten = {
   INTERVALLE: [0, 1, 2, 4, 8, 16],
+  leer: () => ({ fd: null, df: null, bf: null, hf: null }),
   faellig: (stand, jetzt = Date.now()) => !stand || !stand.faellig || stand.faellig <= jetzt,
   nachAntwort(stand, gewusst, jetzt = Date.now()) {
     const fach = gewusst ? Math.min(5, ((stand && stand.fach) || 0) + 1) : 1;
     return { fach, faellig: tagesbeginn(jetzt) + this.INTERVALLE[fach] * TAG };
   },
-  // Anteil gelernter Karten (Fach 4 oder 5) über beide Richtungen
+  // Anteil gelernter Karten (Fach 4 oder 5) über die beiden Hauptrichtungen; Bild und Hören sind Zugaben
   gelernt(karten) {
     if (!karten.length) return 0;
     let n = 0;
@@ -147,9 +153,13 @@ const Daten = {
   karte(k, mitStand) {
     k = k && typeof k === "object" ? k : {};
     const stand = mitStand && k.stand && typeof k.stand === "object" ? k.stand : {};
+    const medium = m => typeof m === "string" && MEDIEN_ID.test(m) ? m : "";
+    const s = {};
+    RICHTUNGEN.forEach(r => { s[r] = this.stand(stand[r]); });
     return { id: typeof k.id === "string" && /^[\w-]{1,40}$/.test(k.id) ? k.id : neueId(),
       fremd: this.text(k.fremd), deutsch: this.text(k.deutsch), zusatz: this.text(k.zusatz),
-      stand: { fd: this.stand(stand.fd), df: this.stand(stand.df) } };
+      bild: medium(k.bild), ton: medium(k.ton), symbol: typeof k.symbol === "string" && SYMBOL.test(k.symbol) ? k.symbol : "",
+      stand: s };
   },
   liste(l, mitStand) {
     l = l && typeof l === "object" ? l : {};
@@ -159,6 +169,12 @@ const Daten = {
     return { id: typeof l.id === "string" && /^[\w-]{1,40}$/.test(l.id) ? l.id : neueId(),
       name: this.text(l.name, 80) || "Liste", sprache: SPRACHEN[l.sprache] ? l.sprache : "en", karten };
   },
+  // Gewählte Abfragearten; aus Version 1.0 („richtung“: fd, df oder mix) übernommen
+  richtungen(e) {
+    const r = Array.isArray(e.richtungen) ? RICHTUNGEN.filter(x => e.richtungen.includes(x)) : [];
+    if (r.length) return r;
+    return e.richtung === "mix" ? ["fd", "df"] : RICHTUNGEN.includes(e.richtung) ? [e.richtung] : ["fd"];
+  },
   alles(d) {
     d = d && typeof d === "object" && d.format === FORMAT ? d : {};
     const e = d.einstellungen && typeof d.einstellungen === "object" ? d.einstellungen : {};
@@ -167,8 +183,9 @@ const Daten = {
     const ids = new Set();
     listen.forEach(l => { while (ids.has(l.id)) l.id = neueId(); ids.add(l.id); });
     return { format: FORMAT, version: 1, listen,
-      einstellungen: { richtung: wahl(e.richtung, ["fd", "df", "mix"], "fd"), antwort: wahl(e.antwort, ["tippen", "karte"], "tippen"),
-        auswahl: wahl(e.auswahl, ["faellig", "alle"], "faellig"), umfang: wahl(e.umfang, [10, 20, 40, 0], 20), vorlesen: !!e.vorlesen },
+      einstellungen: { richtungen: this.richtungen(e), antwort: wahl(e.antwort, ["tippen", "karte"], "tippen"),
+        auswahl: wahl(e.auswahl, ["faellig", "alle"], "faellig"), umfang: wahl(e.umfang, [10, 20, 40, 0], 20), vorlesen: !!e.vorlesen,
+        bildZeigen: !!e.bildZeigen },
       gesichert: this.zahl(d.gesichert), angelegt: this.zahl(d.angelegt) || Date.now(),
       hinweisAppAus: this.zahl(d.hinweisAppAus), hinweisSicherungAus: this.zahl(d.hinweisSicherungAus) };
   }
@@ -176,8 +193,29 @@ const Daten = {
 
 /* ================================================================== Weitergeben: Liste ohne Lernstand als Link oder Datei */
 const Weitergabe = {
+  // Link: Text und Symbole. Datei (Version 2): dazu Fotos und Aufnahmen als data:-Adressen unter „medien“.
   paket: liste => ({ format: LISTEN_FORMAT, version: 1, name: liste.name, sprache: liste.sprache,
-    karten: liste.karten.filter(k => k.fremd || k.deutsch).map(k => ({ fremd: k.fremd, deutsch: k.deutsch, zusatz: k.zusatz })) }),
+    karten: liste.karten.filter(k => k.fremd || k.deutsch).map(k => {
+      const aus = { fremd: k.fremd, deutsch: k.deutsch, zusatz: k.zusatz };
+      if (k.symbol) aus.symbol = k.symbol;
+      return aus;
+    }) }),
+  async paketMitMedien(liste) {
+    const p = this.paket(liste), medien = {};
+    const karten = liste.karten.filter(k => k.fremd || k.deutsch);
+    for (let i = 0; i < karten.length; i++) {
+      for (const art of ["bild", "ton"]) {
+        const id = karten[i][art];
+        if (!id) continue;
+        if (!(id in medien)) medien[id] = await Medien.alsDaten(id);
+        if (medien[id]) p.karten[i][art] = id;
+      }
+    }
+    Object.keys(medien).forEach(id => { if (!medien[id]) delete medien[id]; });
+    if (Object.keys(medien).length) { p.version = 2; p.medien = medien; }
+    return p;
+  },
+  hatMedien: liste => liste.karten.some(k => (k.fremd || k.deutsch) && (k.bild || k.ton)),
   b64: bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); },
   zuUrl: b => b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
   vonUrl: t => { t = t.replace(/-/g, "+").replace(/_/g, "/"); return Uint8Array.from(atob(t + "===".slice((t.length + 3) % 4)), c => c.charCodeAt(0)); },
@@ -197,12 +235,15 @@ const Weitergabe = {
     else if (text[0] !== "j") throw new Error("Format");
     return JSON.parse(new TextDecoder().decode(bytes));
   },
-  // Aus einer Datei oder einem Link wird immer eine neue Liste (nie überschrieben), ohne Lernstand
-  alsListe(d) {
+  // Aus einer Datei oder einem Link wird immer eine neue Liste (nie überschrieben), ohne Lernstand.
+  // Fotos und Aufnahmen nur aus Dateien; Verweise auf Medien, die nicht mitkamen, fallen weg.
+  async alsListe(d, mitMedien = false) {
     if (!d || d.format !== LISTEN_FORMAT) throw new Error("Format");
     const l = Daten.liste(d, false);
     l.id = neueId();
     if (!l.karten.length) throw new Error("leer");
+    const da = mitMedien ? await Medien.uebernimm(d.medien) : new Set();
+    l.karten.forEach(k => { if (!da.has(k.bild)) k.bild = ""; if (!da.has(k.ton)) k.ton = ""; });
     return l;
   }
 };
@@ -231,10 +272,12 @@ const Stimme = {
 
 /* ================================================================== Beispiel */
 const BEISPIEL = { format: LISTEN_FORMAT, version: 1, name: "Beispiel: At the zoo", sprache: "en", karten: [
-  { fremd: "zoo", deutsch: "der Zoo" }, { fremd: "animal", deutsch: "das Tier" }, { fremd: "(to) feed", deutsch: "füttern" },
-  { fremd: "zookeeper", deutsch: "der Tierpfleger, die Tierpflegerin" }, { fremd: "dangerous", deutsch: "gefährlich" },
-  { fremd: "giraffe", deutsch: "die Giraffe" }, { fremd: "(to) look forward to", deutsch: "sich freuen auf", zusatz: "I'm looking forward to the trip." },
-  { fremd: "cage", deutsch: "der Käfig" }, { fremd: "enclosure", deutsch: "das Gehege" }, { fremd: "(to) be afraid of", deutsch: "Angst haben vor" }] };
+  { fremd: "zoo", deutsch: "der Zoo", symbol: "🦁" }, { fremd: "animal", deutsch: "das Tier", symbol: "🐾" }, { fremd: "(to) feed", deutsch: "füttern" },
+  { fremd: "zookeeper", deutsch: "der Tierpfleger, die Tierpflegerin" }, { fremd: "dangerous", deutsch: "gefährlich", symbol: "⚠️" },
+  { fremd: "giraffe", deutsch: "die Giraffe", symbol: "🦒" },
+  { fremd: "(to) look forward to", deutsch: "sich freuen auf", zusatz: "I'm looking forward to the trip." },
+  { fremd: "cage", deutsch: "der Käfig" }, { fremd: "enclosure", deutsch: "das Gehege" },
+  { fremd: "(to) be afraid of", deutsch: "Angst haben vor", symbol: "😨" }] };
 
 /* ================================================================== Anwendung */
 const App = {
@@ -247,7 +290,7 @@ const App = {
     this.initDesign();
     let roh = null, gespeichert = null;
     try { roh = localStorage.getItem(SPEICHER); } catch (e) { this.ohneSpeicher = true; }
-    if (roh) { try { gespeichert = JSON.parse(roh); } catch (e) { this.sichereUnlesbares(roh); } }
+    if (roh) { try { gespeichert = JSON.parse(roh); } catch (e) { this.unlesbar = true; this.sichereUnlesbares(roh); } }
     this.d = Daten.alles(gespeichert);
     if (this.ohneSpeicher) this.meldung("Dieser Browser erlaubt kein Speichern (privates Fenster?) – die Listen gehen beim Schließen verloren.");
     this.fuelleSprachen();
@@ -258,6 +301,31 @@ const App = {
     window.addEventListener("hashchange", () => this.ladeAusLink());
     document.addEventListener("browserwerkzeuge-gesichert", () => { this.d.gesichert = Date.now(); this.speichere(); this.zeigeHinweise(); });
     if (Stimme.verfuegbar) speechSynthesis.addEventListener("voiceschanged", () => this.zeigeVorlesenHinweis());
+    this.meldeZusatzAn();
+    // Nicht aufräumen, wenn die Listen nicht lesbar waren – sonst gingen die Fotos der beiseitegelegten Listen verloren
+    if (!this.ohneSpeicher && !this.unlesbar) Medien.raeumeAuf(this.verweise());
+  },
+  // Alle Fotos und Aufnahmen, auf die eine Vokabel verweist
+  verweise() {
+    const v = new Set();
+    this.d.listen.forEach(l => l.karten.forEach(k => { if (k.bild) v.add(k.bild); if (k.ton) v.add(k.ton); }));
+    return v;
+  },
+  // Damit „Daten sichern / laden / löschen“ (pwa.js) auch Fotos und Aufnahmen erfassen
+  meldeZusatzAn() {
+    window.browserwerkzeugeZusatz = {
+      beschreibung: async () => {
+        const n = (await Medien.alleKennungen()).length;
+        return n ? [n === 1 ? "1 Foto oder Aufnahme (IndexedDB)" : `${n} Fotos und Aufnahmen (IndexedDB)`] : [];
+      },
+      sichern: async () => {
+        const medien = {};
+        for (const id of await Medien.alleKennungen()) { const d = await Medien.alsDaten(id); if (d) medien[id] = d; }
+        return { medien };
+      },
+      laden: async daten => { await Medien.uebernimm(daten && daten.medien); },
+      loeschen: async () => Medien.loesche(await Medien.alleKennungen())
+    };
   },
   // Kaputter Speicher: nicht überschreiben, sondern beiseitelegen (wie bei der Tafel)
   sichereUnlesbares(roh) {
@@ -274,7 +342,7 @@ const App = {
   },
   zeige(ansicht) {
     ["listen", "liste", "einstellungen", "abfrage", "ende"].forEach(a => { $("ansicht-" + a).hidden = a !== ansicht; });
-    if (ansicht !== "abfrage" && Stimme.verfuegbar) speechSynthesis.cancel();
+    if (ansicht !== "abfrage") this.verstumme();
     window.scrollTo(0, 0);
   },
   liste: id => App.d.listen.find(l => l.id === id),
@@ -346,9 +414,21 @@ const App = {
     const stand = Math.min(...punkte);
     tr.innerHTML = feld("fremd", k && k.fremd, neu ? "neue Vokabel" : "Fremdsprache") + feld("deutsch", k && k.deutsch, neu ? "Bedeutung" : "Deutsch") +
       feld("zusatz", k && k.zusatz, "Zusatz") +
-      `<td class="aktion">${neu ? "" : `<span class="punkte" title="Fach ${stand} von 5 (schwächere Richtung)">` +
+      `<td class="aktion">${neu ? "" : this.medienKnopf(k) + `<span class="punkte" title="Fach ${stand} von 5 (schwächere Richtung)">` +
         Array.from({ length: 5 }, (_, i) => `<i class="${i < stand ? "voll" : ""}"></i>`).join("") + "</span>" + LOESCHKNOPF}</td>`;
+    this.ladeVorschauen(tr);
     return tr;
+  },
+  // Knopf „Bild und Ton“: zeigt Foto oder Symbol und ob es eine Aufnahme gibt
+  medienKnopf(k) {
+    const bild = k.bild ? `<img data-medium="${esc(k.bild)}" alt="">` : k.symbol ? `<span class="symbol">${esc(k.symbol)}</span>` : "";
+    const was = [k.bild ? "Foto" : k.symbol ? "Symbol" : "", k.ton ? "Aufnahme" : ""].filter(Boolean).join(" und ");
+    const titel = was ? `Bild und Ton (${was})` : "Bild oder Ton hinzufügen";
+    return `<button type="button" class="klein-knopf medien-knopf${was ? " mit" : ""}" data-medien title="${titel}" aria-label="${titel}">` +
+      `${bild || '<span class="plus" aria-hidden="true">Bild/Ton</span>'}${k.ton ? '<span class="ton" aria-hidden="true">🔊</span>' : ""}</button>`;
+  },
+  ladeVorschauen(wurzel) {
+    wurzel.querySelectorAll("img[data-medium]").forEach(async img => { const u = await Medien.url(img.dataset.medium); if (u) img.src = u; });
   },
   zeigeZeilen() {
     const tbody = $("zeilen");
@@ -367,13 +447,13 @@ const App = {
       tr.dataset.id = k.id; tr.classList.remove("neu");
       tr.querySelector('[data-feld="fremd"]').placeholder = "Fremdsprache";
       tr.querySelector('[data-feld="deutsch"]').placeholder = "Deutsch";
-      tr.querySelector(".aktion").innerHTML = LOESCHKNOPF;
+      tr.querySelector(".aktion").innerHTML = this.medienKnopf(k) + LOESCHKNOPF;
       $("zeilen").appendChild(this.zeile(null, true));
     }
     const alt = k[input.dataset.feld];
     k[input.dataset.feld] = input.value.slice(0, GRENZEN.text);
     // Wer die Vokabel selbst ändert, fängt mit ihr neu an
-    if (input.dataset.feld !== "zusatz" && alt.trim() !== input.value.trim() && alt.trim()) k.stand = { fd: null, df: null };
+    if (input.dataset.feld !== "zusatz" && alt.trim() !== input.value.trim() && alt.trim()) k.stand = Kasten.leer();
     this.speichere();
   },
   loescheZeile(knopf) {
@@ -436,9 +516,127 @@ const App = {
     this.dialog("Lernstand zurücksetzen", "<p>Alle Vokabeln dieser Liste kommen wieder in Fach 0 und sind sofort fällig. Die Vokabeln selbst bleiben.</p>", [
       { text: "Abbrechen" },
       { text: "Zurücksetzen", gefahr: true, aktion: () => {
-        l.karten.forEach(k => { k.stand = { fd: null, df: null }; });
+        l.karten.forEach(k => { k.stand = Kasten.leer(); });
         this.speichere(); this.zeigeZeilen();
       } }]);
+  },
+
+  /* ---------------------------------------------------------------- Bild und Ton zu einer Vokabel */
+  oeffneMedien(knopf) {
+    const k = this.offen.karten.find(x => x.id === knopf.closest("tr").dataset.id);
+    if (!k) return;
+    this.mk = k;
+    $("md-vokabel").textContent = [k.fremd, k.deutsch].filter(Boolean).join(" – ") || "Neue Vokabel";
+    $("md-suche").value = ""; $("md-treffer").innerHTML = "";
+    $("md-ton-hinweis").textContent = "";
+    this.zeigeMedien();
+    $("medien-dialog").showModal();
+    $("md-foto").focus();
+    $("md-symbole").innerHTML = '<span class="dezent klein">Symbole werden geladen …</span>';
+    Symbole.lade().then(() => this.zeigeSymbole(), () => { $("md-symbole").textContent = "Die Symbole konnten nicht geladen werden."; });
+  },
+  zeigeMedien() {
+    const k = this.mk, v = $("md-vorschau");
+    if (k.bild) {
+      const img = document.createElement("img");
+      img.alt = "Foto zur Vokabel";
+      v.replaceChildren(img);
+      Medien.url(k.bild).then(u => { img.src = u; });
+    } else if (k.symbol) v.innerHTML = `<span class="symbol">${esc(k.symbol)}</span>`;
+    else v.innerHTML = '<span class="dezent klein">noch kein Bild</span>';
+    $("md-bild-weg").hidden = !k.bild && !k.symbol;
+    document.querySelectorAll("#md-symbole button, #md-treffer button")
+      .forEach(b => b.setAttribute("aria-pressed", String(b.dataset.symbol === k.symbol && !k.bild)));
+    const sprache = this.offen.sprache, stimme = Stimme.kann(sprache);
+    $("md-ton-weg").hidden = !k.ton;
+    $("md-abspielen").disabled = !k.ton && !stimme;
+    $("md-abspielen").textContent = k.ton ? "▶ Aufnahme anhören" : "▶ Gerätestimme anhören";
+    $("md-aufnehmen").disabled = !Aufnahme.moeglich();
+    if (!$("md-ton-hinweis").dataset.fest) {
+      $("md-ton-hinweis").textContent = !Aufnahme.moeglich() ? "Aufnehmen ist hier nicht möglich (Browser oder Einstellung der Website)."
+        : k.ton ? "Eine neue Aufnahme ersetzt die alte." : stimme ? "Ohne Aufnahme liest die Stimme des Geräts vor. Eine Aufnahme dauert höchstens 8 Sekunden."
+        : "Eine Aufnahme dauert höchstens 8 Sekunden.";
+    }
+  },
+  symbolKnoepfe: liste => liste.map(s => `<button type="button" class="symbol-knopf" data-symbol="${esc(s.zeichen)}" title="${esc(s.name)}" ` +
+    `aria-label="${esc(s.name)}" aria-pressed="false">${esc(s.zeichen)}</button>`).join(""),
+  zeigeSymbole() {
+    const treffer = Symbole.suche(Symbole.suchwoerter(this.mk, this.offen.sprache));
+    $("md-symbole").innerHTML = treffer.length ? this.symbolKnoepfe(treffer) : '<span class="dezent klein">Keine passenden Symbole gefunden – unten suchen.</span>';
+    this.zeigeMedien();
+  },
+  sucheSymbol(text) {
+    if (!Symbole.liste) return;
+    const woerter = Symbole.suchwoerter({ deutsch: text, fremd: text }, "en");
+    const treffer = Symbole.suche(woerter, 16);
+    $("md-treffer").innerHTML = !text.trim() ? "" : treffer.length ? this.symbolKnoepfe(treffer) : '<span class="dezent klein">Nichts gefunden.</span>';
+    this.zeigeMedien();
+  },
+  setzeMedium(aenderung) {
+    Object.assign(this.mk, aenderung);
+    this.speichere();
+    const tr = [...$("zeilen").rows].find(z => z.dataset.id === this.mk.id);
+    if (tr) {
+      const alt = tr.querySelector("[data-medien]");
+      alt.insertAdjacentHTML("beforebegin", this.medienKnopf(this.mk));
+      alt.remove();
+      this.ladeVorschauen(tr);
+    }
+    this.zeigeMedien();
+  },
+  waehleFoto() {
+    const eingabe = document.createElement("input");
+    eingabe.type = "file"; eingabe.accept = "image/*";
+    eingabe.addEventListener("change", async () => {
+      const f = eingabe.files[0]; if (!f) return;
+      $("md-vorschau").innerHTML = '<span class="dezent klein">Foto wird übernommen …</span>';
+      try { this.setzeMedium({ bild: await Medien.lege(await Medien.bildAus(f)), symbol: "" }); }
+      catch (e) { this.meldung(e.message || "Das Bild konnte nicht übernommen werden."); this.zeigeMedien(); }
+    });
+    eingabe.click();
+  },
+  async nimmAuf() {
+    const knopf = $("md-aufnehmen"), hinweis = $("md-ton-hinweis");
+    if (Aufnahme.laeuft) { Aufnahme.stoppe(); return; }
+    const k = this.mk;
+    knopf.disabled = true;                                 // bis das Mikrofon bereit ist (Rückfrage des Browsers)
+    try {
+      await Aufnahme.starte(async blob => {
+        knopf.textContent = "● Aufnehmen"; knopf.classList.remove("aufnahme");
+        delete hinweis.dataset.fest;
+        try {
+          if (blob.size < 500) throw new Error("leer");
+          const id = await Medien.lege(Medien.tonAus(blob));
+          if (this.mk === k) this.setzeMedium({ ton: id }); else { k.ton = id; this.speichere(); }
+          hinweis.textContent = "Aufnahme gespeichert.";
+        } catch (e) { hinweis.textContent = "Die Aufnahme war leer oder zu lang – bitte noch einmal."; }
+      });
+    } catch (e) {
+      hinweis.textContent = e && e.name === "NotAllowedError"
+        ? "Das Mikrofon ist nicht freigegeben. Die Freigabe lässt sich in den Einstellungen des Browsers erteilen."
+        : "Das Mikrofon lässt sich nicht verwenden.";
+      return;
+    } finally {
+      knopf.disabled = false;
+    }
+    knopf.textContent = "■ Stopp"; knopf.classList.add("aufnahme");
+    hinweis.dataset.fest = "1";
+    hinweis.textContent = "Aufnahme läuft – höchstens 8 Sekunden. Zum Beenden „Stopp“ drücken.";
+  },
+  schliesseMedien() {
+    Aufnahme.stoppe();
+    if ($("medien-dialog").open) $("medien-dialog").close();
+  },
+  // Fremdwort hörbar machen: eigene Aufnahme, sonst die Stimme des Geräts
+  spreche(karte, sprache) {
+    this.verstumme();
+    if (karte.ton) Medien.spiele(karte.ton).then(ok => { if (!ok) Stimme.sprich(karte.fremd, sprache); });
+    else Stimme.sprich(karte.fremd, sprache);
+  },
+  hoerbar: (karte, sprache) => !!karte.ton || Stimme.kann(sprache),
+  verstumme() {
+    if (Stimme.verfuegbar) speechSynthesis.cancel();
+    if (Medien.spieler) Medien.spieler.pause();
   },
 
   /* ---------------------------------------------------------------- Weitergeben */
@@ -451,12 +649,14 @@ const App = {
     this.dialog("Als Link weitergeben", `<p>${kopiert ? "Der Link ist kopiert." : "Diesen Link kopieren:"} Wer ihn öffnet, bekommt die Liste ` +
       `„${esc(l.name || "Ohne Namen")}“ mit ${paket.karten.length} Vokabeln – ohne den eigenen Lernstand.</p>` +
       `<textarea readonly rows="4">${esc(link)}</textarea>` +
+      (Weitergabe.hatMedien(l) ? "<p><strong>Eigene Fotos und Aufnahmen sind nicht im Link</strong> (dafür wäre er viel zu lang). " +
+        "Sie gehen mit „Als Datei speichern“ mit. Symbole sind im Link enthalten.</p>" : "") +
       `<p class="dezent klein">Die Liste steckt im Link selbst (hinter dem #) und wird nicht an den Server übertragen.</p>`,
       [{ text: "Schließen", primaer: true }]);
     const feld = $("dialog-inhalt").querySelector("textarea"); feld.focus(); feld.select();
   },
   async teileDatei() {
-    const paket = Weitergabe.paket(this.offen);
+    const paket = await Weitergabe.paketMitMedien(this.offen);
     if (!paket.karten.length) { this.meldung("Die Liste ist noch leer."); return; }
     const name = (this.offen.name || "vokabeln").replace(/[^\wäöüÄÖÜß -]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "vokabeln";
     const datei = new File([JSON.stringify(paket, null, 1)], `${name}.vokabeln.json`, { type: "application/json" });
@@ -473,8 +673,10 @@ const App = {
     eingabe.type = "file"; eingabe.accept = ".json,application/json";
     eingabe.addEventListener("change", async () => {
       const f = eingabe.files[0]; if (!f) return;
-      if (f.size > 2e6) { this.meldung("Die Datei ist zu groß für eine Vokabelliste."); return; }
-      try { this.uebernimm(Weitergabe.alsListe(JSON.parse(await f.text()))); }
+      if (f.size > 60e6) { this.meldung("Die Datei ist zu groß für eine Vokabelliste."); return; }
+      let d;
+      try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
+      try { this.uebernimm(await Weitergabe.alsListe(d, true)); }
       catch (e) { this.meldung("Diese Datei ist keine Vokabelliste. (Eine Sicherung aller Listen lädt man unten mit „Daten laden“.)"); }
     });
     eingabe.click();
@@ -483,7 +685,7 @@ const App = {
     const t = location.hash.match(/^#liste=([\w-]+)$/); if (!t) return;
     history.replaceState(null, "", location.pathname + location.search);
     let liste;
-    try { liste = Weitergabe.alsListe(await Weitergabe.dekodiere(t[1])); }
+    try { liste = await Weitergabe.alsListe(await Weitergabe.dekodiere(t[1])); }
     catch (e) { this.meldung("Der Link enthält keine lesbare Vokabelliste."); return; }
     this.dialog("Liste übernehmen?", `<p>„${esc(liste.name)}“ (${esc(SPRACHEN[liste.sprache].name)}, ${liste.karten.length} Vokabeln) ` +
       "kommt als neue Liste dazu. Vorhandene Listen bleiben unverändert.</p>", [
@@ -510,37 +712,76 @@ const App = {
     document.querySelectorAll("[data-sprache-name]").forEach(s => { s.textContent = name; });
     $("einstellungen-listen").textContent = (listen.length === 1 ? "Liste: " : "Listen: ") + listen.map(l => l.name || "Ohne Namen").join(", ");
     const e = this.d.einstellungen;
-    document.querySelector(`[name=richtung][value=${e.richtung}]`).checked = true;
+    document.querySelectorAll("[name=richtung]").forEach(c => { c.checked = e.richtungen.includes(c.value); });
     document.querySelector(`[name=antwort][value=${e.antwort}]`).checked = true;
     document.querySelector(`[name=auswahl][value=${e.auswahl}]`).checked = true;
     $("umfang").value = String(e.umfang);
     $("vorlesen").checked = e.vorlesen;
+    $("bild-zeigen").checked = e.bildZeigen;
     this.zeigeVorlesenHinweis();
+    this.zeigeRichtungHinweis();
+    // Zuletzt nur „Bild →“ geübt, diese Listen haben aber keine Bilder: dann wenigstens die erste Richtung
+    if (!document.querySelector("[name=richtung]:checked")) {
+      document.querySelector("[name=richtung][value=fd]").checked = true;
+      this.zeigeRichtungHinweis();
+    }
     this.zeige("einstellungen");
     $("btn-start").focus();
   },
+  uebenListen() { return (this.uebenIds || []).map(id => this.liste(id)).filter(Boolean); },
+  // Wie viele Vokabeln haben ein Bild bzw. sind hörbar? Danach richten sich „Bild →“ und „Hören →“.
+  zaehleMedien() {
+    let bild = 0, ton = 0, eigen = 0;
+    this.uebenListen().forEach(l => l.karten.forEach(k => {
+      if (!k.fremd.trim() || !k.deutsch.trim()) return;
+      if (k.bild || k.symbol) bild++;
+      if (k.ton) eigen++;
+      if (this.hoerbar(k, l.sprache)) ton++;
+    }));
+    return { bild, ton, eigen };
+  },
+  zeigeRichtungHinweis() {
+    const n = this.zaehleMedien(), teile = [];
+    const bf = document.querySelector("[name=richtung][value=bf]"), hf = document.querySelector("[name=richtung][value=hf]");
+    bf.disabled = !n.bild; hf.disabled = !n.ton;
+    if (bf.disabled) bf.checked = false;
+    if (hf.disabled) hf.checked = false;
+    teile.push(n.bild ? `${n.bild} ${n.bild === 1 ? "Vokabel hat" : "Vokabeln haben"} ein Bild oder Symbol.`
+      : "Bilder und Symbole lassen sich beim Bearbeiten der Liste über „Bild/Ton“ hinzufügen.");
+    if (!n.ton) teile.push("Für „Hören“ fehlt eine Stimme auf dem Gerät – eigene Aufnahmen gehen ebenfalls über „Bild/Ton“.");
+    else if (n.eigen) teile.push(`${n.eigen} ${n.eigen === 1 ? "Vokabel hat" : "Vokabeln haben"} eine eigene Aufnahme.`);
+    $("richtung-hinweis").textContent = teile.join(" ");
+    const keine = ![...document.querySelectorAll("[name=richtung]")].some(c => c.checked);
+    $("btn-start").disabled = keine;
+    if (keine) $("richtung-hinweis").textContent = "Bitte mindestens eine Art auswählen. " + $("richtung-hinweis").textContent;
+  },
   zeigeVorlesenHinweis() {
     if (!this.uebenIds) return;
-    const sprachen = [...new Set(this.uebenIds.map(id => this.liste(id)).filter(Boolean).map(l => l.sprache))];
+    const sprachen = [...new Set(this.uebenListen().map(l => l.sprache))];
     const ohne = sprachen.filter(s => !Stimme.kann(s)).map(s => SPRACHEN[s].name);
-    $("vorlesen").disabled = ohne.length === sprachen.length;
-    $("vorlesen-hinweis").textContent = !Stimme.verfuegbar ? "Dieser Browser kann nicht vorlesen."
-      : ohne.length ? `Für ${ohne.join(" und ")} gibt es auf diesem Gerät keine Stimme.` : "Vorgelesen wird mit der Stimme des Geräts.";
+    const eigen = this.zaehleMedien().eigen;
+    $("vorlesen").disabled = ohne.length === sprachen.length && !eigen;
+    $("vorlesen-hinweis").textContent = !Stimme.verfuegbar && !eigen ? "Dieser Browser kann nicht vorlesen."
+      : ohne.length ? `Für ${ohne.join(" und ")} gibt es auf diesem Gerät keine Stimme${eigen ? " – nur eigene Aufnahmen werden abgespielt" : ""}.`
+      : eigen ? "Abgespielt wird die eigene Aufnahme, sonst die Stimme des Geräts." : "Vorgelesen wird mit der Stimme des Geräts.";
+    if (!$("ansicht-einstellungen").hidden) this.zeigeRichtungHinweis();
   },
   leseEinstellungen() {
     const wert = n => document.querySelector(`[name=${n}]:checked`).value;
-    Object.assign(this.d.einstellungen, { richtung: wert("richtung"), antwort: wert("antwort"), auswahl: wert("auswahl"),
-      umfang: Number($("umfang").value), vorlesen: $("vorlesen").checked });
+    const richtungen = [...document.querySelectorAll("[name=richtung]:checked")].map(c => c.value);
+    Object.assign(this.d.einstellungen, { richtungen: richtungen.length ? richtungen : ["fd"], antwort: wert("antwort"), auswahl: wert("auswahl"),
+      umfang: Number($("umfang").value), vorlesen: $("vorlesen").checked, bildZeigen: $("bild-zeigen").checked });
     this.speichere();
   },
 
   /* ---------------------------------------------------------------- Abfrage */
-  // Fragen zusammenstellen: je Karte eine Richtung, nur vollständige Karten, ggf. nur fällige
+  // Fragen zusammenstellen: je Karte eine der gewählten Richtungen, nur vollständige Karten, ggf. nur fällige.
+  // „Bild →“ nur bei Karten mit Bild oder Symbol, „Hören →“ nur bei hörbaren Karten.
   stelleZusammen(ids, e, jetzt = Date.now()) {
     const fragen = [];
     ids.map(id => this.liste(id)).filter(Boolean).forEach(l => l.karten.forEach(k => {
       if (!k.fremd.trim() || !k.deutsch.trim()) return;
-      let richtungen = e.richtung === "mix" ? ["fd", "df"] : [e.richtung];
+      let richtungen = e.richtungen.filter(r => r === "bf" ? k.bild || k.symbol : r === "hf" ? this.hoerbar(k, l.sprache) : true);
       if (e.auswahl === "faellig") richtungen = richtungen.filter(r => Kasten.faellig(k.stand[r], jetzt));
       if (!richtungen.length) return;
       fragen.push({ karte: k, liste: l, richtung: richtungen[Math.floor(Math.random() * richtungen.length)] });
@@ -553,13 +794,16 @@ const App = {
     const fragen = vorgabe || this.stelleZusammen(ids, e);
     if (!fragen.length) {
       const leer = ids.every(id => !(this.liste(id) || { karten: [] }).karten.some(k => k.fremd.trim() && k.deutsch.trim()));
+      const passend = !leer && this.stelleZusammen(ids, { ...e, auswahl: "alle" }).length > 0;
       this.dialog("Nichts zu üben", leer ? "<p>Die Liste enthält noch keine vollständige Vokabel.</p>"
+        : !passend ? "<p>Für die gewählte Art der Abfrage passt keine Vokabel (z. B. fehlen Bilder oder Aufnahmen).</p>"
         : "<p>Heute ist nichts fällig – sehr gut! Trotzdem üben, z. B. vor einem Test?</p>",
-        leer ? [{ text: "OK", primaer: true }] : [{ text: "Nein" }, { text: "Alle üben", primaer: true, aktion: () => {
+        !passend ? [{ text: "OK", primaer: true }] : [{ text: "Nein" }, { text: "Alle üben", primaer: true, aktion: () => {
           this.d.einstellungen.auswahl = "alle"; this.speichere(); this.starte(ids); } }]);
       return;
     }
     this.runde = { ids, fragen, nr: 0, gesamt: fragen.length, richtig: 0, falsch: [], ohneWertung, wiederholt: new Set() };
+    fragen.forEach(f => { if (f.karte.ton) Medien.url(f.karte.ton); if (f.karte.bild) Medien.url(f.karte.bild); });  // vorab bereitlegen
     this.zeige("abfrage");
     $("abfrage-tasten").textContent = e.antwort === "tippen"
       ? "Eingabetaste: prüfen bzw. weiter." : "Leertaste: Lösung zeigen · G: gewusst · N: nicht gewusst.";
@@ -567,26 +811,43 @@ const App = {
   },
   frage() { return this.runde.fragen[this.runde.nr]; },
   zeigeFrage() {
-    const r = this.runde, f = this.frage(), e = this.d.einstellungen;
-    const zeigeFremd = f.richtung === "fd", sprache = f.liste.sprache, sName = SPRACHEN[sprache].name;
+    const r = this.runde, f = this.frage(), e = this.d.einstellungen, k = f.karte, richtung = f.richtung;
+    const sprache = f.liste.sprache, sName = SPRACHEN[sprache].name, fremdName = sprache === "xx" ? "Fremdsprache" : sName;
+    const zeigeFremd = richtung === "fd", fremdAntwort = !zeigeFremd;
     $("fortschritt-balken").style.width = `${Math.round(100 * r.nr / r.fragen.length)}%`;
     $("fortschritt-text").textContent = `${Math.min(r.nr + 1, r.fragen.length)} von ${r.fragen.length}`;
-    const fremdName = sprache === "xx" ? "Fremdsprache" : sName;
-    $("frage-richtung").textContent = zeigeFremd ? `${fremdName} → Deutsch` : `Deutsch → ${fremdName}`;
-    $("frage-text").textContent = zeigeFremd ? f.karte.fremd : f.karte.deutsch;
+    $("frage-richtung").textContent = { fd: `${fremdName} → Deutsch`, df: `Deutsch → ${fremdName}`,
+      bf: `Bild → ${fremdName}`, hf: `Hören → ${fremdName} (Diktat)` }[richtung];
+    const text = { fd: k.fremd, df: k.deutsch }[richtung] || "";
+    $("frage-text").textContent = text;
+    $("frage-text").parentElement.hidden = !text;
     $("frage-text").lang = zeigeFremd ? this.sprachcode(sprache) : "de";
-    $("btn-frage-vorlesen").hidden = !(zeigeFremd && Stimme.kann(sprache));
+    $("btn-frage-vorlesen").hidden = !(zeigeFremd && this.hoerbar(k, sprache));
+    $("btn-hoeren").hidden = richtung !== "hf";
+    this.zeigeFrageBild(richtung === "bf" || e.bildZeigen ? k : null);
     $("ergebnis").hidden = true;
     const tippen = e.antwort === "tippen";
     $("tipp-bereich").hidden = !tippen;
     $("karte-bereich").hidden = tippen;
     const feld = $("antwort");
-    feld.value = ""; feld.className = ""; feld.disabled = false; feld.lang = zeigeFremd ? "de" : this.sprachcode(sprache);
-    feld.placeholder = zeigeFremd ? "auf Deutsch" : `auf ${sprache === "xx" ? "…" : sName}`;
-    this.zeichenLeiste($("zeichen-abfrage"), zeigeFremd ? "" : SPRACHEN[sprache].zeichen);
+    feld.value = ""; feld.className = ""; feld.disabled = false; feld.lang = fremdAntwort ? this.sprachcode(sprache) : "de";
+    feld.placeholder = fremdAntwort ? `auf ${sprache === "xx" ? "…" : sName}` : "auf Deutsch";
+    this.zeichenLeiste($("zeichen-abfrage"), fremdAntwort ? SPRACHEN[sprache].zeichen : "");
     $("btn-pruefen").disabled = false; $("btn-weiss-nicht").disabled = false;
     if (tippen) feld.focus(); else $("btn-umdrehen").focus();
-    if (zeigeFremd && e.vorlesen) Stimme.sprich(f.karte.fremd, sprache);
+    if (richtung === "hf" || (zeigeFremd && e.vorlesen)) this.spreche(k, sprache);
+  },
+  // Foto oder Symbol über der Frage (bei „Bild →“ ist es die Frage selbst)
+  async zeigeFrageBild(k) {
+    const ziel = $("frage-bild");
+    ziel.hidden = !k || (!k.bild && !k.symbol);
+    ziel.innerHTML = "";
+    if (ziel.hidden) return;
+    if (!k.bild) { ziel.innerHTML = `<span class="symbol" role="img" aria-label="Symbol zur Vokabel">${esc(k.symbol)}</span>`; return; }
+    const img = document.createElement("img");
+    img.alt = "Bild zur Vokabel";
+    ziel.appendChild(img);
+    img.src = await Medien.url(k.bild);
   },
   sprachcode: s => ({ en: "en", fr: "fr", es: "es", la: "la" }[s] || ""),
   // Eingetippte Antwort prüfen
@@ -603,16 +864,17 @@ const App = {
     else { this.werte(urteil.status === "richtig"); $("knoepfe-weiter").hidden = false; $("btn-weiter").focus(); }
   },
   zeigeLoesung(status, text) {
-    const f = this.frage(), deutsch = f.richtung === "fd";
+    const f = this.frage(), k = f.karte, deutsch = f.richtung === "fd";
     $("ergebnis").hidden = false;
     $("ergebnis").className = "ergebnis " + status;
     $("ergebnis-urteil").textContent = text;
-    $("ergebnis-loesung").textContent = deutsch ? f.karte.deutsch : f.karte.fremd;
+    $("ergebnis-loesung").textContent = deutsch ? k.deutsch : k.fremd;
     $("ergebnis-loesung").lang = deutsch ? "de" : this.sprachcode(f.liste.sprache);
-    $("btn-loesung-vorlesen").hidden = deutsch || !Stimme.kann(f.liste.sprache);
-    $("ergebnis-zusatz").textContent = f.karte.zusatz;
+    $("ergebnis-deutsch").textContent = f.richtung === "bf" || f.richtung === "hf" ? k.deutsch : "";   // bei Bild und Hören auch die Bedeutung
+    $("btn-loesung-vorlesen").hidden = deutsch || !this.hoerbar(k, f.liste.sprache);
+    $("ergebnis-zusatz").textContent = k.zusatz;
     ["knoepfe-weiter", "knoepfe-fast", "knoepfe-selbst"].forEach(id => { $(id).hidden = true; });
-    if (!deutsch && this.d.einstellungen.vorlesen) Stimme.sprich(f.karte.fremd, f.liste.sprache);
+    if (!deutsch && f.richtung !== "hf" && this.d.einstellungen.vorlesen) this.spreche(k, f.liste.sprache);
   },
   umdrehen() {
     $("karte-bereich").hidden = true;
@@ -644,7 +906,8 @@ const App = {
     $("ende-text").textContent = r.falsch.length ? "Diese Vokabeln waren beim ersten Mal noch nicht sicher:" : "";
     $("ende-falsch").innerHTML = r.falsch.map(f => `<li><strong>${esc(f.karte.fremd)}</strong> – ${esc(f.karte.deutsch)}</li>`).join("");
     $("btn-falsche-ueben").hidden = !r.falsch.length;
-    const rest = r.ids.map(id => this.liste(id)).filter(Boolean).reduce((s, l) => s + Kasten.anzahlFaellig(l.karten.filter(k => k.fremd && k.deutsch)), 0);
+    // fällig in den gewählten Abfragearten (bei „Bild →“ also nur Vokabeln mit Bild)
+    const rest = this.stelleZusammen(r.ids, { ...this.d.einstellungen, auswahl: "faellig", umfang: 0 }).length;
     $("btn-weiter-ueben").hidden = this.d.einstellungen.auswahl === "faellig" && rest === 0;
     $("ende-kasten").textContent = r.ohneWertung ? "Diese Runde hat den Karteikasten nicht verändert."
       : rest ? `Noch ${rest} fällige Vokabeln in diesen Listen.` : "Für heute ist in diesen Listen nichts mehr fällig.";
@@ -673,7 +936,7 @@ const App = {
     const klick = (id, f) => $(id).addEventListener("click", f);
     klick("btn-neue-liste", () => this.neueListe());
     klick("btn-erste-liste", () => this.neueListe());
-    klick("btn-beispiel", () => { const l = Weitergabe.alsListe(BEISPIEL); this.uebernimm(l); this.oeffneListe(l.id); });
+    klick("btn-beispiel", async () => { const l = await Weitergabe.alsListe(BEISPIEL); this.uebernimm(l); this.oeffneListe(l.id); });
     klick("btn-datei-oeffnen", () => this.oeffneDatei());
     klick("btn-ueben", () => this.zeigeEinstellungen([...this.gewaehlt]));
     $("listen").addEventListener("click", ev => {
@@ -712,6 +975,7 @@ const App = {
     $("btn-teilen-datei").addEventListener("click", () => this.teileDatei());
     $("btn-liste-loeschen").addEventListener("click", () => this.loescheListe());
     $("btn-lernstand-zurueck").addEventListener("click", () => this.setzeLernstandZurueck());
+    this.bindeMedien();
     // Sonderzeichen: an der Schreibmarke des zuletzt benutzten Feldes einsetzen
     document.addEventListener("pointerdown", ev => { if (ev.target.closest("[data-zeichen]")) ev.preventDefault(); });
     document.addEventListener("click", ev => {
@@ -722,6 +986,23 @@ const App = {
       feld.focus();
       feld.dispatchEvent(new Event("input", { bubbles: true }));
     });
+  },
+  bindeMedien() {
+    $("zeilen").addEventListener("click", ev => { const b = ev.target.closest("[data-medien]"); if (b) this.oeffneMedien(b); });
+    $("md-foto").addEventListener("click", () => this.waehleFoto());
+    $("md-bild-weg").addEventListener("click", () => this.setzeMedium({ bild: "", symbol: "" }));
+    ["md-symbole", "md-treffer"].forEach(id => $(id).addEventListener("click", ev => {
+      const b = ev.target.closest("[data-symbol]"); if (b) this.setzeMedium({ symbol: b.dataset.symbol, bild: "" });
+    }));
+    $("md-suche").addEventListener("input", ev => this.sucheSymbol(ev.target.value));
+    $("md-aufnehmen").addEventListener("click", () => this.nimmAuf());
+    $("md-abspielen").addEventListener("click", () => this.spreche(this.mk, this.offen.sprache));
+    $("md-ton-weg").addEventListener("click", () => {
+      delete $("md-ton-hinweis").dataset.fest;
+      this.setzeMedium({ ton: "" });
+    });
+    $("md-fertig").addEventListener("click", () => this.schliesseMedien());
+    $("medien-dialog").addEventListener("close", () => { Aufnahme.stoppe(); this.verstumme(); });
   },
   bindeAbfrage() {
     $("btn-start").addEventListener("click", () => { this.leseEinstellungen(); this.starte(this.uebenIds); });
@@ -734,8 +1015,9 @@ const App = {
     $("btn-umdrehen").addEventListener("click", () => this.umdrehen());
     $("btn-gewusst").addEventListener("click", () => this.entscheide(true));
     $("btn-nicht-gewusst").addEventListener("click", () => this.entscheide(false));
-    $("btn-frage-vorlesen").addEventListener("click", () => { const f = this.frage(); Stimme.sprich(f.karte.fremd, f.liste.sprache); });
-    $("btn-loesung-vorlesen").addEventListener("click", () => { const f = this.frage(); Stimme.sprich(f.karte.fremd, f.liste.sprache); });
+    ["btn-frage-vorlesen", "btn-loesung-vorlesen", "btn-hoeren"].forEach(id =>
+      $(id).addEventListener("click", () => { const f = this.frage(); this.spreche(f.karte, f.liste.sprache); }));
+    document.querySelectorAll("[name=richtung]").forEach(c => c.addEventListener("change", () => this.zeigeRichtungHinweis()));
     $("btn-abbrechen").addEventListener("click", () => this.zeigeListen());
     $("btn-falsche-ueben").addEventListener("click", () => this.uebeFalsche());
     $("btn-weiter-ueben").addEventListener("click", () => this.starte(this.runde.ids));
