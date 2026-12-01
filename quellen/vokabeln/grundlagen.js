@@ -82,6 +82,7 @@ const SPRACHEN = {
   es: { name: "Spanisch", kurz: "ES", stimme: "es", artikel: ["el", "la", "los", "las", "un", "una", "unos", "unas"],
     zeichen: "á é í ó ú ü ñ ¿ ¡" },
   la: { name: "Latein", kurz: "LA", stimme: null, artikel: [], zeichen: "ā ē ī ō ū" },
+  nb: { name: "Norwegisch", kurz: "NO", stimme: "nb", artikel: ["en", "ei", "et"], zeichen: "æ ø å Æ Ø Å" },  // Bokmål
   xx: { name: "andere Sprache", kurz: "…", stimme: null, artikel: [], zeichen: "" }
 };
 const istSprache = s => typeof s === "string" && Object.hasOwn(SPRACHEN, s);
@@ -109,5 +110,7 @@ const TIPPS = {
   es: "Nomen mit Artikel eintragen, z. B. „el perro“ – beim Abfragen gehört der Artikel dazu.",
   la: "Im Feld „Zusatz“ Stammformen oder Genitiv eintragen, z. B. „amo, amavi, amatum“ oder „-is f.“. " +
     "Längenzeichen (ā) sind beim Prüfen egal.",
+  nb: "Nomen mit Artikel eintragen, z. B. „en hund“, „et hus“ – bei weiblichen Nomen gern beide Formen: " +
+    "„ei jente, en jente“. Verben mit (å), z. B. „(å) spise“ – dann zählt die Antwort mit und ohne „å“.",
   xx: "Mehrere Bedeutungen mit Komma oder Semikolon trennen; eine davon genügt beim Abfragen."
 };

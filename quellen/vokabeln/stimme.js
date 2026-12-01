@@ -11,11 +11,14 @@ const Stimme = {
   // Firefox und Safari bieten nur Stimmen des Systems an. Firefox meldet die Stimmen von speech-dispatcher (Linux)
   // aber als „nicht lokal“ – dort zählen deshalb alle.
   nurSystem: /Apple/.test(navigator.vendor || "") || /\bFirefox\//.test(navigator.userAgent),
-  STANDARD: { en: "en-GB", fr: "fr-FR", es: "es-ES" },   // Sprache, wenn keine Stimme gewählt wird
+  STANDARD: { en: "en-GB", fr: "fr-FR", es: "es-ES", nb: "nb-NO" },   // Sprache, wenn keine Stimme gewählt wird
+  AUCH: { nb: ["no"] },        // ältere Systeme melden norwegische Stimmen (Bokmål) als „no“ statt „nb“
 
   // Stimmen der Sprache; manche Systeme schreiben „en_GB“ statt „en-GB“
   passende(code) {
-    return speechSynthesis.getVoices().filter(v => String(v.lang).toLowerCase().replace("_", "-").startsWith(code));
+    const codes = [code, ...(Object.hasOwn(this.AUCH, code) ? this.AUCH[code] : [])];
+    const sprache = v => String(v.lang).toLowerCase().replace("_", "-");
+    return speechSynthesis.getVoices().filter(v => codes.some(c => sprache(v).startsWith(c)));
   },
 
   stimme(sprache) {

@@ -58,7 +58,8 @@ const Tabelle = {
     fremd: /^(fremdsprache|vokabel|wort|frage|vorderseite|front|term)\b/i,
     sprache: {
       en: /^(englisch|english)/i, fr: /^(französisch|franzoesisch|french|français)/i,
-      es: /^(spanisch|spanish|español)/i, la: /^(latein|latin|lateinisch)/i
+      es: /^(spanisch|spanish|español)/i, la: /^(latein|latin|lateinisch)/i,
+      nb: /^(norwegisch|norwegian|norsk|bokmål|bokmal)/i
     }
   },
 

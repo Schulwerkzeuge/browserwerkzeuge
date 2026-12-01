@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vrdxzbbMnvAjKytlJQZuxx1HmWkUn1qkNoyh1nffl5Q='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=71bd0f1a2d" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-lheNzJ+Y1YkdQCzaM68LFJQW0nw+HahTE6rz+MXtXfE='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=9048818ccf" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -391,7 +391,7 @@ input[type=search]{padding:7px 9px;border:1px solid var(--rand-feld);border-radi
 </main>
 
 <footer>
-  Vokabeltrainer · Version 1.5.1 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Vokabeltrainer · Version 1.6.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -531,6 +531,7 @@ const SPRACHEN = {
   es: { name: "Spanisch", kurz: "ES", stimme: "es", artikel: ["el", "la", "los", "las", "un", "una", "unos", "unas"],
     zeichen: "á é í ó ú ü ñ ¿ ¡" },
   la: { name: "Latein", kurz: "LA", stimme: null, artikel: [], zeichen: "ā ē ī ō ū" },
+  nb: { name: "Norwegisch", kurz: "NO", stimme: "nb", artikel: ["en", "ei", "et"], zeichen: "æ ø å Æ Ø Å" },  // Bokmål
   xx: { name: "andere Sprache", kurz: "…", stimme: null, artikel: [], zeichen: "" }
 };
 const istSprache = s => typeof s === "string" && Object.hasOwn(SPRACHEN, s);
@@ -558,6 +559,8 @@ const TIPPS = {
   es: "Nomen mit Artikel eintragen, z. B. „el perro“ – beim Abfragen gehört der Artikel dazu.",
   la: "Im Feld „Zusatz“ Stammformen oder Genitiv eintragen, z. B. „amo, amavi, amatum“ oder „-is f.“. " +
     "Längenzeichen (ā) sind beim Prüfen egal.",
+  nb: "Nomen mit Artikel eintragen, z. B. „en hund“, „et hus“ – bei weiblichen Nomen gern beide Formen: " +
+    "„ei jente, en jente“. Verben mit (å), z. B. „(å) spise“ – dann zählt die Antwort mit und ohne „å“.",
   xx: "Mehrere Bedeutungen mit Komma oder Semikolon trennen; eine davon genügt beim Abfragen."
 };
 
@@ -576,7 +579,9 @@ const Pruefung = {
     return t;
   },
 
-  ohneAkzente: text => text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss"),
+  // Ohne Akzente und Sonderbuchstaben: „é“ → „e“, „å“ → „a“, „ø“ → „o“, „æ“ → „ae“, „œ“ → „oe“, „ß“ → „ss“
+  ohneAkzente: text => text.normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ß/g, "ss"),
 
   // Alle Schreibweisen, die als richtig gelten: jede Bedeutung einzeln (getrennt durch , ; /),
   // Klammerteile mit und ohne, im Deutschen auch ohne Artikel oder „sich“
@@ -631,7 +636,8 @@ const Pruefung = {
 
     if (varianten.includes(e)) return { status: "richtig", hinweis: "" };
     if (varianten.some(v => this.ohneAkzente(v) === this.ohneAkzente(e))) {
-      return { status: "fast", hinweis: deutsch ? "Fast – auf die Umlaute achten." : "Fast – auf die Akzente achten." };
+      const worauf = deutsch ? "auf die Umlaute" : "auf Akzente und Sonderzeichen";
+      return { status: "fast", hinweis: `Fast – ${worauf} achten.` };
     }
     // In der Fremdsprache gehört der Artikel dazu (Genus lernen): ohne Artikel falsch, aber mit Hinweis
     if (!deutsch && varianten.some(v => this.ohneArtikel(v, sprache) === e)) {
@@ -751,7 +757,7 @@ const Daten = {
     return {
       id: this.kennung(l.id),
       name: this.text(l.name, GRENZEN.name) || "Liste",
-      sprache: istSprache(l.sprache) ? l.sprache : "en",
+      sprache: istSprache(l.sprache) ? l.sprache : "xx",        // unbekannt (z. B. aus einer neueren Version)
       karten: this.eindeutig(karten)
     };
   },
@@ -988,7 +994,8 @@ const Tabelle = {
     fremd: /^(fremdsprache|vokabel|wort|frage|vorderseite|front|term)\b/i,
     sprache: {
       en: /^(englisch|english)/i, fr: /^(französisch|franzoesisch|french|français)/i,
-      es: /^(spanisch|spanish|español)/i, la: /^(latein|latin|lateinisch)/i
+      es: /^(spanisch|spanish|español)/i, la: /^(latein|latin|lateinisch)/i,
+      nb: /^(norwegisch|norwegian|norsk|bokmål|bokmal)/i
     }
   },
 
@@ -1034,11 +1041,14 @@ const Stimme = {
   // Firefox und Safari bieten nur Stimmen des Systems an. Firefox meldet die Stimmen von speech-dispatcher (Linux)
   // aber als „nicht lokal“ – dort zählen deshalb alle.
   nurSystem: /Apple/.test(navigator.vendor || "") || /\bFirefox\//.test(navigator.userAgent),
-  STANDARD: { en: "en-GB", fr: "fr-FR", es: "es-ES" },   // Sprache, wenn keine Stimme gewählt wird
+  STANDARD: { en: "en-GB", fr: "fr-FR", es: "es-ES", nb: "nb-NO" },   // Sprache, wenn keine Stimme gewählt wird
+  AUCH: { nb: ["no"] },        // ältere Systeme melden norwegische Stimmen (Bokmål) als „no“ statt „nb“
 
   // Stimmen der Sprache; manche Systeme schreiben „en_GB“ statt „en-GB“
   passende(code) {
-    return speechSynthesis.getVoices().filter(v => String(v.lang).toLowerCase().replace("_", "-").startsWith(code));
+    const codes = [code, ...(Object.hasOwn(this.AUCH, code) ? this.AUCH[code] : [])];
+    const sprache = v => String(v.lang).toLowerCase().replace("_", "-");
+    return speechSynthesis.getVoices().filter(v => codes.some(c => sprache(v).startsWith(c)));
   },
 
   stimme(sprache) {
@@ -3055,7 +3065,8 @@ const RICHTUNG_TEXT = {
   bf: name => `Bild → ${name}`,
   hf: name => `Hören → ${name} (Diktat)`
 };
-const SPRACHCODE = { en: "en", fr: "fr", es: "es", la: "la" };   // für lang="…" (Aussprache, Rechtschreibprüfung)
+// für lang="…" (Aussprache, Rechtschreibprüfung)
+const SPRACHCODE = { en: "en", fr: "fr", es: "es", la: "la", nb: "nb" };
 
 const Abfrage = {
   runde: null,               // { ids, fragen, nr, gesamt, richtig, falsch, ohneWertung, wiederholt }

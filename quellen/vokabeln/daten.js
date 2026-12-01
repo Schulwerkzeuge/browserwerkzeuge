@@ -68,7 +68,7 @@ const Daten = {
     return {
       id: this.kennung(l.id),
       name: this.text(l.name, GRENZEN.name) || "Liste",
-      sprache: istSprache(l.sprache) ? l.sprache : "en",
+      sprache: istSprache(l.sprache) ? l.sprache : "xx",        // unbekannt (z. B. aus einer neueren Version)
       karten: this.eindeutig(karten)
     };
   },
