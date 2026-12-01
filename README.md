@@ -36,6 +36,7 @@ Zufall & Gruppen und Sitzplan teilen sich die Klassenlisten; sie lassen sich als
 - **Alles läuft lokal.** Es werden keine externen Schriften, Skripte oder Dienste geladen. Eingaben bleiben im Browser des jeweiligen Benutzerkontos.
 - **Jedes kleine Werkzeug ist genau eine `index.html`.** Dazu kommen nur die Dateien für die Web-App (`manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/`). Größere Werkzeuge (Tafel, Gutachten) bestehen aus mehreren Dateien.
 - **Daten von außen werden streng geprüft.** Dateien, geteilte Links und gespeicherte Daten laufen durch eine Prüfung mit fester Liste erlaubter Felder, bevor sie angezeigt werden.
+- **Nur die eigenen Skripte laufen.** Jede Seite bringt eine Content-Security-Policy mit den Prüfsummen (sha256) ihrer Skripte mit. Der Browser führt nichts anderes aus – eingeschleuster Code bliebe also auch dann wirkungslos, wenn eine Prüfung einmal versagen sollte. Das gilt auch auf Webspaces, die selbst keine Sicherheits-Kopfzeilen senden.
 - **Daten mitnehmen und löschen:** Werkzeuge, die etwas speichern, haben unten „Daten sichern“, „Daten laden“ und „Daten löschen“, etwa für den Wechsel zwischen Browser und installierter App auf dem iPad. Der Gutachten-Generator hat eine eigene Sicherung.
 - **Safari auf iPad und iPhone** löscht gespeicherte Daten einer Website, wenn sie 7 Tage lang nicht geöffnet wurde. Als App auf dem Home-Bildschirm installierte Werkzeuge sind davon nicht betroffen. Wer Daten länger braucht, installiert das Werkzeug als App oder sichert regelmäßig.
 - **Bedienbar mit Maus, Finger und Tastatur.** Auch die Zeichenflächen der Diagramm-Werkzeuge und der Sitzplan lassen sich vollständig mit der Tastatur bedienen; die Tasten stehen jeweils unter „Bedienung mit der Tastatur“. Screenreader erhalten Ansagen zum gewählten Element.
@@ -142,6 +143,8 @@ location ^~ /werkzeuge/ {
 ```
 
 Achtung: Sobald ein `location`-Block eigene `add_header` setzt, übernimmt nginx die `add_header` des `server`-Blocks nicht mehr – weitere Kopfzeilen (etwa HSTS) dort dann wiederholen.
+
+Das `'unsafe-inline'` bei `script-src` muss bleiben: Jede Seite bringt zusätzlich ihre eigene, strengere Regel mit den Prüfsummen ihrer Skripte mit, und der Browser hält sich an beide. Die Regel des Servers darf die eingebetteten Skripte deshalb nicht verbieten – welche davon laufen dürfen, entscheidet die Regel der Seite.
 
 ### 6. Bildersuche im Vokabeltrainer (freiwillig)
 
@@ -319,7 +322,13 @@ Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md). Jedes Werkzeug ze
 
 Fehler und Ideen gern als [Issue](https://github.com/Schulwerkzeuge/browserwerkzeuge/issues). Bitte keine personenbezogenen Daten in Issues oder Beispieldateien.
 
-Die Dateien hier sind lesbarer Quellcode und dürfen frei angepasst werden. Die fünf Diagramm-Werkzeuge (Struktogramm, Automat, UML, Schaltung, ER) teilen sich allerdings einen gemeinsamen Teil, der in jeder Datei zwischen den Markierungen `diagramm-kern` steht und überall gleich ist. Änderungswünsche dafür bitte als Issue statt direkt in einer Datei – sonst laufen die Werkzeuge auseinander.
+Die Dateien hier sind lesbarer Quellcode und dürfen frei angepasst werden. Wo was steht:
+
+- **Die meisten Werkzeuge** werden direkt in `werkzeuge/<werkzeug>/index.html` gepflegt.
+- **Die Diagramm-Werkzeuge und der Vokabeltrainer** entstehen aus Teilen in [`quellen/`](quellen/): Die Diagramm-Werkzeuge teilen sich einen gemeinsamen Kern, der Vokabeltrainer ist in Abschnitte mit je einer Aufgabe gegliedert. Bitte dort ändern und mit `python3 quellen/bauen.py` neu bauen – eine Änderung direkt in der fertigen `index.html` ginge beim nächsten Bau verloren.
+- **Nach jeder Änderung an einem Skript** `python3 quellen/bauen.py` laufen lassen (bei Werkzeugen außerhalb von `quellen/`: `python3 quellen/bauen.py --csp`). Es setzt die Prüfsummen neu; sonst führt der Browser das geänderte Skript nicht aus. Inline-Handler wie `onclick="…"` und `eval` sind aus demselben Grund nicht möglich.
+
+Einzelheiten stehen in [quellen/README.md](quellen/README.md).
 
 ## Lizenz
 

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!-- ER-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ER-Editor</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+/*@CSS basis.css@*/
+/* ER */
+svg.zeichnung .e-form{fill:var(--flaeche);stroke:var(--linie)}
+svg.zeichnung .e-text{fill:var(--text)}
+svg.zeichnung .e-linie{stroke:var(--linie)}
+svg.zeichnung .e-kard{fill:var(--text);stroke:var(--flaeche)}
+svg.zeichnung [data-ziehbar]{cursor:move}
+svg.zeichnung .e-form.markiert{stroke:var(--akzent);stroke-width:3}
+svg.zeichnung .e-form.verbinde{stroke:var(--akzent);stroke-width:3;stroke-dasharray:6 3}
+svg.zeichnung line.markiert{stroke:var(--akzent);stroke-width:2.6}
+.zwei-felder{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:end}
+.feld-titel{display:block;font-size:.88rem;font-weight:600;margin:10px 0 4px}
+.attr-zeile{display:flex;gap:6px;align-items:center;margin:4px 0}
+.attr-zeile input[type=text]{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--rand);border-radius:6px;background:var(--flaeche);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.attr-zeile input[type=checkbox]{width:18px;height:18px}
+.attr-zeile button{padding:3px 9px}
+.relation{font-family:Arial,Helvetica,sans-serif;font-size:1.05rem;margin:6px 0;line-height:1.6}
+ul.warn{margin:8px 0 0;padding-left:20px;color:var(--warn);font-size:.9rem}
+.code-leiste{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.code-leiste label{display:inline-flex;gap:6px;align-items:center;font-size:.9rem}
+.druck-schema{margin-top:18px;font-family:Arial,sans-serif;color:#000}
+</style>
+<style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>ER-Editor</h1>
+    <a id="ruecklink" href="../" hidden>← Übersicht</a>
+    <button type="button" id="btn-design">Dunkel</button>
+  </div>
+</header>
+
+<main>
+  <section class="werkzeuge" aria-label="Werkzeuge">
+    <div class="gruppe">
+      <span class="titel">Zeichnen</span>
+      <button type="button" id="btn-entitaet" title="Neuer Entitätstyp (oder doppelt auf die Fläche tippen)">＋ Entitätstyp</button>
+      <button type="button" id="btn-attribut" title="Attribut zum markierten Entitäts- oder Beziehungstyp">＋ Attribut</button>
+      <button type="button" id="btn-verbinden" title="Beziehungstyp: von Entitätstyp zu Entitätstyp ziehen">→ Beziehung</button>
+      <button type="button" id="btn-loeschen" title="Löschen (Entf)">Löschen</button>
+      <button type="button" id="btn-rueck" title="Rückgängig (Strg+Z)">↶</button>
+      <button type="button" id="btn-vor" title="Wiederholen (Strg+Y)">↷</button>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Datei</span>
+      <button type="button" id="btn-neu">Neu</button>
+      <button type="button" id="btn-oeffnen">Öffnen</button>
+      <button type="button" id="btn-speichern">Speichern</button>
+      <select id="beispiele" aria-label="Beispiel laden">
+        <option value="">Beispiele …</option>
+        <option value="schule">Schule (1:n und n:m)</option>
+        <option value="bibliothek">Bibliothek</option>
+      </select>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Weitergeben</span>
+      <button type="button" id="btn-svg">SVG</button>
+      <button type="button" id="btn-png">PNG</button>
+      <button type="button" id="btn-drucken" title="Diagramm und Relationenschema">Drucken</button>
+      <button type="button" id="btn-teilen">Link teilen</button>
+    </div>
+  </section>
+
+  <div class="spalte">
+    <section class="leinwand">
+      <svg class="zeichnung" id="zeichnung" role="group" aria-label="ER-Diagramm"><g class="welt"></g></svg>
+      <div class="modus-hinweis" id="modus-hinweis" hidden></div>
+      <div class="zoom"><button type="button" id="zoom-minus" title="Verkleinern">−</button><button type="button" id="zoom-passend" title="Alles zeigen">⤢</button><button type="button" id="zoom-plus" title="Vergrößern">＋</button></div>
+    </section>
+
+    <section>
+      <h2>Relationales Datenbankschema</h2>
+      <div id="schema"></div>
+      <ul class="warn" id="schema-warn"></ul>
+      <div class="code-leiste">
+        <label>Fremdschlüssel <select id="fk-art"><option value="pfeil">mit ↑ davor</option><option value="kursiv">kursiv</option><option value="fk">mit (FK) dahinter</option></select></label>
+        <button type="button" id="btn-schema">Schema kopieren</button>
+      </div>
+      <p class="hinweis">Primärschlüssel sind unterstrichen. 1:n – der Fremdschlüssel kommt in die Tabelle auf der n-Seite; n:m – der Beziehungstyp wird eine eigene Tabelle.
+        Beim Kopieren bleiben Unterstreichungen in Word erhalten; als reiner Text stehen Primärschlüssel zwischen _Unterstrichen_.</p>
+      <details id="sql-bereich" style="margin-top:10px">
+        <summary>SQL-Gerüst (CREATE TABLE)</summary>
+        <div class="code-leiste"><button type="button" id="btn-sql">Kopieren</button></div>
+        <pre class="code" id="sql-text"></pre>
+        <p class="hinweis">Die Datentypen sind nur geschätzt (…ID/…Nr → INTEGER, …datum → DATE, sonst VARCHAR) und müssen ggf. angepasst werden.</p>
+      </details>
+    </section>
+  </div>
+
+  <aside>
+    <section id="eigenschaften" aria-live="polite"></section>
+    <section class="klein dezent">
+      <h2 style="color:var(--text)">So geht's</h2>
+      Doppelt auf die Fläche tippen legt einen Entitätstyp an. Attribute rechts eintragen, der Haken macht ein Attribut zum Primärschlüssel.
+      Für eine Beziehung den Entitätstyp antippen und am <strong>blauen Pfeil</strong> zum anderen ziehen; Name und Kardinalitäten rechts eintragen.
+      Ziehen eines Entitätstyps nimmt seine Attribute mit. Ihr Diagramm wird automatisch in diesem Browser gespeichert.
+    </section>
+    <datalist id="kard-liste"><option value="1"></option><option value="n"></option><option value="m"></option><option value="0..1"></option><option value="1..*"></option><option value="0..*"></option></datalist>
+  </aside>
+</main>
+
+<footer>
+  ER-Editor · Version 1.3.8 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+</footer>
+
+<div id="druck"></div>
+<div id="meldung" role="status" hidden></div>
+<!--@JS diagramm-kern.js@-->
+<!--@JS er.js@-->
+</body>
+</html>

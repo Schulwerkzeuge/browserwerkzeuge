@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<!-- Schaltungs-Editor · Version 1.4.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schaltungs-Editor</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+/*@CSS basis.css@*/
+/* Schaltung */
+svg.zeichnung .s-koerper{fill:var(--flaeche);stroke:var(--linie)}
+svg.zeichnung .s-stummel{stroke:var(--linie)}
+svg.zeichnung .s-text{fill:var(--text)}
+svg.zeichnung .s-klein{fill:var(--dezent)}
+svg.zeichnung .s-leitung{stroke:var(--dezent)}
+svg.zeichnung .s-punkt{fill:var(--linie)}
+svg.zeichnung .s-leitung.an{stroke:#d62828;stroke-width:2.6}
+[data-design="dunkel"] svg.zeichnung .s-leitung.an{stroke:#ff6b6b}
+svg.zeichnung .s-schalter{fill:var(--flaeche);stroke:var(--linie);cursor:pointer}
+svg.zeichnung .s-schalter.an{fill:#ffd6d6;stroke:#d62828}
+[data-design="dunkel"] svg.zeichnung .s-schalter.an{fill:#5a1f1f;stroke:#ff6b6b}
+svg.zeichnung .s-lampe{fill:var(--flaeche);stroke:var(--linie)}
+svg.zeichnung .s-lampe.an{fill:#ffd43b;stroke:#b08800}
+svg.zeichnung .s-lampe.an+.s-kreuz{stroke:#000}
+svg.zeichnung .markiert{stroke:var(--akzent)!important;stroke-width:3!important}
+svg.zeichnung [data-ziehbar]{cursor:move}
+svg.zeichnung [data-ziel^="l:"]{cursor:pointer}
+svg.zeichnung .pin{cursor:crosshair}
+svg.zeichnung .pin-punkt{fill:var(--dezent)}
+svg.zeichnung .pin:hover .pin-punkt,svg.zeichnung .pin.verbinde .pin-punkt{fill:var(--akzent);r:6px}
+.sym{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:20px;padding:0 3px;border:1.6px solid currentColor;border-radius:2px;font-weight:700;font-size:.8rem;line-height:1}
+.sym.neg{margin-right:7px;position:relative}
+.sym.neg::after{content:"";position:absolute;right:-8px;top:50%;width:6px;height:6px;margin-top:-4px;border:1.6px solid currentColor;border-radius:50%}
+.sym.schalter{border-radius:5px}
+.sym.lampe{border-radius:50%;min-width:20px;font-size:.7rem}
+.bauteile button{display:inline-flex;gap:6px;align-items:center}
+.knopf-sym{width:30px;height:20px;flex:none}
+.knopf-sym .s-koerper{fill:var(--flaeche);stroke:var(--text)}
+.knopf-sym .s-stummel{stroke:var(--text)}
+.knopf-sym .s-text{fill:var(--text)}
+.feld-titel{display:block;font-size:.88rem;font-weight:600;margin:12px 0 4px}
+.baustein-zeile{display:flex;gap:6px;align-items:center;margin:4px 0}
+.baustein-zeile span{flex:1;font-weight:600;font-family:ui-monospace,monospace}
+.baustein-zeile button{padding:2px 8px}
+.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 24px}
+.zwei h3{font-size:.95rem;margin:4px 0 6px}
+table.wahr td,table.wahr th{min-width:30px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+table.wahr .trenn{min-width:0;padding:0;border-left:3px double var(--linie)}
+table.wahr td.eins{font-weight:700;color:#d62828}
+[data-design="dunkel"] table.wahr td.eins{color:#ff6b6b}
+[data-design="dunkel"] button.bit.eins{background:#5a1f1f;border-color:#ff6b6b;color:#ffd6d6}
+table.wahr tr[data-zeile]{cursor:pointer}
+table.wahr tr.aktuell td{background:var(--akzent-hell)}
+button.bit{min-width:30px;padding:1px 6px;font-family:ui-monospace,monospace}
+button.bit.eins{background:#ffd6d6;border-color:#d62828;color:#7a1010;font-weight:700}
+.instabil{color:var(--warn);font-weight:600;margin:6px 0 0}
+.code-leiste{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.code-leiste label{display:inline-flex;gap:6px;align-items:center;font-size:.9rem}
+.druck-terme{font-family:Arial,sans-serif;margin-top:16px;color:#000}
+</style>
+<style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>Schaltungs-Editor</h1>
+    <a id="ruecklink" href="../" hidden>← Übersicht</a>
+    <button type="button" id="btn-design">Dunkel</button>
+  </div>
+</header>
+
+<main>
+  <section class="werkzeuge" aria-label="Werkzeuge">
+    <div class="gruppe bauteile">
+      <span class="titel" id="bauteile-titel">Bauteile</span>
+      <button type="button" data-neu="eingang" title="Eingang: Schalter 0/1"><span class="sym schalter">0|1</span>Eingang</button>
+      <button type="button" data-neu="ausgang" title="Ausgang: Lampe"><span class="sym lampe">✕</span>Ausgang</button>
+      <button type="button" data-neu="und" title="UND-Gatter"><span class="sym">&amp;</span>UND</button>
+      <button type="button" data-neu="oder" title="ODER-Gatter"><span class="sym">≥1</span>ODER</button>
+      <button type="button" data-neu="nicht" title="NICHT-Gatter"><span class="sym neg">1</span>NICHT</button>
+      <button type="button" data-neu="xor" title="XOR (Antivalenz, exklusives ODER)"><span class="sym">=1</span>XOR</button>
+      <button type="button" data-neu="nand" title="NAND-Gatter"><span class="sym neg">&amp;</span>NAND</button>
+      <button type="button" data-neu="nor" title="NOR-Gatter"><span class="sym neg">≥1</span>NOR</button>
+      <button type="button" data-neu="xnor" title="XNOR (Äquivalenz)"><span class="sym neg">=1</span>XNOR</button>
+      <button type="button" data-neu="konstante" title="Konstante 0 oder 1"><span class="sym">1</span>Konstante</button>
+      <button type="button" data-neu="zahl" title="Zahlanzeige: Bits als Dezimalzahl"><span class="sym">42</span>Zahlanzeige</button>
+      <select id="baustein-wahl" aria-label="Eigenen Baustein einfügen"></select>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Bearbeiten</span>
+      <button type="button" id="btn-loeschen" title="Löschen (Entf)">Löschen</button>
+      <button type="button" id="btn-rueck" title="Rückgängig (Strg+Z)">↶</button>
+      <button type="button" id="btn-vor" title="Wiederholen (Strg+Y)">↷</button>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Datei</span>
+      <button type="button" id="btn-neu">Neu</button>
+      <button type="button" id="btn-oeffnen">Öffnen</button>
+      <button type="button" id="btn-speichern">Speichern</button>
+      <select id="beispiele" aria-label="Beispiel laden">
+        <option value="">Beispiele …</option>
+        <option value="alarm">Alarmanlage</option>
+        <option value="treppe">Treppenhausschaltung (XOR)</option>
+        <option value="mehrheit">Mehrheitsentscheid (2 von 3)</option>
+        <option value="halbaddierer">Halbaddierer</option>
+        <option value="volladdierer">Volladdierer aus Halbaddierern</option>
+        <option value="addierer4">4-Bit-Addierer</option>
+      </select>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Weitergeben</span>
+      <button type="button" id="btn-svg">SVG</button>
+      <button type="button" id="btn-png">PNG</button>
+      <button type="button" id="btn-drucken">Drucken</button>
+      <button type="button" id="btn-teilen">Link teilen</button>
+    </div>
+  </section>
+
+  <div class="spalte">
+    <section class="leinwand">
+      <svg class="zeichnung" id="zeichnung" role="group" aria-label="Logische Schaltung"><g class="welt"></g></svg>
+      <div class="modus-hinweis" id="modus-hinweis" hidden></div>
+      <div class="zoom"><button type="button" id="zoom-minus" title="Verkleinern">−</button><button type="button" id="zoom-passend" title="Alles zeigen">⤢</button><button type="button" id="zoom-plus" title="Vergrößern">＋</button></div>
+    </section>
+    <p class="instabil" id="instabil" hidden>Achtung: Die Schaltung enthält eine Rückkopplung und kommt zu keinem stabilen Zustand.</p>
+
+    <section>
+      <div class="zwei">
+        <div>
+          <h2>Wahrheitstabelle</h2>
+          <div id="tabelle"></div>
+          <div class="code-leiste"><button type="button" id="btn-tabelle">Tabelle kopieren</button></div>
+        </div>
+        <div>
+          <h2>Schaltterme</h2>
+          <pre class="code" id="terme"></pre>
+          <div class="code-leiste"><button type="button" id="btn-terme">Kopieren</button></div>
+          <p class="hinweis">Die Schreibweise lässt sich rechts unter „Schaltung“ umstellen – auch auf Python, passend zur Programmierung des micro:bit.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <details id="dnf-bereich">
+        <summary>Schaltung aus einer Wahrheitstabelle erzeugen</summary>
+        <div class="code-leiste">
+          <label>Eingänge <select id="dnf-ein"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+          <label>Ausgänge <select id="dnf-aus"><option selected>1</option><option>2</option></select></label>
+        </div>
+        <div id="dnf-tabelle"></div>
+        <div class="code-leiste"><button type="button" id="btn-dnf" class="primaer">Schaltung erzeugen</button></div>
+        <p class="hinweis">Ausgangswerte antippen, um zwischen 0 und 1 zu wechseln. Erzeugt wird die disjunktive Normalform: für jede Zeile mit 1 ein UND-Gatter, alle zusammen mit ODER verknüpft.</p>
+      </details>
+    </section>
+  </div>
+
+  <aside>
+    <section id="eigenschaften" aria-live="polite"></section>
+    <section class="klein dezent">
+      <h2 style="color:var(--text)">So geht's</h2>
+      Bauteile oben einfügen und verschieben. Verbinden: am Punkt rechts an einem Bauteil (Ausgang) ziehen und auf einem Punkt links (Eingang) loslassen – oder beide nacheinander antippen.
+      Schalter antippen wechselt zwischen 0 und 1, Leitungen mit 1 leuchten rot. Fertige Teilschaltungen (z. B. einen Halbaddierer) können Sie als eigenen Baustein übernehmen.
+      Ihre Schaltung wird automatisch in diesem Browser gespeichert.
+    </section>
+  </aside>
+</main>
+
+<footer>
+  Schaltungs-Editor · Version 1.4.8 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+</footer>
+
+<div id="druck"></div>
+<div id="meldung" role="status" hidden></div>
+<!--@JS diagramm-kern.js@-->
+<!--@JS schaltung.js@-->
+</body>
+</html>

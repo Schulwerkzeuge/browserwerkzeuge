@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "graph";
-const STAND = "2528c9b463";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "d70c35dfe9";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -16,7 +16,7 @@ const DATEIEN = [
   "icons/icon.svg",
   "./",
   "manifest.webmanifest",
-  "pwa.js?v=2528c9b463"
+  "pwa.js?v=d70c35dfe9"
 ];
 const WARTEZEIT_MS = 3500;
 const STARTSEITE = new URL(self.registration.scope).pathname;
