@@ -12,7 +12,9 @@ const Pruefung = {
     return t;
   },
 
-  ohneAkzente: text => text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss"),
+  // Ohne Akzente und Sonderbuchstaben: „é“ → „e“, „å“ → „a“, „ø“ → „o“, „æ“ → „ae“, „œ“ → „oe“, „ß“ → „ss“
+  ohneAkzente: text => text.normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ß/g, "ss"),
 
   // Alle Schreibweisen, die als richtig gelten: jede Bedeutung einzeln (getrennt durch , ; /),
   // Klammerteile mit und ohne, im Deutschen auch ohne Artikel oder „sich“
@@ -67,7 +69,8 @@ const Pruefung = {
 
     if (varianten.includes(e)) return { status: "richtig", hinweis: "" };
     if (varianten.some(v => this.ohneAkzente(v) === this.ohneAkzente(e))) {
-      return { status: "fast", hinweis: deutsch ? "Fast – auf die Umlaute achten." : "Fast – auf die Akzente achten." };
+      const worauf = deutsch ? "auf die Umlaute" : "auf Akzente und Sonderzeichen";
+      return { status: "fast", hinweis: `Fast – ${worauf} achten.` };
     }
     // In der Fremdsprache gehört der Artikel dazu (Genus lernen): ohne Artikel falsch, aber mit Hinweis
     if (!deutsch && varianten.some(v => this.ohneArtikel(v, sprache) === e)) {

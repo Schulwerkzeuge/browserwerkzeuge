@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2. Dezember 2026
+
+- Vokabeltrainer 1.6.0 – Norwegisch (Bokmål): eigene Sprache mit Sonderzeichen æ ø å, Artikel en/ei/et gehören zur Antwort (wie im Französischen), „(å) spise“ zählt mit und ohne „å“, Vorlesen mit norwegischer Gerätestimme (auch wenn das System sie als „no“ meldet), Erkennung der Spalte „Norwegisch“ beim Einlesen von Tabellen.
+- Vokabeltrainer 1.6.0 – Sonderbuchstaben: Wer statt ø, æ oder œ einfach o, ae oder oe tippt, bekommt wie bei fehlenden Akzenten „Fast – auf Akzente und Sonderzeichen achten“ statt „falsch“ (z. B. „l'oeuf“ für „l'œuf“). Listen in einer Sprache, die der Trainer nicht kennt (etwa aus einer neueren Version), erscheinen als „andere Sprache“ statt als Englisch.
+
 ## 1. Dezember 2026
 
 - Alle Werkzeuge – nur die eigenen Skripte laufen: Jede Seite bringt jetzt eine Content-Security-Policy mit den Prüfsummen (sha256) ihrer Skripte mit. Der Browser führt nichts anderes aus; eingeschleuster Code bliebe wirkungslos, auch wenn eine Prüfung einmal versagen sollte und auch auf Webspaces ohne eigene Sicherheits-Kopfzeilen. Alle Versionen um eine Stelle angehoben.

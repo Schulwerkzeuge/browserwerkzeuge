@@ -8,7 +8,8 @@ const RICHTUNG_TEXT = {
   bf: name => `Bild → ${name}`,
   hf: name => `Hören → ${name} (Diktat)`
 };
-const SPRACHCODE = { en: "en", fr: "fr", es: "es", la: "la" };   // für lang="…" (Aussprache, Rechtschreibprüfung)
+// für lang="…" (Aussprache, Rechtschreibprüfung)
+const SPRACHCODE = { en: "en", fr: "fr", es: "es", la: "la", nb: "nb" };
 
 const Abfrage = {
   runde: null,               // { ids, fragen, nr, gesamt, richtig, falsch, ohneWertung, wiederholt }
