@@ -9,7 +9,8 @@ https://github.com/Schulwerkzeuge/browserwerkzeuge
 
 Bestandteile Dritter
 --------------------
-werkzeuge/vokabeln/index.html, Abschnitt „symbole-daten.js“: Emoji-Namen und Stichwörter aus
+werkzeuge/vokabeln/index.html, Abschnitt „symbole-daten.js“ (Quelle: quellen/vokabeln/symbole-daten.js,
+Lizenztexte auch in quellen/vokabeln/symbole-lizenzen.txt): Emoji-Namen und Stichwörter aus
 emojibase-data 18.0.0 (MIT License, Copyright (c) 2017-2019 Miles Johnson) und Unicode CLDR
 (Unicode License v3, Copyright © 2001–2026 Unicode, Inc.). Die vollständigen Lizenztexte stehen
 als Kommentar am Anfang dieses Abschnitts.

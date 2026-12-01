@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- UML-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UML-Editor</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+/*@CSS basis.css@*/
+/* UML */
+svg.zeichnung .u-kasten{fill:var(--flaeche);stroke:var(--linie)}
+svg.zeichnung .u-trenn{stroke:var(--linie)}
+svg.zeichnung .u-text{fill:var(--text)}
+svg.zeichnung .u-halo{fill:var(--text);stroke:var(--flaeche)}
+svg.zeichnung path.u-linie{stroke:var(--linie)}
+svg.zeichnung polygon.u-hohl{fill:var(--flaeche);stroke:var(--linie)}
+svg.zeichnung polygon.u-voll{fill:var(--linie);stroke:var(--linie)}
+svg.zeichnung [data-knoten]{cursor:move}
+svg.zeichnung [data-ziel^="b:"]{cursor:pointer}
+svg.zeichnung .u-kasten.markiert{stroke:var(--akzent);stroke-width:3}
+svg.zeichnung .u-kasten.verbinde{stroke:var(--akzent);stroke-width:3;stroke-dasharray:6 3}
+svg.zeichnung path.markiert{stroke:var(--akzent);stroke-width:2.6}
+svg.zeichnung polygon.markiert{stroke:var(--akzent)}
+.zwei-felder{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:end}
+.feld textarea{white-space:pre;overflow-x:auto}
+.code-leiste{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+</style>
+<style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>UML-Editor</h1>
+    <a id="ruecklink" href="../" hidden>← Übersicht</a>
+    <button type="button" id="btn-design">Dunkel</button>
+  </div>
+</header>
+
+<main>
+  <section class="werkzeuge" aria-label="Werkzeuge">
+    <div class="gruppe">
+      <span class="titel">Zeichnen</span>
+      <button type="button" id="btn-klasse" title="Neue Klasse (oder doppelt auf die Fläche tippen)">＋ Klasse</button>
+      <select id="abitur" aria-label="Abiturklasse einfügen"><option value="">Abiturklasse einfügen …</option></select>
+      <button type="button" id="btn-verbinden" title="Beziehungen zeichnen: von Klasse zu Klasse ziehen">→ Beziehung</button>
+      <select id="neue-art" aria-label="Art neuer Beziehungen"></select>
+      <button type="button" id="btn-loeschen" title="Löschen (Entf)">Löschen</button>
+      <button type="button" id="btn-rueck" title="Rückgängig (Strg+Z)">↶</button>
+      <button type="button" id="btn-vor" title="Wiederholen (Strg+Y)">↷</button>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Datei</span>
+      <button type="button" id="btn-neu">Neu</button>
+      <button type="button" id="btn-oeffnen">Öffnen</button>
+      <button type="button" id="btn-speichern">Speichern</button>
+      <select id="beispiele" aria-label="Beispiel laden">
+        <option value="">Beispiele …</option>
+        <option value="praxis">Arztpraxis mit Queue</option>
+        <option value="fahrzeuge">Vererbung (Fahrzeuge)</option>
+        <option value="bibliothek">Bibliothek (Aggregation)</option>
+      </select>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Weitergeben</span>
+      <button type="button" id="btn-svg">SVG</button>
+      <button type="button" id="btn-png">PNG</button>
+      <button type="button" id="btn-drucken">Drucken</button>
+      <button type="button" id="btn-teilen">Link teilen</button>
+    </div>
+  </section>
+
+  <div class="spalte">
+    <section class="leinwand">
+      <svg class="zeichnung" id="zeichnung" role="group" aria-label="Klassendiagramm"><g class="welt"></g></svg>
+      <div class="modus-hinweis" id="modus-hinweis" hidden></div>
+      <div class="zoom"><button type="button" id="zoom-minus" title="Verkleinern">−</button><button type="button" id="zoom-passend" title="Alles zeigen">⤢</button><button type="button" id="zoom-plus" title="Vergrößern">＋</button></div>
+    </section>
+
+    <section>
+      <details id="code-bereich">
+        <summary>Java-Gerüst anzeigen</summary>
+        <div class="code-leiste"><button type="button" id="btn-code-kopieren">Kopieren</button></div>
+        <pre class="code" id="code-text"></pre>
+        <p class="hinweis">Aus Attributen, Methoden, Vererbung und Implementierung entsteht ein Klassengerüst. Rollennamen an gerichteten Beziehungen werden zu Attributen,
+          bei Kardinalität * als <code>List&lt;…&gt;</code> der Abiturklassen. Methodenrümpfe bleiben leer bzw. liefern einen Standardwert.</p>
+      </details>
+    </section>
+  </div>
+
+  <aside>
+    <section id="eigenschaften" aria-live="polite"></section>
+    <section class="klein dezent">
+      <h2 style="color:var(--text)">So geht's</h2>
+      Doppelt auf die Fläche tippen legt eine Klasse an. Attribute und Methoden in UML-Schreibweise eintragen, z. B. <code>- name: String</code> und
+      <code>+ getName(): String</code>. Klassen lassen sich jederzeit verschieben. Für Beziehungen oben die Art wählen, die Klasse antippen und am <strong>blauen Pfeil</strong> zur Zielklasse ziehen.
+      Die Darstellung lässt sich jederzeit zwischen Entwurfs- und Implementationsdiagramm umschalten. Ihr Diagramm wird automatisch in diesem Browser gespeichert.
+    </section>
+  </aside>
+</main>
+
+<footer>
+  UML-Editor · Version 1.3.8 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+</footer>
+
+<div id="druck"></div>
+<div id="meldung" role="status" hidden></div>
+<!--@JS diagramm-kern.js@-->
+<!--@JS uml.js@-->
+</body>
+</html>

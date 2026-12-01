@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!-- Struktogramm-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Struktogramm-Editor</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+/*@CSS basis.css@*/
+/* Struktogramm */
+.einfuegen button{display:inline-flex;align-items:center;gap:6px}
+.einfuegen svg{width:22px;height:16px;flex:none}
+.einfuegen svg *{stroke:var(--linie);fill:none;stroke-width:1.3}
+#einfuege-ziel{width:100%;margin:0}
+.flaeche{padding:16px;min-height:240px;background:var(--flaeche)}
+#zeichnung{outline:none;overflow:auto}
+#zeichnung:focus-visible{outline:3px solid var(--akzent);outline-offset:2px}
+#zeichnung svg{display:block;max-width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#zeichnung rect.s-flaeche{fill:var(--flaeche);stroke:var(--linie);cursor:pointer}
+#zeichnung rect.s-flaeche:hover{fill:var(--akzent-hell)}
+#zeichnung rect.s-titel{fill:var(--hinter)}
+#zeichnung line{stroke:var(--linie)}
+#zeichnung text{fill:var(--text);pointer-events:none}
+#zeichnung text.s-dezent{fill:var(--dezent)}
+#zeichnung text.s-klein{font-size:12px;fill:var(--dezent)}
+#zeichnung rect.s-auswahl{stroke:var(--akzent);stroke-width:3;pointer-events:none}
+.einstellungen{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:10px;font-size:.9rem}
+.einstellungen label{display:inline-flex;gap:6px;align-items:center}
+input[type=range]{width:160px}
+.reihe4{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.sonderzeichen{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:10px}
+.sonderzeichen button{min-width:34px;padding:3px 6px;font-size:1rem}
+.code-leiste{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.code-leiste label{display:inline-flex;gap:6px;align-items:center;font-size:.9rem}
+</style>
+<style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>Struktogramm-Editor</h1>
+    <a id="ruecklink" href="../" hidden>← Übersicht</a>
+    <button type="button" id="btn-design">Dunkel</button>
+  </div>
+</header>
+
+<main>
+  <section class="werkzeuge" aria-label="Werkzeuge">
+    <div class="gruppe einfuegen">
+      <span class="titel">Einfügen</span>
+      <button type="button" data-neu="anweisung" title="Anweisung"><svg viewBox="0 0 22 16"><rect x="1" y="2" width="20" height="12"/></svg>Anweisung</button>
+      <button type="button" data-neu="wenn" title="Verzweigung (wenn – dann – sonst)"><svg viewBox="0 0 22 16"><rect x="1" y="1" width="20" height="14"/><path d="M1 1l10 6 10-6M1 7h20M11 7v8"/></svg>Verzweigung</button>
+      <button type="button" data-neu="fall" title="Fallauswahl (mehrere Fälle)"><svg viewBox="0 0 22 16"><rect x="1" y="1" width="20" height="14"/><path d="M1 1l14 6 6-6M1 7h20M8 7v8M15 7v8"/></svg>Fallauswahl</button>
+      <button type="button" data-neu="solange" title="Solange-Schleife (kopfgesteuert)"><svg viewBox="0 0 22 16"><rect x="1" y="1" width="20" height="14"/><path d="M6 6h15M6 6v9"/></svg>Solange</button>
+      <button type="button" data-neu="wiederhole" title="Wiederhole-Schleife (fußgesteuert)"><svg viewBox="0 0 22 16"><rect x="1" y="1" width="20" height="14"/><path d="M6 10h15M6 1v9"/></svg>Wiederhole</button>
+      <button type="button" data-neu="zaehle" title="Zählschleife (für i von … bis …)"><svg viewBox="0 0 22 16"><rect x="1" y="1" width="20" height="14"/><path d="M6 6h15M6 6v9"/><path d="M2.5 3.5h2" /></svg>Zählschleife</button>
+      <button type="button" data-neu="aufruf" title="Aufruf eines Unterprogramms"><svg viewBox="0 0 22 16"><rect x="1" y="2" width="20" height="12"/><path d="M4 2v12M18 2v12"/></svg>Aufruf</button>
+      <p id="einfuege-ziel" class="dezent klein"></p>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Bearbeiten</span>
+      <button type="button" id="btn-hoch" title="Nach oben (Alt+↑)">↑</button>
+      <button type="button" id="btn-runter" title="Nach unten (Alt+↓)">↓</button>
+      <button type="button" id="btn-ausschneiden" title="Ausschneiden (Strg+X)">Ausschneiden</button>
+      <button type="button" id="btn-kopieren" title="Kopieren (Strg+C)">Kopieren</button>
+      <button type="button" id="btn-einfuegen" title="Einfügen (Strg+V)">Einfügen</button>
+      <button type="button" id="btn-loeschen" title="Löschen (Entf)">Löschen</button>
+      <button type="button" id="btn-rueck" title="Rückgängig (Strg+Z)">↶</button>
+      <button type="button" id="btn-vor" title="Wiederholen (Strg+Y)">↷</button>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Datei</span>
+      <button type="button" id="btn-neu">Neu</button>
+      <button type="button" id="btn-oeffnen">Öffnen</button>
+      <button type="button" id="btn-speichern">Speichern</button>
+      <select id="beispiele" aria-label="Beispiel laden">
+        <option value="">Beispiele …</option>
+        <option value="summe">Summe 1 bis n (Solange)</option>
+        <option value="maximum">Maximum (Verzweigung)</option>
+        <option value="raten">Zahlenraten (Wiederhole)</option>
+        <option value="einmaleins">Einmaleins (Zählschleife)</option>
+        <option value="noten">Notentext (Fallauswahl)</option>
+      </select>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Weitergeben</span>
+      <button type="button" id="btn-svg" title="Als Vektorgrafik, z. B. für Arbeitsblätter">SVG</button>
+      <button type="button" id="btn-png">PNG</button>
+      <button type="button" id="btn-drucken">Drucken</button>
+      <button type="button" id="btn-teilen">Link teilen</button>
+    </div>
+  </section>
+
+  <div class="spalte">
+    <section class="flaeche">
+      <div id="zeichnung" tabindex="0" role="application" aria-roledescription="Zeichenfläche" aria-label="Struktogramm" aria-describedby="zeichnung-tastatur"></div>
+      <details class="tastatur-hilfe"><summary>Bedienung mit der Tastatur</summary><p id="zeichnung-tastatur">Pfeiltasten: Block oder Einfügestelle wählen. Pos1, Ende: erster oder letzter. Eingabetaste: bearbeiten. Alt und Pfeil auf oder ab: Block verschieben. Entfernen: löschen. Strg und C, X, V: kopieren, ausschneiden, einfügen. Escape: Auswahl aufheben.</p></details>
+      <div class="einstellungen">
+        <label>Breite <input type="range" id="breite" min="320" max="1100" step="10"></label>
+        <label>Beschriftung
+          <select id="beschriftung"><option value="wahr">wahr / falsch</option><option value="ja">ja / nein</option></select>
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <details id="code-bereich">
+        <summary>Code-Gerüst anzeigen</summary>
+        <div class="code-leiste">
+          <select id="code-art" aria-label="Sprache"><option value="java">Java</option><option value="pseudo">Pseudocode</option></select>
+          <label><input type="checkbox" id="code-methode" checked> als Methode (Titel als Methodenkopf)</label>
+          <button type="button" id="btn-code-kopieren">Kopieren</button>
+        </div>
+        <pre id="code-text" class="code"></pre>
+        <p class="hinweis">Das Gerüst übersetzt ←, ≠, ≤, ≥, ∧, ∨, ¬ sowie „und“, „oder“, „nicht“ in Java-Schreibweise. Umgangssprachliche Anweisungen wie „gib summe aus“ werden als Kommentar übernommen und müssen von Hand ergänzt werden.</p>
+      </details>
+    </section>
+  </div>
+
+  <aside>
+    <section id="eigenschaften" aria-live="polite"></section>
+    <section class="klein dezent">
+      <h2 style="color:var(--text)">So geht's</h2>
+      Block antippen → rechts bearbeiten. Neue Blöcke kommen hinter den markierten Block oder in einen markierten leeren Bereich (∅).
+      Zum Verschieben in einen anderen Zweig: Ausschneiden, Ziel antippen, Einfügen.
+      Ihr Struktogramm wird automatisch in diesem Browser gespeichert.
+    </section>
+  </aside>
+</main>
+
+<footer>
+  Struktogramm-Editor · Version 1.3.8 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+</footer>
+
+<div id="druck"></div>
+<div id="meldung" role="status" hidden></div>
+<!--@JS diagramm-kern.js@-->
+<!--@JS struktogramm.js@-->
+</body>
+</html>

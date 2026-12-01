@@ -2,6 +2,8 @@
 
 ## 1. Dezember 2026
 
+- Alle Werkzeuge – nur die eigenen Skripte laufen: Jede Seite bringt jetzt eine Content-Security-Policy mit den Prüfsummen (sha256) ihrer Skripte mit. Der Browser führt nichts anderes aus; eingeschleuster Code bliebe wirkungslos, auch wenn eine Prüfung einmal versagen sollte und auch auf Webspaces ohne eigene Sicherheits-Kopfzeilen. Alle Versionen um eine Stelle angehoben.
+- Quellen veröffentlicht: Die Diagramm-Werkzeuge und der Vokabeltrainer werden aus Teilen gebaut; diese Teile stehen jetzt im neuen Ordner `quellen/`, zusammen mit `quellen/bauen.py`, das sie zu je einer `index.html` zusammenfügt und die Prüfsummen setzt (siehe `quellen/README.md`). In den Diagramm-Werkzeugen stehen Kern und Werkzeug-Code dabei in einem gemeinsamen Skriptblock.
 - Vokabeltrainer 1.5.0 – Bildersuche (freiwillig, braucht eine Einrichtung auf dem Server, siehe README Schritt 6): Im Dialog „Bild und Ton“ schlägt der Trainer Piktogramme von ARASAAC (CC BY-NC-SA) und Fotos von Pixabay vor. Das Suchfeld ist mit der deutschen Bedeutung vorbelegt, ein anderes Wort lässt sich eintippen; gesucht wird erst auf Knopfdruck. Die Geräte fragen nur den eigenen Server, der die Anfragen ohne Cookies, Browserkennung und IP-Adresse weiterreicht. Das gewählte Bild wird geprüft und verkleinert wie ein eigenes Foto; seine Herkunft (Urheber, Anbieter, Lizenz) steht im Dialog und unter dem Bild in der Abfrage und geht mit „Als Datei speichern“ mit. Ohne Einrichtung erscheint die Suche nicht.
 - Alle Werkzeuge als Web-App (Web-App-Generator 2.4.4): Der Service Worker speichert nur noch Dateien aus dem Ordner seines Werkzeugs. Bisher landete jede Antwort derselben Website im Offline-Speicher, etwa auch Suchergebnisse. Alle Versionen um eine Stelle angehoben.
 

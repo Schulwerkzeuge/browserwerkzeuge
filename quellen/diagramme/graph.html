@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<!-- Graphen und Bäume · Version 1.0.5 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graphen und Bäume</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+/*@CSS basis.css@*/
+/* Graphen und Bäume */
+svg.zeichnung .g-knoten{fill:var(--flaeche);stroke:var(--linie)}
+svg.zeichnung .g-name,svg.zeichnung .g-titel{fill:var(--text)}
+svg.zeichnung line.g-kante,svg.zeichnung path.g-kante{stroke:var(--linie)}
+svg.zeichnung polygon.g-kante{fill:var(--linie)}
+svg.zeichnung .g-text{fill:var(--text);stroke:var(--flaeche)}
+svg.zeichnung .g-leer{fill:var(--flaeche);stroke:var(--dezent)}
+svg.zeichnung [data-ziehbar]{cursor:move}
+svg.zeichnung [data-ziel^="b:"],svg.zeichnung [data-ziel^="e:"],svg.zeichnung [data-ziel^="plus:"]{cursor:pointer}
+svg.zeichnung .g-knoten.markiert{stroke:var(--akzent);stroke-width:3.2}
+svg.zeichnung .g-knoten.verbinde{stroke:var(--akzent);stroke-width:3.2;stroke-dasharray:5 3}
+svg.zeichnung line.markiert,svg.zeichnung path.markiert{stroke:var(--akzent);stroke-width:3}
+svg.zeichnung polygon.markiert{fill:var(--akzent)}
+svg.zeichnung .g-text.hervor{fill:var(--akzent);font-weight:bold}
+svg.zeichnung .g-plus circle{fill:var(--flaeche);stroke:var(--akzent);stroke-dasharray:4 3}
+svg.zeichnung .g-plus line{stroke:var(--akzent)}
+svg.zeichnung .g-plus text{fill:var(--akzent)}
+.art{display:inline-flex;border:1px solid var(--rand);border-radius:8px;overflow:hidden}
+.art button{border:0;border-radius:0;margin:0}
+.art button+button{border-left:1px solid var(--rand)}
+.werte{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.werte input{flex:1;min-width:160px;padding:6px 8px;border:1px solid var(--rand);border-radius:6px;background:var(--flaeche);font-size:1.05rem}
+.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 20px;margin-top:10px}
+.zwei h3{font-size:.95rem;margin:4px 0}
+.zwei .breit{grid-column:1/-1}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+ul.liste{margin:6px 0;padding-left:20px}
+.tabelle-rahmen{overflow-x:auto}
+table.tabelle td{text-align:center;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+</style>
+<style id="quellcode-druck">@media print{a.quellcode::after{content:" (github.com/Schulwerkzeuge/browserwerkzeuge)"}}</style>
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>Graphen und Bäume</h1>
+    <a id="ruecklink" href="../" hidden>← Übersicht</a>
+    <button type="button" id="btn-design">Dunkel</button>
+  </div>
+</header>
+
+<main>
+  <section class="werkzeuge" aria-label="Werkzeuge">
+    <div class="gruppe">
+      <span class="titel">Art</span>
+      <span class="art" role="group" aria-label="Was gezeichnet wird">
+        <button type="button" id="art-graph" aria-pressed="true">Graph</button>
+        <button type="button" id="art-baum" aria-pressed="false">Binärbaum</button>
+      </span>
+    </div>
+    <div class="gruppe" id="gruppe-graph">
+      <span class="titel">Zeichnen</span>
+      <button type="button" id="btn-knoten" title="Neuer Knoten (oder doppelt auf die Fläche tippen)">＋ Knoten</button>
+      <button type="button" id="btn-verbinden" title="Kanten zeichnen: von Knoten zu Knoten ziehen">— Kante</button>
+    </div>
+    <div class="gruppe" id="gruppe-baum" hidden>
+      <span class="titel">Zeichnen</span>
+      <button type="button" id="btn-links" title="Linkes Kind anhängen (L)">＋ links</button>
+      <button type="button" id="btn-rechts" title="Rechtes Kind anhängen (R)">＋ rechts</button>
+    </div>
+    <div class="gruppe">
+      <button type="button" id="btn-loeschen" title="Löschen (Entf)">Löschen</button>
+      <button type="button" id="btn-rueck" title="Rückgängig (Strg+Z)">↶</button>
+      <button type="button" id="btn-vor" title="Wiederholen (Strg+Y)">↷</button>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Datei</span>
+      <button type="button" id="btn-neu">Neu</button>
+      <button type="button" id="btn-oeffnen">Öffnen</button>
+      <button type="button" id="btn-speichern">Speichern</button>
+      <select id="beispiele" aria-label="Beispiel laden">
+        <option value="">Beispiele …</option>
+        <optgroup label="Graphen">
+          <option value="wege">Wegenetz (gewichtet)</option>
+          <option value="freunde">Freundschaften (ungewichtet)</option>
+          <option value="aufgaben">Abhängigkeiten (gerichtet)</option>
+        </optgroup>
+        <optgroup label="Binärbäume">
+          <option value="suchbaum">Binärer Suchbaum mit Zahlen</option>
+          <option value="woerter">Binärer Suchbaum mit Wörtern</option>
+          <option value="term">Rechenbaum (3 + 4) * 2</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="gruppe">
+      <span class="titel">Weitergeben</span>
+      <button type="button" id="btn-svg">SVG</button>
+      <button type="button" id="btn-png">PNG</button>
+      <button type="button" id="btn-drucken">Drucken</button>
+      <button type="button" id="btn-teilen">Link teilen</button>
+    </div>
+  </section>
+
+  <div class="spalte">
+    <section class="leinwand">
+      <svg class="zeichnung" id="zeichnung" role="group" aria-label="Zeichnung"><g class="welt"></g></svg>
+      <div class="modus-hinweis" id="modus-hinweis" hidden></div>
+      <div class="zoom"><button type="button" id="zoom-minus" title="Verkleinern">−</button><button type="button" id="zoom-passend" title="Alles zeigen">⤢</button><button type="button" id="zoom-plus" title="Vergrößern">＋</button></div>
+    </section>
+
+    <section id="bereich-werte" hidden>
+      <h2>Werte in den Suchbaum einfügen</h2>
+      <div class="werte">
+        <input id="werte" type="text" placeholder="z. B. 50 30 70 20 40" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Werte, durch Leerzeichen getrennt">
+        <button type="button" id="btn-einfuegen" class="primaer">Einfügen</button>
+      </div>
+      <p class="dezent klein">Jeder Wert wandert von der Wurzel aus nach links, wenn er kleiner ist, sonst nach rechts – wie bei <span class="mono">insert</span> der Klasse <span class="mono">BinarySearchTree</span>. Zahlen werden der Größe nach verglichen, Wörter alphabetisch. Werte, die schon im Baum stehen, werden nicht noch einmal eingefügt.</p>
+    </section>
+
+    <section>
+      <details id="darstellung">
+        <summary id="darstellung-titel">Adjazenzmatrix, Adjazenzliste und Java-Code</summary>
+        <div class="zwei" id="darstellung-inhalt"></div>
+      </details>
+    </section>
+  </div>
+
+  <aside>
+    <section id="eigenschaften" aria-live="polite"></section>
+    <section class="klein dezent" id="so-gehts"></section>
+  </aside>
+</main>
+
+<footer>
+  Graphen und Bäume · Version 1.0.5 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+</footer>
+
+<div id="druck"></div>
+<div id="meldung" role="status" hidden></div>
+<!--@JS diagramm-kern.js@-->
+<!--@JS graph.js@-->
+</body>
+</html>
