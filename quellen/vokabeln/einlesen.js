@@ -3,6 +3,8 @@
  * Spaltenreihenfolge korrigieren, bevor die Liste entsteht. Die Erkennung selbst steht in Tabelle.
  */
 const Einlesen = {
+  // Eingelesene Tabelle prüfen und den Dialog zeigen;
+  // Sprache aus der Überschrift, sonst wie die zuletzt angelegte Liste
   oeffne(text, dateiname) {
     const lesung = Tabelle.lies(text);
     if (!Tabelle.karten(lesung, false, false).length) {

@@ -56,6 +56,7 @@ const Teilen = {
   dateiname: titel => (titel.replace(/[^\wäöüÄÖÜß -]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "vokabeln") +
     ".vokabeln.json",
 
+  // Datei an den Nutzer geben: auf iPad/iPhone über das Teilen-Menü, sonst als Download
   async gibDatei(paket, titel) {
     const datei = new File([JSON.stringify(paket, null, 1)], this.dateiname(titel), { type: "application/json" });
     const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);

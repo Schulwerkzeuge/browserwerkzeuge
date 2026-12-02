@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- UML-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<!-- UML-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-f9nEXtLgXCAYdYYzAphrHSO5IjE01WRfv/YVUUCYyrE='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=fec61f70bc" data-tool="uml" data-name="UML-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-uml"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-0jvkvM//G5NbZqpEWHrdZvMPAjqt4u4ypfItnWI25r4='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=b2bee98e58" data-tool="uml" data-name="UML-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-uml"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UML-Editor</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -191,31 +191,41 @@ svg.zeichnung polygon.markiert{stroke:var(--akzent)}
 </main>
 
 <footer>
-  UML-Editor · Version 1.3.8 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  UML-Editor · Version 1.3.9 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="druck"></div>
 <div id="meldung" role="status" hidden></div>
 <script>
 /* ==== diagramm-kern.js ==== */
-/* Browserwerkzeuge · Diagrammkern · Version 1.6.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Browserwerkzeuge · Diagrammkern · Version 1.6.2 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  *
- * Gemeinsame Bausteine der Diagramm-Tools (Struktogramm, Automat, UML …):
- * Design, Meldungen, Rückgängig, Dateien, SVG/PNG-Export, Teilen per Link, Textmessung.
+ * Gemeinsame Bausteine der Diagramm-Werkzeuge (Struktogramm, Automat, UML, ER, Schaltung, Graph):
+ * Design, Meldungen, Rückgängig, Speichern im Browser, Dateien, SVG/PNG-Export, Teilen per Link, Textmessung,
+ * Dialoge und die Zeichenfläche (Ziehen, Zoomen, Verbinden – mit Maus, Finger und Tastatur).
  * Alles läuft lokal im Browser – es wird nichts an einen Server geschickt.
- * Der Kern steht in jedem Diagramm-Werkzeug zwischen den Markierungen „diagramm-kern“ und ist überall gleich.
- * Änderungen bitte nicht in einem einzelnen Werkzeug vornehmen, sondern als Issue melden.
+ *
+ * Aufbau: Der Kern ist eine Funktion, die sofort ausgeführt wird („(() => { … })()“). Alles darin bleibt privat;
+ * nur was am Ende in „return { … }“ steht, ist von außen als Kern.xyz erreichbar. So kommen sich Kern und
+ * Werkzeug nicht mit gleichen Namen in die Quere.
+ *
+ * Quelle: quellen/diagramme/diagramm-kern.js. Beim Bauen (quellen/bauen.py) wird der Kern in jedes
+ * Diagramm-Werkzeug eingesetzt – Änderungen also nur hier, nicht in einer fertigen index.html.
  */
 "use strict";
 const Kern = (() => {
   const $ = id => document.getElementById(id);
   const DESIGN = "browserwerkzeuge-theme";                    // gemeinsam mit allen Tools: "dark" / "light"
+  // iPads melden sich seit iPadOS 13 als Mac – erkennbar sind sie dann nur am Touchscreen
   const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+  // Text sicher in HTML einsetzen: < > & " ' werden zu Entitäten, eingegebener Text wird nie zu HTML-Code
   const esc = t => String(t).replace(/[&<>"']/g, z => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[z]));
 
-  /* ---------------------------------------------------------------- Design */
+  /* ---------------------------------------------------------------- Design
+   * Hell oder dunkel: Ohne eigene Wahl folgt die Seite dem Gerät (prefers-color-scheme). Die Wahl steht im
+   * localStorage unter einem Schlüssel, den alle Werkzeuge teilen – einmal umgeschaltet gilt sie überall. */
   function design(knopfId) {
     const setze = d => {
       document.documentElement.dataset.design = d;
@@ -247,6 +257,7 @@ const Kern = (() => {
   };
 
   /* ---------------------------------------------------------------- Meldung */
+  // Kurze Nachricht am unteren Rand, verschwindet nach 3,5 Sekunden; role="status" lässt Screenreader sie vorlesen
   let meldungTimer = null;
   function meldung(text) {
     let m = $("meldung");
@@ -269,7 +280,10 @@ const Kern = (() => {
     ansageTimer = setTimeout(() => { a.textContent = text; }, 30);
   }
 
-  /* ---------------------------------------------------------------- Rückgängig / Wiederholen */
+  /* ---------------------------------------------------------------- Rückgängig / Wiederholen
+   * Zwei Stapel mit gespeicherten Ständen (z. B. als JSON-Text): „zurueck“ für Rückgängig, „vor“ für Wiederholen.
+   * holen() liefert den aktuellen Stand, setzen(stand) stellt einen Stand wieder her – beides gibt das Werkzeug mit.
+   * Eine neue Änderung leert „vor“: Nach einer Änderung lässt sich nichts mehr wiederholen. */
   class Verlauf {
     constructor(holen, setzen, max = 200) { this.holen = holen; this.setzen = setzen; this.max = max; this.zurueck = []; this.vor = []; }
     merke() {                                    // VOR einer Änderung aufrufen
@@ -284,7 +298,9 @@ const Kern = (() => {
     leeren() { this.zurueck = []; this.vor = []; }
   }
 
-  /* ---------------------------------------------------------------- Speicher */
+  /* ---------------------------------------------------------------- Speicher
+   * localStorage hält Texte dauerhaft im Browser, getrennt je Website. Gespeichert wird als JSON.
+   * Ist er voll oder gesperrt (z. B. privates Fenster), kommt einmal ein Hinweis – dann bleibt nur „Speichern“. */
   let speicherGewarnt = false;                      // Hinweis auf Speicherprobleme nur einmal je Sitzung
   const benutzt = new Set();                         // Einträge, die dieser Tab liest oder schreibt
   // Derselbe Eintrag in einem anderen Tab geändert: Hinweis, statt beim nächsten Speichern stillschweigend zu überschreiben
@@ -308,6 +324,8 @@ const Kern = (() => {
   };
 
   /* ---------------------------------------------------------------- Dateien */
+  // Datei an den Nutzer geben: auf iPad/iPhone über das Teilen-Menü (dort gibt es keine Downloads im
+  // üblichen Sinn), sonst über einen unsichtbaren Download-Link, der einmal angeklickt wird
   async function speichereDatei(name, inhalt, typ) {
     const datei = new File([inhalt], name, { type: typ });
     if (istIOS && navigator.canShare && navigator.canShare({ files: [datei] })) {
@@ -320,6 +338,7 @@ const Kern = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
+  // Datei auswählen lassen: unsichtbares <input type="file">; liefert { name, text } oder null bei Abbruch
   function oeffneDatei(accept) {
     return new Promise(fertig => {
       const e = document.createElement("input");
@@ -332,6 +351,8 @@ const Kern = (() => {
     });
   }
 
+  // Aus einem Titel einen Dateinamen ohne Umlaute und Sonderzeichen machen, z. B. „Größter Wert“ → Groesster-Wert.txt;
+  // ab einer Klammer wird abgeschnitten
   function dateiname(text, endung) {
     const basis = String(text || "").replace(/\(.*$/, "").trim()
       .replace(/[äÄ]/g, "ae").replace(/[öÖ]/g, "oe").replace(/[üÜ]/g, "ue").replace(/ß/g, "ss")
@@ -344,6 +365,8 @@ const Kern = (() => {
     return speichereDatei(name, '<?xml version="1.0" encoding="UTF-8"?>\n' + svgText, "image/svg+xml");
   }
 
+  // Für den PNG-Export: Das SVG wird als Bild geladen und auf eine Zeichenfläche (Canvas) gemalt – doppelt so
+  // groß wie auf dem Bildschirm, damit es auch gedruckt scharf bleibt
   function svgZuCanvas(svgText, breite, hoehe, skala = 2) {
     return new Promise((fertig, fehler) => {
       const bild = new Image();
@@ -366,6 +389,7 @@ const Kern = (() => {
     return speichereDatei(name, blob, "image/png");
   }
 
+  // Text in die Zwischenablage; ältere Browser ohne Clipboard-API über ein unsichtbares Textfeld
   async function kopiere(text) {
     try { await navigator.clipboard.writeText(text); return true; }
     catch (e) {
@@ -379,7 +403,9 @@ const Kern = (() => {
 
   /* ---------------------------------------------------------------- Teilen per Link
    * Der Inhalt steckt komprimiert im #-Teil der Adresse. Dieser Teil wird vom Browser
-   * nie an den Server geschickt – geteilt wird also nur zwischen den Geräten. */
+   * nie an den Server geschickt – geteilt wird also nur zwischen den Geräten.
+   * Ablauf: Objekt → JSON → Bytes → mit „deflate“ verkleinern → Base64url (nur Zeichen, die in Adressen erlaubt
+   * sind). Das erste Zeichen sagt, wie zu lesen ist: „z“ = komprimiert, „j“ = unkomprimiertes JSON. */
   const b64url = bytes => {
     let s = "";
     bytes.forEach(b => { s += String.fromCharCode(b); });
@@ -387,6 +413,7 @@ const Kern = (() => {
   };
   const vonB64url = text => { const s = atob(text.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, z => z.charCodeAt(0)); };
 
+  // Bytes durch einen Stream schicken, z. B. CompressionStream (Komprimieren ist im Browser eingebaut)
   async function strom(bytes, art) {
     const s = new Blob([bytes]).stream().pipeThrough(art);
     return new Uint8Array(await new Response(s).arrayBuffer());
@@ -424,10 +451,13 @@ const Kern = (() => {
     return JSON.parse(new TextDecoder().decode(roh));
   }
 
-  /* ---------------------------------------------------------------- Textmessung & Umbruch */
+  /* ---------------------------------------------------------------- Textmessung & Umbruch
+   * SVG bricht Text nicht selbst um. Deshalb wird die Breite jedes Wortes auf einer unsichtbaren Canvas gemessen
+   * und der Text hier in Zeilen zerlegt, die in die gewünschte Breite passen. */
   const messCanvas = document.createElement("canvas").getContext("2d");
   function textBreite(text, schrift) { messCanvas.font = schrift; return messCanvas.measureText(text).width; }
 
+  // Liefert die Zeilen; Absätze (\n) bleiben erhalten, zu lange Wörter werden hart getrennt
   function umbrechen(text, breite, schrift) {
     const zeilen = [];
     String(text || "").split("\n").forEach(absatz => {
@@ -451,6 +481,8 @@ const Kern = (() => {
   }
 
   /* ---------------------------------------------------------------- Dialog */
+  // Modales Fenster (<dialog>) mit Knöpfen: aktionen = [{ text, primaer, aktion }]. Jeder Knopf schließt das
+  // Fenster und ruft dann seine Aktion auf. Achtung: html wird eingesetzt, wie es ist – Nutzertext vorher mit esc()
   function dialog(titel, html, aktionen) {
     const d = document.createElement("dialog");
     d.className = "k-dialog";
@@ -475,8 +507,15 @@ const Kern = (() => {
    * oder Griff und dann Ziel antippen; im Modus „verbinden“ geht das auch direkt vom Knoten aus.
    * Tastatur (Fläche fokussiert): Pfeiltasten wählen das nächste Element in dieser Richtung, Bild↑/Bild↓ der Reihe
    * nach (auch Verbindungen), Umschalt+Pfeil verschiebt, Eingabe bearbeitet, V verbindet, N legt neu an,
-   * + / − / 0 zoomen bzw. passen ein, Entf löscht (im Tool), Esc bricht ab. */
+   * + / − / 0 zoomen bzw. passen ein, Entf löscht (im Tool), Esc bricht ab.
+   *
+   * Koordinaten: Das Diagramm liegt in „Welt“-Koordinaten in <g class="welt">. Verschieben und Zoomen ändern nur
+   * die Verschiebung (tx, ty) und den Maßstab (s) dieser Gruppe: Bildschirm = Welt · s + (tx, ty).
+   * Maus, Finger und Stift kommen einheitlich als Pointer Events an; zwei Finger gleichzeitig = Zoomen („Pinch“).
+   * Was bei einem Element passiert, entscheidet das Werkzeug: Es gibt in o Rückrufe mit (onKlick, onDoppel,
+   * onZiehen, onVerbinde …). Die Fläche meldet nur, was der Nutzer getan hat. */
   class Flaeche {
+    // svg: die Zeichenfläche; o: Rückrufe und Einstellungen des Werkzeugs
     constructor(svg, o) {
       this.svg = svg; this.o = o; this.tx = 40; this.ty = 40; this.s = 1;
       this.welt = svg.querySelector(".welt");
@@ -502,19 +541,23 @@ const Kern = (() => {
       this.richteTastaturEin();
       this.setze();
     }
+    // Verschiebung und Maßstab auf die Welt anwenden (nach jeder Änderung von tx, ty oder s)
     setze() {
       this.welt.setAttribute("transform", `translate(${this.tx} ${this.ty}) scale(${this.s})`);
       if (this.s !== this.letzteS) { this.letzteS = this.s; if (this.o.onZoom) this.o.onZoom(this.s); }
       this.zeigeFokus();
     }
     inhalt(html) { this.welt.innerHTML = html; this.zeigeFokus(); }
+    // Bildschirmpunkt (z. B. Mauszeiger) → Punkt in Welt-Koordinaten
     punkt(cx, cy) { const r = this.svg.getBoundingClientRect(); return { x: (cx - r.left - this.tx) / this.s, y: (cy - r.top - this.ty) / this.s }; }
+    // Um den Faktor f zoomen (20 % bis 400 %); der Punkt unter dem Zeiger bleibt dabei an seiner Stelle
     zoom(f, cx, cy) {
       const r = this.svg.getBoundingClientRect();
       if (cx === undefined) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
       const neu = Math.min(4, Math.max(0.2, this.s * f)), px = cx - r.left, py = cy - r.top;
       this.tx = px - (px - this.tx) * neu / this.s; this.ty = py - (py - this.ty) * neu / this.s; this.s = neu; this.setze();
     }
+    // Maßstab und Lage so wählen, dass das ganze Diagramm sichtbar ist (höchstens 150 %)
     einpassen(rand = 30) {
       const b = this.welt.getBBox(), r = this.svg.getBoundingClientRect();
       if (!b.width || !r.width) { this.tx = 40; this.ty = 40; this.s = 1; return this.setze(); }
@@ -522,6 +565,7 @@ const Kern = (() => {
       this.tx = (r.width - b.width * this.s) / 2 - b.x * this.s; this.ty = (r.height - b.height * this.s) / 2 - b.y * this.s; this.setze();
     }
     mitte() { const r = this.svg.getBoundingClientRect(); return this.punkt(r.left + r.width / 2, r.top + r.height / 2); }
+    // Zu welchem Element des Diagramms gehört das angeklickte SVG-Element? (über data-ziel)
     ziel(el) {
       const t = el && el.closest && el.closest("[data-ziel]");
       return t ? { id: t.dataset.ziel, knoten: t.hasAttribute("data-knoten"), ziehbar: t.hasAttribute("data-ziehbar"), el: t } : null;
@@ -530,6 +574,7 @@ const Kern = (() => {
       const el = this.welt.querySelector(`[data-ziel="${CSS.escape(z.id)}"]`) || this.welt.querySelector(`[data-griff="${CSS.escape(z.id)}"]`);
       if (!el) return null; const b = el.getBBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     }
+    // Nächstgelegener Verbinden-Griff im Umkreis von max Pixeln – Finger treffen ungenauer als die Maus
     naechsterGriff(cx, cy, max) {
       let best = null;
       this.welt.querySelectorAll("[data-griff]").forEach(el => {
@@ -539,6 +584,8 @@ const Kern = (() => {
       return best;
     }
     setzeVerbindeVon(z) { this.verbindeVon = z; if (this.o.onVerbindeStart) this.o.onVerbindeStart(z); }
+    // Zeiger gedrückt: entscheiden, was die folgende Bewegung bedeutet – verbinden (vom Griff aus),
+    // ziehen (ein Element) oder schieben (der Hintergrund). Ein zweiter Finger startet stattdessen das Zoomen.
     runter(e) {
       if (e.button > 0) return;
       this.svg.setPointerCapture(e.pointerId);
@@ -559,6 +606,8 @@ const Kern = (() => {
       const art = griff || (modus === "verbinden" && z && z.knoten) ? "verbinden" : z && z.ziehbar ? "ziehen" : "schieben";
       this.aktion = { art, ziel: z, sx: e.clientX, sy: e.clientY, tx: this.tx, ty: this.ty, bewegt: false, letzte: this.punkt(e.clientX, e.clientY) };
     }
+    // Zeiger bewegt: zoomen (zwei Finger), Element ziehen, Fläche schieben oder das Gummiband beim Verbinden
+    // zeichnen. Erst ab 5 Pixeln gilt es als Bewegung – sonst wird ein zittriges Antippen zum Ziehen.
     bewege(e) {
       if (!this.zeiger.has(e.pointerId)) return;
       this.zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -585,6 +634,8 @@ const Kern = (() => {
         this.band.style.display = "";
       }
     }
+    // Zeiger losgelassen: Ohne Bewegung war es ein Antippen (Auswahl, Doppelklick, Verbinden per Antippen),
+    // sonst endet hier das Ziehen bzw. Verbinden – verbunden wird mit dem Knoten oder Griff unter dem Finger.
     hoch(e) {
       this.zeiger.delete(e.pointerId);
       if (this.pinch) { if (!this.zeiger.size) this.pinch = null; this.aktion = null; return; }
@@ -629,7 +680,10 @@ const Kern = (() => {
       }
     }
 
-    /* ---------- Tastatur */
+    /* ---------- Tastatur
+     * Die Zeichenfläche ist selbst fokussierbar (tabindex). „fokus“ ist die ID des Elements, das mit der Tastatur
+     * gewählt ist; ein Rahmen (ring) zeigt es an. Beim Verbinden (tVerbinden) sind nur mögliche Ziele erreichbar. */
+    // Fläche fokussierbar machen, Kurzhilfe darunter einfügen, Tasten abfangen
     richteTastaturEin() {
       const svg = this.svg;
       this.fokus = null; this.mitTastatur = false; this.tVerbinden = null;
@@ -680,6 +734,7 @@ const Kern = (() => {
       if (!id) return null;
       return this.welt.querySelector(`[data-ziel="${CSS.escape(id)}"]`) || this.welt.querySelector(`[data-griff="${CSS.escape(id)}"]`);
     }
+    // Rahmen um das gewählte Element zeichnen – nur, wenn gerade mit der Tastatur gearbeitet wird
     zeigeFokus() {
       if (!this.ring) return;
       const el = this.mitTastatur && document.activeElement === this.svg ? this.tElement(this.fokus) : null;
@@ -690,6 +745,7 @@ const Kern = (() => {
       this.ring.classList.toggle("verbinden", !!this.tVerbinden);
       this.ring.style.display = "";
     }
+    // Text für Screenreader: Beschreibung des Werkzeugs, sonst aria-label oder sichtbarer Text des Elements
     beschreibe(id) {
       const text = this.o.beschreibe ? this.o.beschreibe(id) : "";
       if (text) return text;
@@ -702,6 +758,7 @@ const Kern = (() => {
       if (r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom) return;
       this.tx += f.left + f.width / 2 - (r.left + r.width / 2); this.ty += f.top + f.height / 2 - (r.top + r.height / 2); this.setze();
     }
+    // Element mit der Tastatur wählen: dem Werkzeug melden, ins Bild holen, Rahmen zeigen, ansagen
     tWaehle(z, ansagen = true) {
       this.fokus = z ? z.id : null;
       if (!this.tVerbinden) {
@@ -713,6 +770,8 @@ const Kern = (() => {
       this.zeigeFokus();
       if (ansagen && z) ansage((this.tVerbinden ? (this.tVerbinden.schritt === "von" ? "Anschluss: " : "Verbinden mit: ") : "") + this.beschreibe(z.id));
     }
+    // Nächstes Element wählen. Bei Pfeiltasten das nächstgelegene in dieser Richtung: Abstand nach vorn zählt
+    // einfach, seitliche Abweichung doppelt – so springt „rechts“ eher zum Nachbarn als schräg nach oben.
     tNaechstes(richtung) {                           // richtung: [dx, dy] für Pfeiltasten, +1/−1 für Bild↑/↓
       const ziele = this.tZiele();
       if (!ziele.length) { ansage(this.tVerbinden ? "Kein mögliches Ziel." : "Die Zeichenfläche ist leer. N legt ein neues Element an."); return; }
@@ -731,6 +790,8 @@ const Kern = (() => {
       });
       if (best) this.tWaehle(best.z); else ansage("In dieser Richtung liegt kein weiteres Element.");
     }
+    // Alle Tasten der Zeichenfläche (Übersicht im Kommentar über der Klasse). Was hier nicht erledigt wird
+    // (Entf, Strg+Z …), geht weiter an das Werkzeug.
     taste(e) {
       if (e.target !== this.svg || e.ctrlKey || e.metaKey) return;   // Strg-Kürzel (Rückgängig …) erledigt das Tool
       this.mitTastatur = true;
@@ -771,6 +832,8 @@ const Kern = (() => {
       } else fertig = false;                                                 // Entf, Rückgängig usw. erledigt das Tool
       if (fertig) { e.preventDefault(); e.stopPropagation(); }
     }
+    // Verbinden mit der Tastatur beginnen (Taste V). Hat das Element Anschlüsse (Schaltung), wird zuerst der
+    // Anschluss gewählt, sonst gleich das Ziel.
     tVerbindeStart(z) {
       if (this.tVerbinden) return;
       if (!z) { ansage("Erst ein Element wählen, dann V drücken."); return; }
@@ -787,6 +850,7 @@ const Kern = (() => {
       ansage(`Verbinden von ${this.beschreibe(z.id)}: Ziel mit den Pfeiltasten wählen, mit der Eingabetaste bestätigen. Escape bricht ab.`);
       this.zeigeFokus();
     }
+    // Eingabetaste beim Verbinden: Anschluss übernehmen oder mit dem gewählten Ziel verbinden
     tBestaetige(z) {
       const v = this.tVerbinden;
       if (!z) { ansage("Kein Ziel gewählt."); return; }
@@ -852,6 +916,7 @@ const Kern = (() => {
       [{ text: "Nicht öffnen", aktion: verwerfen }, { text: "Öffnen", primaer: true, aktion: oeffnen }]);
   }
 
+  // Was die Werkzeuge vom Kern benutzen dürfen
   return {
     $, esc, istIOS, pruefe, linkOeffnen, griff, design, meldung, ansage, dialog,
     Verlauf, Flaeche, speicher, speichereDatei, oeffneDatei, dateiname,
@@ -860,7 +925,7 @@ const Kern = (() => {
 })();
 
 /* ==== uml.js ==== */
-/* UML-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* UML-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * UML-Klassendiagramme als Entwurfs- oder Implementationsdiagramm zeichnen, Abiturklassen (NRW) als Vorlagen,
  * Export als SVG/PNG und Java-Gerüst. Alles bleibt im Browser.
  */

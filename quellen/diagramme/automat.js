@@ -1,4 +1,4 @@
-/* Automaten-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Automaten-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Endliche Automaten (DEA/NEA) zeichnen, Wörter Schritt für Schritt prüfen, Übergangstabelle,
  * Eigenschaften, reguläre Grammatik und Umwandlung NEA → DEA. Alles bleibt im Browser.
  */

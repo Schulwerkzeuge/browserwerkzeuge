@@ -1,4 +1,4 @@
-/* UML-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* UML-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * UML-Klassendiagramme als Entwurfs- oder Implementationsdiagramm zeichnen, Abiturklassen (NRW) als Vorlagen,
  * Export als SVG/PNG und Java-Gerüst. Alles bleibt im Browser.
  */

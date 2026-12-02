@@ -1,4 +1,4 @@
-/* ER-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* ER-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * ER-Diagramme in Chen-Notation zeichnen und automatisch in ein relationales Datenbankschema überführen
  * (Primärschlüssel unterstrichen, Fremdschlüssel markiert), dazu ein SQL-Gerüst. Alles bleibt im Browser.
  */

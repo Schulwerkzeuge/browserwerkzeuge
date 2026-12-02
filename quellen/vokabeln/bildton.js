@@ -8,6 +8,7 @@ const BildTon = {
   karte: null,               // die Vokabel, deren Bild und Ton gerade bearbeitet werden
   netzTreffer: [],           // Ergebnisse der letzten Bildersuche
 
+  // Dialog für eine Vokabel öffnen: Symbolvorschläge zur Bedeutung, Bildersuche vorbereiten, Foto-Knopf fokussieren
   oeffne(karte) {
     if (!karte) return;
     this.karte = karte;
@@ -36,6 +37,7 @@ const BildTon = {
     this.zeigeTon();
   },
 
+  // Vorschau (Foto, Symbol oder „noch kein Bild“), Herkunft bei Bildern aus dem Netz, gedrückter Symbolknopf
   zeigeBild() {
     const k = this.karte, vorschau = $("md-vorschau");
     if (k.bild) {

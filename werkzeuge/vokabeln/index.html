@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-lheNzJ+Y1YkdQCzaM68LFJQW0nw+HahTE6rz+MXtXfE='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=9048818ccf" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-DHlWJ05tO6NeQrqdULp751+BU4qf7psBU+cGDZN7xlw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=934fbf935f" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -391,7 +391,7 @@ input[type=search]{padding:7px 9px;border:1px solid var(--rand-feld);border-radi
 </main>
 
 <footer>
-  Vokabeltrainer · Version 1.6.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Vokabeltrainer · Version 1.6.1 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -628,6 +628,8 @@ const Pruefung = {
 
   erlaubteTippfehler: laenge => (laenge >= 9 ? 2 : laenge >= 4 ? 1 : 0),
 
+  // Urteil über eine Antwort: { status: richtig | fast | falsch, hinweis }. Reihenfolge der Prüfungen: genau richtig,
+  // nur Akzente falsch, Artikel fehlt (Fremdsprache), ein Tippfehler – sonst falsch. deutsch: Antwort auf Deutsch?
   pruefe(eingabe, loesung, sprache, deutsch) {
     const vergleichsSprache = deutsch ? "de" : sprache;
     const e = this.normal(eingabe, vergleichsSprache);
@@ -2114,6 +2116,7 @@ const Uebersicht = {
       `<ul class="listen">${listen.map(l => this.eintragHtml(l, jetzt)).join("")}</ul>`).join("");
   },
 
+  // Ein Eintrag der Übersicht: Auswahlkästchen, Sprache, Name, Anzahl, fällige Vokabeln, Lernstand als Balken
   eintragHtml(liste, jetzt) {
     const sprache = SPRACHEN[liste.sprache], gewaehlt = this.gewaehlt.has(liste.id);
     const voll = liste.karten.filter(k => k.fremd && k.deutsch);
@@ -2193,6 +2196,7 @@ const Uebersicht = {
     eingabe.click();
   },
 
+  // Gewählte Datei einlesen: weitergegebene Liste(n) als JSON, sonst als Tabelle (CSV, Text aus Excel)
   async liesDatei(datei) {
     if (datei.size > 60e6) { App.meldung("Die Datei ist zu groß für eine Vokabelliste."); return; }
     const text = Tabelle.dekodiere(await datei.arrayBuffer());
@@ -2560,6 +2564,7 @@ const BildTon = {
   karte: null,               // die Vokabel, deren Bild und Ton gerade bearbeitet werden
   netzTreffer: [],           // Ergebnisse der letzten Bildersuche
 
+  // Dialog für eine Vokabel öffnen: Symbolvorschläge zur Bedeutung, Bildersuche vorbereiten, Foto-Knopf fokussieren
   oeffne(karte) {
     if (!karte) return;
     this.karte = karte;
@@ -2588,6 +2593,7 @@ const BildTon = {
     this.zeigeTon();
   },
 
+  // Vorschau (Foto, Symbol oder „noch kein Bild“), Herkunft bei Bildern aus dem Netz, gedrückter Symbolknopf
   zeigeBild() {
     const k = this.karte, vorschau = $("md-vorschau");
     if (k.bild) {
@@ -2816,6 +2822,8 @@ const BildTon = {
  * Spaltenreihenfolge korrigieren, bevor die Liste entsteht. Die Erkennung selbst steht in Tabelle.
  */
 const Einlesen = {
+  // Eingelesene Tabelle prüfen und den Dialog zeigen;
+  // Sprache aus der Überschrift, sonst wie die zuletzt angelegte Liste
   oeffne(text, dateiname) {
     const lesung = Tabelle.lies(text);
     if (!Tabelle.karten(lesung, false, false).length) {
@@ -2930,6 +2938,7 @@ const Teilen = {
   dateiname: titel => (titel.replace(/[^\wäöüÄÖÜß -]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "vokabeln") +
     ".vokabeln.json",
 
+  // Datei an den Nutzer geben: auf iPad/iPhone über das Teilen-Menü, sonst als Download
   async gibDatei(paket, titel) {
     const datei = new File([JSON.stringify(paket, null, 1)], this.dateiname(titel), { type: "application/json" });
     const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
@@ -2963,6 +2972,7 @@ const Einstellungen = {
     return this.ids.map(id => App.liste(id)).filter(Boolean);
   },
 
+  // Einstellungen vor dem Üben der gewählten Listen zeigen, mit den zuletzt benutzten Werten vorbelegt
   zeige(ids) {
     this.ids = ids;
     const listen = this.listen(), sprachen = [...new Set(listen.map(l => l.sprache))];
@@ -3014,6 +3024,8 @@ const Einstellungen = {
     return n;
   },
 
+  // „Bild →“ und „Hören →“ nur anbieten, wenn Vokabeln mit Bild bzw. Ton (Stimme oder Aufnahme) dabei sind;
+  // ohne gewählte Abfrageart lässt sich nicht starten
   zeigeRichtungHinweis() {
     const n = this.zaehleMedien(), box = r => document.querySelector(`[name=richtung][value=${r}]`);
     for (const [richtung, moeglich] of [["bf", n.bild > 0], ["hf", n.ton > 0]]) {

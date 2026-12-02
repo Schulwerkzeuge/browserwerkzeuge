@@ -1,4 +1,4 @@
-/* Graphen und Bäume · Version 1.0.5 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Graphen und Bäume · Version 1.0.6 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Graphen frei zeichnen (gerichtet oder ungerichtet, mit oder ohne Gewichte) und Binärbäume aufbauen, die das Werkzeug
  * selbst anordnet. Dazu Adjazenzmatrix, Adjazenzliste, Traversierungen und Java-Code mit den Klassen der Abiturvorgaben
  * NRW (Graph, Vertex, Edge, BinaryTree). Alles bleibt im Browser.
