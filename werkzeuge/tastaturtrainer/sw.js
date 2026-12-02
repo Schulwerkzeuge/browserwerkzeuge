@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "tastaturtrainer";
-const STAND = "bf6ec849da";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "8d0117622b";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -16,7 +16,7 @@ const DATEIEN = [
   "icons/icon.svg",
   "./",
   "manifest.webmanifest",
-  "pwa.js?v=bf6ec849da"
+  "pwa.js?v=8d0117622b"
 ];
 const WARTEZEIT_MS = 3500;
 const STARTSEITE = new URL(self.registration.scope).pathname;
