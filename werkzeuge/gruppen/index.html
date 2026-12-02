@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-PXEun+mlnyT+LksAgxmA0soZQYaBDFnq9aen9S+dnSI='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=9747b32894" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-gruppen- browserwerkzeuge-zufall-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-jjkf+HO7tpQ41m0bjEq4bC3JWjw75guYb+bX8gJ3SYw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=fba160f90e" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-gruppen- browserwerkzeuge-zufall-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -47,6 +47,7 @@ summary{cursor:pointer;color:var(--akzent)}
 .buehne{min-height:38vh;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(2.5rem,9vw,7rem);font-weight:700;border:2px dashed var(--rand);border-radius:12px;margin:12px 0;padding:10px;word-break:break-word}
 .buehne.mehrere{font-size:clamp(1.8rem,5vw,4rem)}
 .buehne.rollt{color:var(--dezent)}
+.nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .gruppen{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
 .gruppe{border:2px solid var(--akzent);border-radius:10px;padding:10px 14px}
 .gruppe h3{margin:0 0 6px;font-size:1rem;color:var(--akzent)}
@@ -158,7 +159,8 @@ footer a{color:inherit}
         <button type="button" id="btn-runde">Neue Runde</button>
         <span class="dezent klein" id="rest-anzeige"></span>
       </div>
-      <div class="buehne" id="buehne" aria-live="polite">–</div>
+      <div class="buehne" id="buehne">–</div>
+      <p class="nur-vorlesen" id="zufall-ansage" role="status"></p>
       <p class="dezent klein">Bisher gezogen: <span id="verlauf">–</span><br>
         Tipp: Leertaste, Pfeil rechts oder ein Präsentations-Presenter ziehen ebenfalls.</p>
     </div>
@@ -208,7 +210,8 @@ footer a{color:inherit}
           <label><input type="checkbox" id="zahl-ohne" checked> ohne Wiederholung</label>
           <button type="button" class="primaer" id="btn-zahl">Erzeugen</button>
         </div>
-        <div class="buehne" id="zahl-buehne" aria-live="polite">–</div>
+        <div class="buehne" id="zahl-buehne">–</div>
+        <p class="nur-vorlesen" id="zahl-ansage" role="status"></p>
         <p class="dezent klein">Bisher: <span id="zahl-verlauf">–</span></p>
       </div>
 
@@ -234,7 +237,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Zufall &amp; Gruppen · Version 1.3.11 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Zufall &amp; Gruppen · Version 1.3.12 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -242,6 +245,14 @@ footer a{color:inherit}
 <script>
 "use strict";
 // SPDX-License-Identifier: Apache-2.0
+/* =========================================================
+   Zufall & Gruppen – Aufbau des Skripts
+   =========================================================
+   Hilfsfunktionen oben (Speicher, Zufall, CSV-Import aus Moodle, Gruppenbildung), darunter das Objekt App
+   mit der Oberfläche: Klassenlisten, Anwesenheit, „Wer ist dran?“, Gruppen, Zufallszahl und Würfel.
+   Aller Zufall kommt aus crypto.getRandomValues (Zufallsgenerator des Betriebssystems), gemischt wird nach
+   Fisher-Yates. Die Klassenlisten teilt sich das Werkzeug mit dem Sitzplan über denselben localStorage-Eintrag;
+   das Ereignis „storage“ meldet Änderungen aus einem anderen Tab. Die Würfel drehen sich per CSS-3D-Transformation. */
 
 const SPEICHER = "browserwerkzeuge-klassenlisten";   // gemeinsam mit dem Sitzplan
 const DESIGN = "browserwerkzeuge-theme";
@@ -303,6 +314,7 @@ function zufallInt(max) {
   return wert[0] % max;
 }
 
+// Kopie in zufälliger Reihenfolge (Fisher-Yates: jedes Element tauscht mit einem zufälligen davor)
 function mische(liste) {
   const a = liste.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -393,6 +405,7 @@ function leseTeilnehmende(zeilen) {
   return { personen, hinweis: "" };
 }
 
+// Namen für die Liste: "voll", "initial" (Anna M.) oder kurz – nur Vornamen, bei Gleichheit mit Initiale bzw. ganz
 function formatiere(personen, format) {
   const voll = p => [p.vorname, p.nachname].filter(Boolean).join(" ");
   const initial = p => (p.nachname ? `${p.vorname} ${p.nachname[0]}.` : p.vorname);
@@ -406,6 +419,7 @@ function formatiere(personen, format) {
   return personen.map((p, i) => (anzahl.get(namen[i]) > 1 ? voll(p) : namen[i]));
 }
 
+// Doppelte Namen unterscheidbar machen: Anna, Anna (2), Anna (3)
 function eindeutig(namen) {
   const gesehen = new Map();
   return namen.map(n => {
@@ -415,6 +429,7 @@ function eindeutig(namen) {
   });
 }
 
+// Wie viele Paare aus „nicht zusammen“ sind in derselben Gruppe gelandet?
 function zaehleVerstoesse(gruppen, verbote) {
   if (!verbote.length) return 0;
   const zuordnung = new Map();
@@ -422,6 +437,8 @@ function zaehleVerstoesse(gruppen, verbote) {
   return verbote.filter(([a, b]) => zuordnung.get(a) === zuordnung.get(b)).length;
 }
 
+// Zufällig verteilen (reihum nach dem Mischen, also gleich große Gruppen); bei Verstößen gegen „nicht zusammen“
+// bis zu 2000-mal neu mischen und die beste Verteilung behalten
 function bildeGruppen(namen, anzahl, verbote) {
   let beste = null, besteFehler = Infinity;
   for (let versuch = 0; versuch < 2000 && besteFehler > 0; versuch++) {
@@ -433,6 +450,7 @@ function bildeGruppen(namen, anzahl, verbote) {
   return { gruppen: beste, fehler: besteFehler };
 }
 
+// Möchte die Person keine Animationen (Einstellung „Bewegung reduzieren“ im Betriebssystem)?
 function reduzierteBewegung() {
   return matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -478,7 +496,7 @@ const App = {
     this.daten = d;
   },
 
-  aktuelleListe() { return this.daten.listen[this.aktiv] || null; },
+  aktuelleListe() { return Object.hasOwn(this.daten.listen, this.aktiv) ? this.daten.listen[this.aktiv] : null; },
   anwesende() {
     const liste = this.aktuelleListe();
     return liste ? liste.namen.filter(n => !this.abwesend.has(n)) : [];
@@ -486,6 +504,7 @@ const App = {
 
   // ------------------------------------------------ Einstellungen
 
+  // Gespeicherte Einstellungen übernehmen; Auswahlfelder nur mit Werten, die es dort gibt
   ladeEinstellungen() {
     try {
       const e = JSON.parse(localStorage.getItem(EINSTELLUNGEN)) || {};
@@ -495,7 +514,7 @@ const App = {
       if (e.bis !== undefined) $("zahl-bis").value = e.bis;
       if (e.anzahl !== undefined) $("zahl-anzahl").value = e.anzahl;
       if (typeof e.ohne === "boolean") $("zahl-ohne").checked = e.ohne;
-      if (e.wuerfel) $("wuerfel-anzahl").value = e.wuerfel;
+      if ([...$("wuerfel-anzahl").options].some(o => o.value === e.wuerfel)) $("wuerfel-anzahl").value = e.wuerfel;
     } catch (e) { /* Standardwerte behalten */ }
   },
 
@@ -562,7 +581,7 @@ const App = {
     $("btn-drucken").addEventListener("click", () => window.print());
     $("nicht-zusammen").addEventListener("input", () => {
       const wert = $("nicht-zusammen").value, name = this.aktiv;
-      if (name) this.aendere(d => { if (d.listen[name]) d.listen[name].nichtZusammen = wert; });
+      if (name) this.aendere(d => { if (Object.hasOwn(d.listen, name)) d.listen[name].nichtZusammen = wert; });
     });
     $("rollen").addEventListener("input", () => speicher.schreib(ROLLEN, $("rollen").value));
 
@@ -630,6 +649,7 @@ const App = {
     this.speichereEinstellungen();
   },
 
+  // Ein anderer Tab hat die Klassenlisten geändert: neu einlesen, Anwesenheit und Gezogene behalten, soweit es sie noch gibt
   uebernehmeFremdeAenderung() {
     this.daten = liesSpeicher();
     if (!Object.hasOwn(this.daten.listen, this.aktiv)) {
@@ -655,6 +675,14 @@ const App = {
   setzeDesign(design) {
     document.documentElement.dataset.design = design;
     $("btn-design").textContent = design === "dunkel" ? "Hell" : "Dunkel";
+  },
+
+  // Ergebnis für Screenreader ansagen. Erst leeren, dann setzen – sonst bliebe ein gleiches Ergebnis stumm.
+  // (Die große Anzeige selbst ist kein Live-Bereich, sonst würden alle Namen der Animation vorgelesen.)
+  ansagen(id, text) {
+    const feld = $(id);
+    feld.textContent = "";
+    setTimeout(() => { feld.textContent = text; }, 50);
   },
 
   meldung(text) {
@@ -715,7 +743,7 @@ const App = {
     this.importPersonen = null;
     this.importHinweis = "";
     $("e-name").value = name || "";
-    $("e-namen").value = name && this.daten.listen[name] ? this.daten.listen[name].namen.join("\n") : "";
+    $("e-namen").value = name && Object.hasOwn(this.daten.listen, name) ? this.daten.listen[name].namen.join("\n") : "";
     $("e-datei").value = "";
     $("e-gruppe-label").hidden = true;
     $("e-info").textContent = "";
@@ -723,6 +751,7 @@ const App = {
     $("e-name").focus();
   },
 
+  // CSV-Datei (z. B. Teilnehmerliste aus Moodle) einlesen und die Namen in den Editor übernehmen
   async leseDatei(datei) {
     const { personen, hinweis } = leseTeilnehmende(parseCsv(await leseText(datei)));
     if (!personen.length) { this.meldung("In der Datei wurden keine Namen gefunden."); return; }
@@ -750,18 +779,20 @@ const App = {
     ].filter(Boolean).join(" ");
   },
 
+  // Liste aus dem Editor speichern (neu oder umbenannt). Sitzpläne und „nicht zusammen“ der Liste bleiben erhalten.
   editorSpeichern() {
     const name = $("e-name").value.trim();
     if (!name) { this.meldung("Bitte einen Namen für die Liste angeben."); return; }
+    if (VERBOTENE_NAMEN.has(name)) { this.meldung(`„${name}“ ist als Name einer Liste nicht möglich.`); return; }
     const namen = eindeutig($("e-namen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean));
     if (!namen.length) { this.meldung("Die Liste enthält keine Namen."); return; }
     const alterName = this.bearbeiteterName;
     if (name !== alterName && Object.hasOwn(this.daten.listen, name) &&
         !confirm(`Eine Liste „${name}“ gibt es schon. Namen überschreiben?`)) return;
     this.aendere(d => {
-      const alt = alterName ? d.listen[alterName] : null;
+      const alt = alterName && Object.hasOwn(d.listen, alterName) ? d.listen[alterName] : null;
       if (alterName && alterName !== name) delete d.listen[alterName];
-      const vorhanden = d.listen[name] || {};
+      const vorhanden = Object.hasOwn(d.listen, name) ? d.listen[name] : {};
       // Weitere Felder (z. B. Sitzpläne) bleiben erhalten
       d.listen[name] = { ...vorhanden, ...(alt || {}), namen, nichtZusammen: (alt || vorhanden).nichtZusammen || "" };
       d.aktiv = name;
@@ -783,6 +814,7 @@ const App = {
     setTimeout(() => URL.revokeObjectURL(url), 10000);   // großzügig: Safari/iPad beginnt den Download teils verzögert
   },
 
+  // Sicherung (Klassenlisten.json) einlesen; gleichnamige Listen werden nach Rückfrage ersetzt
   async importiere(datei) {
     try {
       const d = JSON.parse(await leseText(datei));
@@ -801,6 +833,7 @@ const App = {
 
   // ------------------------------------------------ Anwesenheit
 
+  // Ein Knopf je Name; Antippen schaltet zwischen anwesend und abwesend um
   renderChips() {
     const ziel = $("chips");
     ziel.innerHTML = "";
@@ -837,6 +870,8 @@ const App = {
     $("verlauf").textContent = this.verlauf.length ? this.verlauf.join(", ") : "–";
   },
 
+  // Eine anwesende Person ziehen (ohne Wiederholung: nur, wer noch nicht dran war). Das Ergebnis steht vorher fest;
+  // die kurze Animation zeigt nur zufällige Namen davor.
   ziehen() {
     if (this.rollt) return;
     const anwesend = this.anwesende();
@@ -857,6 +892,7 @@ const App = {
       this.rollt = false;
       buehne.classList.remove("rollt");
       buehne.textContent = gewaehlt;
+      this.ansagen("zufall-ansage", gewaehlt);
       if (ohneWiederholung) this.gezogen.add(gewaehlt);
       this.verlauf.push(gewaehlt);
       this.renderZufallStatus();
@@ -880,6 +916,7 @@ const App = {
 
   // ------------------------------------------------ Gruppen
 
+  // „Nicht zusammen“ lesen: je Zeile alle Paare der genannten Namen (Groß-/Kleinschreibung egal), dazu unbekannte Namen
   leseVerbote(anwesend) {
     const liste = this.aktuelleListe();
     const nachKlein = new Map(liste.namen.map(n => [n.toLowerCase(), n]));
@@ -898,6 +935,7 @@ const App = {
     return { verbote, unbekannt: [...unbekannt] };
   },
 
+  // Anzahl der Gruppen bestimmen (direkt oder aus der Gruppengröße), Gruppen bilden, Rollen vergeben und anzeigen
   gruppenBilden() {
     const namen = this.anwesende();
     if (namen.length < 2) {
@@ -951,6 +989,7 @@ const App = {
     });
   },
 
+  // Gruppen als Text in die Zwischenablage; ältere Browser über ein unsichtbares Textfeld
   async gruppenKopieren() {
     if (!this.letzteGruppen) { this.meldung("Bitte zuerst Gruppen bilden."); return; }
     const text = this.letzteGruppen
@@ -972,6 +1011,7 @@ const App = {
 
   // ------------------------------------------------ Zufallszahl
 
+  // Eine oder mehrere Zufallszahlen im Bereich von–bis, auf Wunsch ohne Wiederholung
   zieheZahl() {
     if (this.zahlRollt) return;
     let von = parseInt($("zahl-von").value, 10);
@@ -1002,6 +1042,7 @@ const App = {
       this.zahlRollt = false;
       anzeige.classList.remove("rollt");
       anzeige.textContent = ergebnis.join("  ·  ");
+      this.ansagen("zahl-ansage", ergebnis.join(", "));
       this.zahlVerlauf.push(ergebnis.length > 1 ? `(${ergebnis.join(", ")})` : String(ergebnis[0]));
       if (this.zahlVerlauf.length > 15) this.zahlVerlauf.shift();
       $("zahl-verlauf").textContent = this.zahlVerlauf.join(" · ");
@@ -1018,6 +1059,7 @@ const App = {
 
   // ------------------------------------------------ Würfel
 
+  // Würfel aus sechs Seiten mit je 3 × 3 Feldern bauen; AUGEN sagt, welche Felder einen Punkt tragen
   baueWuerfel(anzahl) {
     const feld = $("wuerfel-feld");
     feld.innerHTML = "";
@@ -1045,6 +1087,7 @@ const App = {
     $("wuerfel-summe").textContent = "";
   },
 
+  // Augen auslosen, dann jeden Würfel so drehen (WUERFEL_ZIEL), dass die gezogene Seite nach vorn zeigt
   wuerfeln() {
     if (this.wuerfelRollt || !this.wuerfel.length) return;
     const augen = this.wuerfel.map(() => 1 + zufallInt(6));

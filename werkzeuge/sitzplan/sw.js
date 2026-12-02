@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "sitzplan";
-const STAND = "dc84b77a9e";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "d5ae7a9c05";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -16,7 +16,7 @@ const DATEIEN = [
   "icons/icon.svg",
   "./",
   "manifest.webmanifest",
-  "pwa.js?v=dc84b77a9e"
+  "pwa.js?v=d5ae7a9c05"
 ];
 const WARTEZEIT_MS = 3500;
 const STARTSEITE = new URL(self.registration.scope).pathname;

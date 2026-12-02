@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- Passwort-Generator · Version 1.3.10 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<!-- Passwort-Generator · Version 1.3.11 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-PAorEpmGoWqbtA02dXT31yu4Mry6ZFEGZB3AuBY/Oas='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=a124849f0a" data-tool="passwort" data-name="Passwort-Generator" data-daten="nein" data-schluessel=""></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-1tgU0zIKNasTPuCBRgLpv+Bx5XNbzZsvB66cRK7Y2X8='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=e402a19e5b" data-tool="passwort" data-name="Passwort-Generator" data-daten="nein" data-schluessel=""></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Passwort-Generator</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -222,7 +222,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Passwort-Generator · Version 1.3.10 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Passwort-Generator · Version 1.3.11 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -230,6 +230,15 @@ footer a{color:inherit}
 <script>
 "use strict";
 // SPDX-License-Identifier: Apache-2.0
+/* =========================================================
+   Passwort-Generator – Aufbau des Skripts
+   =========================================================
+   1. Erzeugen: Zufall kommt aus crypto.getRandomValues, dem Zufallsgenerator des Betriebssystems (nicht Math.random,
+      dessen Folge sich vorhersagen lässt). Die Stärke wird ehrlich gerechnet: Möglichkeiten = Vorrat hoch Länge.
+   2. Prüfen: zerlegt ein Beispiel in Bausteine (Wörter, Folgen, Tastaturreihen, Daten …) und sucht mit dynamischer
+      Programmierung die Zerlegung, mit der ein Angreifer am schnellsten wäre (Idee von zxcvbn, stark vereinfacht).
+   3. App: die Oberfläche. Gespeichert werden nur die Einstellungen des Generators, nie ein Passwort; das Prüffeld
+      wird nach 60 Sekunden, beim Tab-Wechsel und beim Verlassen der Seite geleert. */
 
 const DESIGN = "browserwerkzeuge-theme";                            // gemeinsam mit allen Tools: "dark" / "light"
 const EINSTELLUNGEN = "browserwerkzeuge-passwort-einstellungen";    // nur Einstellungen des Generators – niemals Passwörter
@@ -282,6 +291,11 @@ galaxie mars venus saturn jupiter orbit sonde meteor krater satellit
 `.split(/\s+/).filter(w => /^[a-z]{3,10}$/.test(w)))];
 
 const $ = id => document.getElementById(id);
+// Auswahlfeld nur auf einen Wert setzen, den es als Option wirklich gibt (sonst bliebe es leer)
+function setzeAuswahl(id, wert) {
+  const feld = $(id);
+  if ([...feld.options].some(o => o.value === wert)) feld.value = wert;
+}
 
 // ================================================================== Erzeugen
 
@@ -305,6 +319,7 @@ function erzeugeZeichen(laenge, gruppen) {
   return passwort;
 }
 
+// Zufällige Wörter aus WOERTER, auf Wunsch mit großem Anfangsbuchstaben und einer Zahl 10–99 am Ende
 function erzeugeWortkette(anzahl, trenner, gross, zahl) {
   const teile = Array.from({ length: anzahl }, () => {
     const wort = WOERTER[zufallInt(WOERTER.length)];
@@ -314,6 +329,7 @@ function erzeugeWortkette(anzahl, trenner, gross, zahl) {
   return teile.join(trenner);
 }
 
+// Zahl als hochgestellte Ziffern, z. B. 2 + hochzahl(64) → 2⁶⁴
 function hochzahl(n) {
   const ziffern = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   return String(n).split("").map(z => ziffern[Number(z)]).join("");
@@ -378,6 +394,7 @@ const LEET = {
 };
 const TASTATUR = ["1234567890ß", "qwertzuiopü", "asdfghjklöä", "yxcvbnm", "qwertyuiop", "zxcvbnm"];
 
+// Wie viele Zeichen kommen an dieser Stelle in Frage? (Ziffer 10, Buchstabe 26, sonst 33)
 function zeichenklasse(c) {
   if (/[0-9]/.test(c)) return 10;
   if (/[a-zäöüß]/.test(c)) return 26;
@@ -385,6 +402,7 @@ function zeichenklasse(c) {
   return 33;
 }
 
+// Binomialkoeffizient „n über k“: auf wie viele Arten lassen sich k von n Stellen auswählen?
 function binom(n, k) {
   let r = 1;
   for (let i = 1; i <= k; i++) r = r * (n - k + i) / i;
@@ -407,7 +425,7 @@ function grossFaktor(teil) {
 function findeMuster(z) {
   const n = z.length;
   const klein = z.map(c => { const l = c.toLowerCase(); return [...l].length === 1 ? l : c; });
-  const leet = klein.map(c => LEET[c] || c);
+  const leet = klein.map(c => (Object.hasOwn(LEET, c) ? LEET[c] : c));
   const treffer = [];
 
   // 1. Wörterbuch (normal und mit Leet-Ersetzungen)
@@ -465,7 +483,9 @@ function findeMuster(z) {
       let j = i + laenge, mal = 1;
       while (j + laenge <= n && klein.slice(j, j + laenge).join("") === stueck) { j += laenge; mal++; }
       if (mal >= 2 && (laenge > 1 || mal >= 3)) {
-        const stueckVersuche = z.slice(i, i + laenge).reduce((p, c) => p * zeichenklasse(c), 1);
+        // Ein Angreifer rät das Stück selbst wie ein eigenes Passwort („hund“ als Wort, nicht als vier Zufallszeichen)
+        const stueckVersuche = Math.min(z.slice(i, i + laenge).reduce((p, c) => p * zeichenklasse(c), 1),
+          2 ** bitsVonStueck(z.slice(i, i + laenge).join("")));
         treffer.push({ von: i, bis: i + laenge * mal, versuche: Math.max(stueckVersuche, 10) * mal, art: "wiederholung" });
       }
     }
@@ -490,6 +510,20 @@ function findeMuster(z) {
   return treffer;
 }
 
+// Bewertung eines wiederholten Stücks; gemerkt, weil dieselben Stücke bei langen Wiederholungen sehr oft vorkommen
+// (ohne Zwischenspeicher dauerte „a“ × 128 Minuten)
+const STUECK_BITS = new Map();
+function bitsVonStueck(stueck) {
+  if (!STUECK_BITS.has(stueck)) {
+    if (STUECK_BITS.size > 2000) STUECK_BITS.clear();
+    STUECK_BITS.set(stueck, analysiere(stueck).bits);
+  }
+  return STUECK_BITS.get(stueck);
+}
+
+/* Schätzt, wie viele Versuche ein Angreifer bräuchte (in Bit = log2 der Versuche). Jedes Zeichen kostet entweder
+   log2(Zeichenvorrat) Bit („zufällig“) oder gehört zu einem gefundenen Baustein. best[j] ist die billigste Zerlegung
+   der ersten j Zeichen – so findet die Schleife die für den Angreifer günstigste Zerlegung des ganzen Passworts. */
 function analysiere(passwort) {
   const z = Array.from(passwort);
   const n = z.length;
@@ -558,6 +592,7 @@ function dauer(bits, proSekunde) {
   return "länger, als das Universum alt ist";
 }
 
+// Verständliche Tipps zur Analyse; ist das Feld verdeckt, werden die Bausteine nicht zitiert
 function hinweise(a) {
   const h = [];
   const arten = new Set(a.teile.map(t => t.art));
@@ -618,6 +653,7 @@ const App = {
     $("btn-design").textContent = design === "dunkel" ? "Hell" : "Dunkel";
   },
 
+  // Gespeicherte Einstellungen übernehmen; Schieberegler und Auswahlfelder nehmen nur gültige Werte an
   ladeEinstellungen() {
     try {
       const e = JSON.parse(localStorage.getItem(EINSTELLUNGEN)) || {};
@@ -627,8 +663,8 @@ const App = {
         if (typeof e[id] === "boolean") $(id).checked = e[id];
       });
       if (e.wortzahl) $("wortzahl").value = e.wortzahl;
-      if (typeof e.trenner === "string") $("trenner").value = e.trenner;
-      if (e.anzahl) $("anzahl").value = e.anzahl;
+      setzeAuswahl("trenner", e.trenner);
+      setzeAuswahl("anzahl", e.anzahl);
     } catch (e) { /* Standardwerte behalten */ }
   },
 
@@ -640,6 +676,7 @@ const App = {
     } catch (e) { /* ohne Folgen */ }
   },
 
+  // Ereignisse anmelden: Reiter (auch mit Pfeiltasten), Generator, Prüffeld und das Leeren beim Verlassen
   binde() {
     const reiter = [...document.querySelectorAll("[data-bereich]")];
     reiter.forEach((b, i) => {
@@ -713,6 +750,8 @@ const App = {
       .map(id => (ohne ? GRUPPEN[id].replace(VERWECHSELBAR, "") : GRUPPEN[id]));
   },
 
+  // Passwörter neu erzeugen und die Stärke anzeigen: Bit = log2(Möglichkeiten), also Länge × log2(Zeichenvorrat)
+  // bzw. Wortzahl × log2(Zahl der Wörter) – gerechnet, als kenne der Angreifer die Einstellungen
   erzeuge() {
     $("laenge-wert").textContent = $("laenge").value;
     $("wortzahl-wert").textContent = $("wortzahl").value;
@@ -750,6 +789,7 @@ const App = {
     this.speichereEinstellungen();
   },
 
+  // Liste der Passwörter mit je einem Kopier-Knopf; jedes Zeichen einzeln, damit Ziffern und Sonderzeichen Farbe bekommen
   zeigePasswoerter() {
     const liste = $("ergebnis");
     liste.innerHTML = "";
@@ -777,6 +817,7 @@ const App = {
 
   // ------------------------------------------------ Prüfen
 
+  // Beispiel aus dem Prüffeld analysieren und Einschätzung, Zeiten, Bausteine und Hinweise anzeigen
   pruefe() {
     const feld = $("pruef-feld");
     const a = analysiere(feld.value);
@@ -834,6 +875,7 @@ const App = {
       : "Die Prüfung läuft nur hier im Browser. Nichts wird gespeichert oder übertragen. Die Eingabe wird automatisch gelöscht, wenn du 60 Sekunden nichts tippst, den Tab wechselst oder die Seite verlässt.";
   },
 
+  // Prüffeld und alles, was daraus angezeigt wird, löschen; das Feld wird wieder verdeckt
   leereFeld() {
     const feld = $("pruef-feld");
     if (!feld) return;
