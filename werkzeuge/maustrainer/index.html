@@ -2,7 +2,7 @@
 <!--
   Maustraining
   Copyright 2026 St.-Antonius-Gymnasium Lüdinghausen
-  Version: 1.3.11 (2026-12-01)
+  Version: 1.3.12 (2026-12-02)
   SPDX-License-Identifier: Apache-2.0
 
   Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,11 +15,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-HxkN5lryo/1xM+PPyIcDT93R1L7ELW66UR0k4EjFFMI=' 'sha256-CqEUMKpXZRT2wwu062LuLyiFMhx6a2jZjAbJlV+Ji3k='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=4a8bc41c4d" data-tool="maustrainer" data-name="Maustraining" data-daten="ja" data-schluessel="maustraining-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-HxkN5lryo/1xM+PPyIcDT93R1L7ELW66UR0k4EjFFMI=' 'sha256-s/9pyuOGA9m0++Sr9F/Cws0aHlkhJQz7N4mmXV5HuHw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=9e388fa53b" data-tool="maustrainer" data-name="Maustraining" data-daten="ja" data-schluessel="maustraining-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maustraining</title>
-<meta name="version" content="1.3.11">
+<meta name="version" content="1.3.12">
 <meta name="description" content="Zwölf Übungen zum sicheren Umgang mit der Computermaus: bewegen, klicken, doppelklicken, ziehen, scrollen, markieren und mehr.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%96%B1%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <script>try{var t=localStorage.getItem("browserwerkzeuge-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -542,19 +542,32 @@ code { background: var(--ink-soft); padding: .05rem .35rem; border-radius: 5px; 
 
 <script>
 'use strict';
-const APP_VERSION = '1.3.11', APP_DATE = '2026-12-01';
+/* =========================================================
+   Maustraining – Aufbau des Skripts
+   =========================================================
+   Jede Übung ist eine Funktion uebungXyz(buehne, api):
+     buehne  das leere Feld, in das die Übung ihre Elemente setzt
+     api     was die Übung vom Rahmen braucht: aufgabe(html) zeigt die Aufgabe, schritte(n, gesamt) die Punkte,
+             lob/fehler/sage eine Rückmeldung, spaeter(f, ms) einen Zeitgeber, fertig() schließt die Übung ab
+   Gibt die Funktion selbst eine Funktion zurück, wird diese beim Verlassen der Übung aufgerufen („aufräumen“),
+   z. B. um Ereignisse am ganzen Dokument wieder abzumelden.
+   UEBUNGEN listet alle Übungen; die Seite wechselt über den Teil hinter # in der Adresse (#/3 = Übung 3,
+   #/urkunde, #/info), dafür sorgt leite(). Der Fortschritt steht nur im localStorage dieses Browsers.
+   Hinweis: Der Ablaufteil unten („Ablauf, Navigation, Seiten“) ist in Maus- und Tastaturtrainer fast gleich. */
+const APP_VERSION = '1.3.12', APP_DATE = '2026-12-02';
 
 /* =========================================================
    Hilfsfunktionen
    ========================================================= */
 const $ = (s, r = document) => r.querySelector(s);
+/* Element erzeugen: el('button', { class: 'pill', text: 'OK', onclick: f }, kind1, kind2 …)
+   „text“ setzt den Text (nie als HTML), on… meldet ein Ereignis an, alles andere wird ein Attribut. */
 function el(tag, attribute = {}, ...kinder) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attribute)) {
     if (v === null || v === undefined || v === false) continue;
     if (k === 'class') n.className = v;
     else if (k === 'text') n.textContent = v;
-    else if (k === 'html') n.innerHTML = v;
     else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v);
   }
@@ -568,14 +581,16 @@ function beiAenderung(abfrage, funktion) {
   if (abfrage.addListener) { abfrage.addListener(funktion); return () => abfrage.removeListener(funktion); }
   return () => {};
 }
+/* Kopie in zufälliger Reihenfolge (Fisher-Yates: jedes Element tauscht mit einem zufälligen davor) */
 function mische(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = zufall(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function zeitText(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function cssWert(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
 /* Fortschritt: bleibt nur in diesem Browser gespeichert */
 const SPEICHER = 'maustraining-v2';
-let fortschritt = {};
+let fortschritt = {};                                         // { übungs-id: { best: Sekunden, errors: Fehlversuche } }
 try { fortschritt = JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch (e) { fortschritt = {}; }
+if (typeof fortschritt !== 'object' || Array.isArray(fortschritt)) fortschritt = {};   // unbrauchbarer Speicherinhalt
 function speichereFortschritt() { try { localStorage.setItem(SPEICHER, JSON.stringify(fortschritt)); } catch (e) {} }
 
 /* =========================================================
@@ -636,9 +651,12 @@ function zeichneWeg(ctx, breite, hoehe, punkte, spur, wegBreite, radius) {
   kreis(punkte[0], cssWert('--green'), 'Start');
   kreis(punkte[punkte.length - 1], cssWert('--ink'), 'Ziel');
 }
+/* Drei Runden, der Weg wird schmaler und kurviger. Der Weg ist eine Sinuskurve aus 240 Punkten; „auf dem Weg“
+   heißt: nah genug an einer der Strecken zwischen zwei Punkten. Gezeichnet wird auf einer Canvas, die sich bei
+   jeder Größenänderung neu aufbaut (ResizeObserver) – auch scharf auf Bildschirmen mit hoher Pixeldichte. */
 function uebungBewegen(buehne, api) {
   const breiten = [64, 46, 32], ausschlaege = [0.16, 0.26, 0.3], wellen = [1, 1.5, 2.5];
-  let runde = 0, zustand = 'wait', spur = [], punkte = [], W = 0, H = 0;
+  let runde = 0, zustand = 'wait', spur = [], punkte = [], W = 0, H = 0;   // zustand: 'wait' (vor dem Start), 'run', 'done'
   api.aufgabe('Fahre mit dem Mauszeiger in den grünen Kreis <b>Start</b>. Folge dann dem gelben Weg bis zum Kreis <b>Ziel</b>, ohne den Weg zu verlassen. Klicken musst du hier nicht.');
   api.schritte(0, 3);
   const leinwand = el('canvas', { class: 'path-canvas', role: 'img', 'aria-label': 'Weg zum Nachfahren mit der Maus' });
@@ -648,6 +666,7 @@ function uebungBewegen(buehne, api) {
   const wegBreite = () => breiten[runde] * massstab;
   const R = () => wegBreite() * 0.75;
 
+  // Canvas an die Größe anpassen und den Weg der aktuellen Runde berechnen
   function baue() {
     const r = leinwand.getBoundingClientRect(); W = r.width; H = r.height;
     if (!W || !H) return;
@@ -717,6 +736,7 @@ function uebungBewegen(buehne, api) {
 }
 
 /* ---------- 2 Klicken ---------- */
+// Acht Treffer: erst ist der gesuchte Button markiert, ab dem fünften nur noch sein Name genannt
 function uebungKlicken(buehne, api) {
   const gesamt = 8, beschriftungen = ['Apfel', 'Birne', 'Kirsche', 'Pflaume', 'Banane', 'Mango', 'Kiwi', 'Melone', 'Zitrone', 'Traube', 'Pfirsich', 'Orange'];
   let treffer = 0, ziel = -1;
@@ -749,6 +769,7 @@ function uebungKlicken(buehne, api) {
 }
 
 /* ---------- 3 Doppelklick ---------- */
+// Ein einfacher Klick markiert den Ordner nur (mit Hinweis nach kurzer Pause), erst „dblclick“ öffnet ihn
 function uebungDoppelklick(buehne, api) {
   const namen = ['Hausaufgaben', 'Bilder', 'Musik', 'Referat', 'Spiele', 'Downloads'];
   const gesamt = 4; let runde = 0, ziel = -1, beschaeftigt = false, hinweisTimer = null;
@@ -789,6 +810,7 @@ function uebungDoppelklick(buehne, api) {
 }
 
 /* ---------- 4 Rechtsklick ---------- */
+// Das Ereignis „contextmenu“ (rechte Taste) wird abgefangen; statt des Browsermenüs erscheint ein eigenes
 function uebungRechtsklick(buehne, api) {
   const dateien = [['📄', 'Aufsatz.txt'], ['🖼️', 'Urlaub.jpg'], ['🎵', 'Lieblingslied.mp3'], ['📊', 'Noten.ods'], ['📝', 'Einkaufsliste.txt'], ['🎬', 'Klassenfahrt.mp4']];
   const befehle = ['Öffnen', 'Kopieren', 'Umbenennen', 'Löschen'];
@@ -848,6 +870,7 @@ function uebungRechtsklick(buehne, api) {
 }
 
 /* ---------- 5 Links ---------- */
+// Ein kurzer Text mit sechs Links; vier davon sind nacheinander gesucht. Die Links führen nirgendwohin.
 function uebungLinks(buehne, api) {
   const art = el('article', { class: 'article' });
   art.innerHTML =
@@ -874,7 +897,9 @@ function uebungLinks(buehne, api) {
   api.schritte(0, 4); stelleAufgabe();
 }
 
-/* ---------- 6 Ziehen und Ablegen ---------- */
+/* ---------- 6 Ziehen und Ablegen ----------
+   Selbst gebautes Ziehen mit Pointer Events (funktioniert mit Maus, Finger und Stift): Beim Drücken folgt das Gerät
+   dem Zeiger über „transform“, beim Loslassen wird geprüft, über welchem Kasten der Zeiger steht. */
 function uebungZiehen(buehne, api) {
   const eintraege = mische([
     ['⌨️', 'Tastatur', 'in'], ['🖱️', 'Maus', 'in'], ['🎙️', 'Mikrofon', 'in'], ['📷', 'Webcam', 'in'],
@@ -912,6 +937,7 @@ function uebungZiehen(buehne, api) {
         eintrag.style.transform = `translate(${ereignis.clientX - startX}px, ${ereignis.clientY - startY}px)`;
         zielkaesten.forEach(z => z.classList.toggle('over', innerhalb(z, ereignis)));
       };
+      // Losgelassen (oder Fenster verlassen): richtiger Kasten → ablegen, sonst zurück in den Vorrat
       const loslassen = ereignis => {
         if (losgelassen || (ereignis.pointerId !== undefined && ereignis.pointerId !== zeigerId)) return;
         losgelassen = true; ziehtGerade = null;
@@ -948,11 +974,13 @@ function uebungZiehen(buehne, api) {
 }
 
 /* ---------- 7 Scrollen ---------- */
+// 50 Schließfächer in einem Kasten mit eigener Bildlaufleiste: Schlüssel unten, Stern oben, dann ein Fach nach Nummer
 function uebungScrollen(buehne, api) {
   const kasten = el('div', { class: 'scroll-box', tabindex: '0', 'aria-label': 'Schließfächer' });
   const raster = el('div', { class: 'lockers' });
   kasten.append(raster); buehne.append(kasten);
   let runde = 0, gesucht = -1;
+  // Fächer der aktuellen Runde neu aufbauen und den Kasten an den Anfang bzw. (Runde 2) ans Ende scrollen
   function baue() {
     raster.innerHTML = '';
     if (runde === 0) gesucht = 35 + zufall(12);
@@ -982,6 +1010,7 @@ function uebungScrollen(buehne, api) {
 }
 
 /* ---------- 8 Tabs ---------- */
+// Vier Registerkarten; die Antworten auf die Fragen stehen auf verschiedenen Tabs (role="tab" für Screenreader)
 function uebungTabs(buehne, api) {
   const namen = ['Start', 'Stundenplan', 'Hausaufgaben', 'Termine'];
   const antwortKnopf = (text, schluessel) => el('button', { type: 'button', class: 'chip', 'data-a': schluessel, text });
@@ -1037,6 +1066,7 @@ function uebungTabs(buehne, api) {
 }
 
 /* ---------- 9 Menüs ---------- */
+// Menüleiste mit Untermenüs; MENUE beschreibt den Baum, AUFGABEN die gesuchten Pfade (z. B. Datei ▸ Exportieren ▸ Als PDF)
 function uebungMenue(buehne, api) {
   const MENUE = [
     { beschriftung: 'Datei', eintraege: [
@@ -1062,6 +1092,7 @@ function uebungMenue(buehne, api) {
     hauptmenues.forEach(t => t.classList.remove('open'));
     leiste.querySelectorAll('.has-sub.open').forEach(li => li.classList.remove('open'));
   }
+  // Ein Menü (und rekursiv seine Untermenüs) als Liste von Knöpfen; pfad merkt sich, wie man dorthin kam
   function baue(eintraege, pfad, tiefe) {
     const ul = el('ul', { class: tiefe === 1 ? 'dropdown' : 'dropdown sub', role: 'menu' });
     eintraege.forEach(eintrag => {
@@ -1118,6 +1149,7 @@ function uebungMenue(buehne, api) {
 }
 
 /* ---------- 10 Pop-up-Fenster ---------- */
+// Vier typische Fenster (Cookies, Newsletter, Gewinnspiel-Betrug, Speichern?) – je Fenster ist genau eine Antwort richtig
 function uebungPopups(buehne, api) {
   const RUNDEN = [
     { aufgabe: 'Beim Öffnen der Seite erscheint ein Cookie-Hinweis. Wähle die Möglichkeit, bei der die Webseite <b>am wenigsten Daten</b> über dich sammelt.',
@@ -1144,6 +1176,7 @@ function uebungPopups(buehne, api) {
       el('p', { text: 'Wann genau es eröffnet wird, lest ihr in der nächsten Ausgabe.' })));
   buehne.append(seite);
   let runde = 0, offenesPopup = null, verriegelt = false;
+  // Fenster der aktuellen Runde nach kurzer Pause aufspringen lassen (wie auf echten Webseiten)
   function zeige() {
     const R = RUNDEN[runde];
     api.aufgabe(R.aufgabe);
@@ -1173,7 +1206,9 @@ function uebungPopups(buehne, api) {
   api.schritte(0, RUNDEN.length); zeige();
 }
 
-/* ---------- 11 Text markieren ---------- */
+/* ---------- 11 Text markieren ----------
+   Geprüft wird die Markierung des Browsers (window.getSelection) – beim Loslassen der Maus mit Rückmeldung,
+   bei jeder Änderung der Auswahl (auch per Finger) leise. Satzzeichen am Rand und Leerzeichen zählen nicht. */
 function uebungMarkieren(buehne, api) {
   const text = 'Mit der Maus kannst du auch Text markieren. Halte dazu die linke Maustaste gedrückt und ziehe über die Wörter. Markierter Text kann danach kopiert, gelöscht oder formatiert werden. Ein Doppelklick markiert übrigens ein ganzes Wort auf einmal.';
   const ZIELE = [
@@ -1185,6 +1220,7 @@ function uebungMarkieren(buehne, api) {
   buehne.append(p);
   let runde = 0, beschaeftigt = false, auswahlTimer = null;
   const normiere = s => s.replace(/\s+/g, ' ').trim().replace(/^[\s.,;:!?]+|[\s.,;:!?]+$/g, '').toLowerCase();
+  // Passt die Auswahl zum Ziel der Runde? mitMeldung: auch sagen, wenn nicht
   function pruefe(mitMeldung) {
     if (beschaeftigt || runde >= ZIELE.length) return;
     const auswahl = window.getSelection();
@@ -1215,6 +1251,7 @@ function uebungMarkieren(buehne, api) {
 }
 
 /* ---------- 12 Memory ---------- */
+// Sechs Paare; zwei aufgedeckte ungleiche Karten drehen sich nach knapp einer Sekunde wieder um
 function uebungMemory(buehne, api) {
   const bilder = [['🖱️', 'Maus'], ['⌨️', 'Tastatur'], ['🖥️', 'Bildschirm'], ['🖨️', 'Drucker'], ['💾', 'Diskette'], ['🎧', 'Kopfhörer']];
   const kartenstapel = mische(bilder.concat(bilder));
@@ -1248,13 +1285,16 @@ function uebungMemory(buehne, api) {
    Ablauf, Navigation, Seiten
    ========================================================= */
 const hauptbereich = $('#main');
-let aufraeumen = null, timerListe = [], ansicht = null;
+let aufraeumen = null, timerListe = [], ansicht = null;   // ansicht: Nummer der Übung, 'home', 'urkunde' oder 'info'
 
+// Laufende Übung beenden: ihre Aufräumfunktion aufrufen und alle Zeitgeber stoppen
 function beendeUebung() {
   if (aufraeumen) { try { aufraeumen(); } catch (e) {} aufraeumen = null; }
   timerListe.forEach(clearTimeout); timerListe = [];
 }
 
+/* Übung anzeigen und starten: Kopf, Aufgabe, Fortschrittspunkte, Rückmeldung und Bühne bauen, dann die
+   Übungsfunktion mit der api aufrufen. Stürzt die Übung ab, erscheint eine Störungsmeldung statt einer leeren Seite. */
 function starteUebung(index) {
   const L = UEBUNGEN[index];
   ansicht = index;
@@ -1307,13 +1347,14 @@ function starteUebung(index) {
   }
 }
 
+// Karte „Geschafft!“ mit Zeit und Fehlversuchen; der Fokus springt auf „Weiter“
 function zeigeGeschafft(blatt, index, sekunden, fehlerzahl, zusatz) {
   const L = UEBUNGEN[index], letzte = index === UEBUNGEN.length - 1;
   const hauptknopf = el('a', {
     class: 'btn primary', href: letzte ? '#/urkunde' : '#/' + (index + 2),
     text: letzte ? 'Zur Urkunde' : `Weiter: ${UEBUNGEN[index + 1].titel}`
   });
-  const karte = el('div', { class: 'done-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'doneTitle' },
+  const karte = el('div', { class: 'done-card', role: 'dialog', 'aria-labelledby': 'doneTitle' },
     el('p', { class: 'done-emoji', 'aria-hidden': 'true', text: '🎉' }),
     el('h2', { id: 'doneTitle', text: 'Geschafft!' }),
     el('p', { text: `Du hast »${L.titel}« in ${zeitText(sekunden)} Minuten gelöst.` }),
@@ -1324,6 +1365,7 @@ function zeigeGeschafft(blatt, index, sekunden, fehlerzahl, zusatz) {
   hauptknopf.focus();
 }
 
+// Seitenleiste mit allen Übungen (✓ = geschafft) und Fortschrittsbalken oben neu aufbauen
 function zeigeNavigation() {
   const ol = $('#levelNav'); ol.replaceChildren();
   UEBUNGEN.forEach((L, i) => {
@@ -1344,6 +1386,7 @@ function zeigeNavigation() {
   if (balken) balken.style.width = (n / UEBUNGEN.length * 100) + '%';
 }
 
+// Startseite: Knopf zur nächsten offenen Übung, Liste aller Übungen mit Bestzeit, Hinweise für Lehrkräfte
 function zeigeStart() {
   ansicht = 'home';
   document.title = 'Maustraining';
@@ -1375,6 +1418,7 @@ function zeigeStart() {
     liste, lehrkraft));
 }
 
+// Urkunde zum Ausdrucken; der eingetippte Name wird nur angezeigt, nie gespeichert
 function zeigeUrkunde() {
   ansicht = 'urkunde';
   document.title = 'Urkunde – Maustraining';
@@ -1406,6 +1450,7 @@ function zeigeUrkunde() {
   eingabe.focus();
 }
 
+// Seite „Über dieses Projekt“: Entstehung, Lizenz, Datenschutz
 function zeigeInfo() {
   ansicht = 'info';
   document.title = 'Über dieses Projekt – Maustraining';
@@ -1440,6 +1485,8 @@ function zeigeStoerung(ort, fehler) {
       el('a', { class: 'btn', href: '#/', text: 'Zur Übersicht' }))));
 }
 
+// Je nach Adresse (#/3, #/urkunde, #/info, sonst Start) die passende Seite zeigen. Fehler landen in der Konsole,
+// damit eine kaputte Übung nicht die ganze Seite lahmlegt.
 function leite() {
   try { leiteIntern(); } catch (fehler) { console.error(fehler); }
 }

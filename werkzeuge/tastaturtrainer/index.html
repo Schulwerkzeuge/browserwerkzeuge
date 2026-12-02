@@ -2,7 +2,7 @@
 <!--
   Tastaturtrainer
   Copyright 2026 St.-Antonius-Gymnasium Lüdinghausen
-  Version: 1.3.11 (2026-12-01)
+  Version: 1.3.12 (2026-12-02)
   SPDX-License-Identifier: Apache-2.0
 
   Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,11 +15,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-HxkN5lryo/1xM+PPyIcDT93R1L7ELW66UR0k4EjFFMI=' 'sha256-eMnBCxMM0klwsfkoD0NrvweH9Z+GE2gOsmU30nrNKJw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=bf6ec849da" data-tool="tastaturtrainer" data-name="Tastaturtrainer" data-daten="ja" data-schluessel="tastaturtrainer-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-HxkN5lryo/1xM+PPyIcDT93R1L7ELW66UR0k4EjFFMI=' 'sha256-Ct7bZrVXPkGCPTgDiuERmdHTfIhXnijX1ORhyjgeEuQ='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=8d0117622b" data-tool="tastaturtrainer" data-name="Tastaturtrainer" data-daten="ja" data-schluessel="tastaturtrainer-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tastaturtrainer</title>
-<meta name="version" content="1.3.11">
+<meta name="version" content="1.3.12">
 <meta name="description" content="Neun Übungen für den sicheren Umgang mit der Tastatur: Großbuchstaben, Umlaute, Satzzeichen, das @-Zeichen, E-Mail-Adressen und Tastenkürzel.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%8C%A8%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <script>try{var t=localStorage.getItem("browserwerkzeuge-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -425,19 +425,34 @@ kbd {
 
 <script>
 'use strict';
-const APP_VERSION = '1.3.11', APP_DATE = '2026-12-01';
+/* =========================================================
+   Tastaturtrainer – Aufbau des Skripts
+   =========================================================
+   Jede Übung ist eine Funktion uebungXyz(buehne, api):
+     buehne  das leere Feld, in das die Übung ihre Elemente setzt
+     api     was die Übung vom Rahmen braucht: aufgabe(html) zeigt die Aufgabe, schritte(n, gesamt) die Punkte,
+             lob/fehler/tippfehler/sage eine Rückmeldung, spaeter(f, ms) einen Zeitgeber, fertig() schließt ab
+   Gibt die Funktion selbst eine Funktion zurück, wird diese beim Verlassen der Übung aufgerufen („aufräumen“),
+   z. B. um Tastenereignisse am ganzen Dokument wieder abzumelden.
+   Erkannt wird, welches Zeichen im Eingabefeld ankommt (Ereignis „input“), nicht welche Taste gedrückt wurde –
+   so funktionieren auch Bildschirmtastaturen und Tottasten (^, ´). Nur „Tasten finden“ hört auf „keydown“.
+   UEBUNGEN listet alle Übungen; die Seite wechselt über den Teil hinter # in der Adresse (#/3 = Übung 3,
+   #/urkunde, #/info), dafür sorgt leite(). Fortschritt und Layout stehen nur im localStorage dieses Browsers.
+   Hinweis: Der Ablaufteil unten („Ablauf, Navigation, Seiten“) ist in Maus- und Tastaturtrainer fast gleich. */
+const APP_VERSION = '1.3.12', APP_DATE = '2026-12-02';
 
 /* =========================================================
    Hilfsfunktionen
    ========================================================= */
 const $ = (s, r = document) => r.querySelector(s);
+/* Element erzeugen: el('button', { class: 'pill', text: 'OK', onclick: f }, kind1, kind2 …)
+   „text“ setzt den Text (nie als HTML), on… meldet ein Ereignis an, alles andere wird ein Attribut. */
 function el(tag, attribute = {}, ...kinder) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attribute)) {
     if (v === null || v === undefined || v === false) continue;
     if (k === 'class') n.className = v;
     else if (k === 'text') n.textContent = v;
-    else if (k === 'html') n.innerHTML = v;
     else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v);
   }
@@ -451,14 +466,16 @@ function beiAenderung(abfrage, funktion) {
   if (abfrage.addListener) { abfrage.addListener(funktion); return () => abfrage.removeListener(funktion); }
   return () => {};
 }
+// Kopie in zufälliger Reihenfolge (Fisher-Yates: jedes Element tauscht mit einem zufälligen davor)
 function mische(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = zufall(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function zeitText(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function cssWert(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
 /* Fortschritt: bleibt nur in diesem Browser gespeichert */
 const SPEICHER = 'tastaturtrainer-v1';
-let fortschritt = {};
+let fortschritt = {};                                         // { übungs-id: { best: Sekunden, errors: Fehlversuche } }
 try { fortschritt = JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch (e) { fortschritt = {}; }
+if (typeof fortschritt !== 'object' || Array.isArray(fortschritt)) fortschritt = {};   // unbrauchbarer Speicherinhalt
 function speichereFortschritt() { try { localStorage.setItem(SPEICHER, JSON.stringify(fortschritt)); } catch (e) {} }
 
 /* =========================================================
@@ -471,6 +488,8 @@ try { const l = localStorage.getItem(LAYOUT_SPEICHER); if (l === 'mac' || l === 
 const istMac = () => layout === 'mac';
 const BEFEHLSTASTE = () => (istMac() ? '⌘ cmd' : 'Strg');
 
+/* Jede Taste: code = KeyboardEvent.code (Lage auf der Tastatur, wie bei US-Tastaturen benannt – daher Z ↔ Y),
+   n = normale Belegung, s = mit Umschalt, w = Breite in Tastenbreiten */
 const buchstabenCode = c => (c === 'z' ? 'KeyY' : c === 'y' ? 'KeyZ' : 'Key' + c.toUpperCase());
 const K = (code, n, s, w, zusatz) => Object.assign({ code, n, s, w: w || 1 }, zusatz || {});
 const buchstabenTaste = c => K(buchstabenCode(c), c, c.toUpperCase(), 1, { letter: true, home: c === 'f' || c === 'j' });
@@ -506,8 +525,8 @@ const ZUSATZ = {
 };
 const LINKE_HAND = new Set(['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT',
   'CapsLock', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'ShiftLeft', 'IntlBackslash', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB']);
-const TOTTASTEN = new Set(['^', '´', '`', '~']);
 
+// Nachschlagetabelle Zeichen → { Taste, nötige Zusatztaste } für das gewählte Layout (Windows oder Mac)
 function zeichenTabelle() {
   const m = {};
   const zusatzZeichen = ZUSATZ[layout];
@@ -522,6 +541,7 @@ function zeichenTabelle() {
   return m;
 }
 function tastenName(k) { return k.letter ? k.n.toUpperCase() : k.n; }
+// Wie tippt man dieses Zeichen? Als HTML mit <kbd>-Tasten, z. B. „⇧ Umschalt + A“ (Tastennamen maskiert)
 function beschreibe(zeichen) {
   if (zeichen === ' ') return '<kbd>Leertaste</kbd>';
   const e = zeichenTabelle()[zeichen]; if (!e || !e.k) return '';
@@ -531,10 +551,12 @@ function beschreibe(zeichen) {
   if (e.mod === 'altshift') return '<kbd>⌥ option</kbd> + <kbd>⇧ Umschalt</kbd> + ' + name;
   return 'Taste ' + name;
 }
+// Text für den Einbau in HTML maskieren (& < > " werden zu Entitäten)
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 const zeigeZeichen = zeichen => (zeichen === ' ' ? 'Leerzeichen' : zeichen);
 
-/* Bildschirmtastatur: zeigt, welche Taste(n) als Nächstes gebraucht werden */
+/* Bildschirmtastatur: zeigt, welche Taste(n) als Nächstes gebraucht werden.
+   Rückgabe: { el, zeige(zeichen), leere(), entferne() }; nachCode merkt sich je Tastencode die gezeichneten Tasten. */
 function baueTastatur() {
   const kasten = el('div', { class: 'kbd', 'aria-hidden': 'true' });
   const nachCode = {};
@@ -553,6 +575,7 @@ function baueTastatur() {
   });
   const markiere = (code, klasse) => (nachCode[code] || []).forEach(d => d.classList.add(klasse));
   function leere() { kasten.querySelectorAll('.hl, .mod').forEach(d => d.classList.remove('hl', 'mod')); }
+  // Taste für ein Zeichen gelb markieren, dazu Umschalt/AltGr/option, falls nötig
   function zeige(was) {
     leere();
     if (!was) return;
@@ -612,7 +635,10 @@ const UEBUNGEN = [
     starte: (s, a) => uebungAbtippen(s, a, ['Mit der Tastatur kannst du Texte schreiben, E-Mails an info@beispiel.de schicken und im Internet suchen. Übung macht den Meister!'], { tempo: true }) }
 ];
 
-/* ---------- Gemeinsame Tipp-Übung ---------- */
+/* ---------- Gemeinsame Tipp-Übung ----------
+   Für alle Abtipp-Übungen (2–6, 9): vorlagen ist eine Liste von Zeilen. Nach jedem Zeichen wird verglichen, wie weit
+   die Eingabe mit der Vorlage übereinstimmt; ab dem ersten falschen Zeichen muss erst gelöscht werden.
+   optionen.tempo: Zeit ab dem ersten Tastendruck messen und am Ende die Anschläge pro Minute nennen. */
 function uebungAbtippen(buehne, api, vorlagen, optionen = {}) {
   const gesamt = vorlagen.length;
   let index = 0, warFalsch = false, beschaeftigt = false, tippBeginn = null, zeichenFelder = [];
@@ -637,6 +663,8 @@ function uebungAbtippen(buehne, api, vorlagen, optionen = {}) {
     eingabe.value = ''; warFalsch = false;
     api.schritte(index, gesamt); aktualisiere(); eingabe.focus();
   }
+  // Nach jeder Eingabe: Zeichen einfärben (ok / falsch / als Nächstes), Hinweis und Bildschirmtastatur anpassen,
+  // bei vollständiger Zeile zur nächsten weiter
   function aktualisiere() {
     const t = vorlagen[index], v = normiere(eingabe.value);
     let k = 0; while (k < v.length && k < t.length && v[k] === t[k]) k++;
@@ -691,6 +719,7 @@ function uebungAbtippen(buehne, api, vorlagen, optionen = {}) {
 }
 
 /* ---------- 1 Tasten finden ---------- */
+// Zehn Tasten nacheinander drücken (sieben Zeichen, Leertaste, Enter, Rücktaste); ab der sechsten ohne gelbe Hilfe
 function uebungTasten(buehne, api) {
   const buchstaben = mische(['a', 's', 'd', 'f', 'j', 'k', 'l', 'e', 'r', 'u', 'i', 'n', 'm', 'z', 'y', '4', '7', '0']).slice(0, 7);
   const folge = mische(buchstaben.concat(['Leertaste', 'Enter', 'Rücktaste']));
@@ -714,6 +743,7 @@ function uebungTasten(buehne, api) {
     if (e.key === 'Backspace') return 'die Rücktaste';
     return e.key.length === 1 ? `die Taste »${e.key.toUpperCase()}«` : `die Taste »${e.key}«`;
   }
+  // Gedrückte Taste mit der gesuchten vergleichen; Umschalt, Strg usw. allein zählen nicht
   function beiTaste(e) {
     if (e.repeat || beschaeftigt || typeof e.key !== 'string' || ignoriert.includes(e.key) || e.ctrlKey || e.metaKey) return;
     if (e.target && e.target.closest && e.target.closest('input, textarea')) return;
@@ -734,6 +764,7 @@ function uebungTasten(buehne, api) {
 }
 
 /* ---------- 7 Fehler verbessern ---------- */
+// Fünf Sätze mit je einem Fehler; geschafft ist eine Zeile, sobald das Feld genau den richtigen Satz enthält
 function uebungVerbessern(buehne, api) {
   const vorlagen = [
     ['Der Hunt bellt laut.', 'Der Hund bellt laut.'],
@@ -770,7 +801,9 @@ function uebungVerbessern(buehne, api) {
   lade();
 }
 
-/* ---------- 8 Tastenkürzel ---------- */
+/* ---------- 8 Tastenkürzel ----------
+   Vier Schritte: alles markieren, kopieren, einfügen, rückgängig. Markieren wird an Strg/⌘ + A erkannt, die übrigen
+   Schritte am Ergebnis (Ereignis „copy“ bzw. Inhalt des unteren Feldes) – so zählt dort auch das Kontextmenü. */
 function uebungTastenkuerzel(buehne, api) {
   const M = BEFEHLSTASTE();
   const text = 'Mit Tastenkürzeln arbeitest du viel schneller.';
@@ -793,7 +826,8 @@ function uebungTastenkuerzel(buehne, api) {
   }
   oberesFeld.addEventListener('keydown', e => {
     if (schritt === 0 && mitBefehlstaste(e) && e.key.toLowerCase() === 'a') {
-      setTimeout(() => { if (oberesFeld.selectionStart === 0 && oberesFeld.selectionEnd === oberesFeld.value.length) naechste('Alles markiert!'); }, 30);
+      // kurz warten, bis der Browser die Markierung gesetzt hat
+      api.spaeter(() => { if (oberesFeld.selectionStart === 0 && oberesFeld.selectionEnd === oberesFeld.value.length) naechste('Alles markiert!'); }, 30);
     }
   });
   oberesFeld.addEventListener('copy', () => {
@@ -820,13 +854,16 @@ function uebungTastenkuerzel(buehne, api) {
    Ablauf, Navigation, Seiten
    ========================================================= */
 const hauptbereich = $('#main');
-let aufraeumen = null, timerListe = [], ansicht = null;
+let aufraeumen = null, timerListe = [], ansicht = null;   // ansicht: Nummer der Übung, 'home', 'urkunde' oder 'info'
 
+// Laufende Übung beenden: ihre Aufräumfunktion aufrufen und alle Zeitgeber stoppen
 function beendeUebung() {
   if (aufraeumen) { try { aufraeumen(); } catch (e) {} aufraeumen = null; }
   timerListe.forEach(clearTimeout); timerListe = [];
 }
 
+/* Übung anzeigen und starten: Kopf, Aufgabe, Fortschrittspunkte, Rückmeldung und Bühne bauen, dann die
+   Übungsfunktion mit der api aufrufen. Stürzt die Übung ab, erscheint eine Störungsmeldung statt einer leeren Seite. */
 function starteUebung(index) {
   const L = UEBUNGEN[index];
   ansicht = index;
@@ -880,13 +917,14 @@ function starteUebung(index) {
   }
 }
 
+// Karte „Geschafft!“ mit Zeit und Tippfehlern; der Fokus springt auf „Weiter“
 function zeigeGeschafft(blatt, index, sekunden, fehlerzahl, zusatz) {
   const L = UEBUNGEN[index], letzte = index === UEBUNGEN.length - 1;
   const hauptknopf = el('a', {
     class: 'btn primary', href: letzte ? '#/urkunde' : '#/' + (index + 2),
     text: letzte ? 'Zur Urkunde' : `Weiter: ${UEBUNGEN[index + 1].titel}`
   });
-  const karte = el('div', { class: 'done-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'doneTitle' },
+  const karte = el('div', { class: 'done-card', role: 'dialog', 'aria-labelledby': 'doneTitle' },
     el('p', { class: 'done-emoji', 'aria-hidden': 'true', text: '🎉' }),
     el('h2', { id: 'doneTitle', text: 'Geschafft!' }),
     el('p', { text: `Du hast »${L.titel}« in ${zeitText(sekunden)} Minuten gelöst.` }),
@@ -897,6 +935,7 @@ function zeigeGeschafft(blatt, index, sekunden, fehlerzahl, zusatz) {
   hauptknopf.focus();
 }
 
+// Seitenleiste mit allen Übungen (✓ = geschafft) und Fortschrittsbalken oben neu aufbauen
 function zeigeNavigation() {
   const ol = $('#levelNav'); ol.replaceChildren();
   UEBUNGEN.forEach((L, i) => {
@@ -917,6 +956,7 @@ function zeigeNavigation() {
   if (balken) balken.style.width = (n / UEBUNGEN.length * 100) + '%';
 }
 
+// Startseite: Knopf zur nächsten offenen Übung, Liste aller Übungen mit Bestzeit, Hinweise für Lehrkräfte
 function zeigeStart() {
   ansicht = 'home';
   document.title = 'Tastaturtrainer';
@@ -950,6 +990,7 @@ function zeigeStart() {
     liste, lehrkraft));
 }
 
+// Urkunde zum Ausdrucken; der eingetippte Name wird nur angezeigt, nie gespeichert
 function zeigeUrkunde() {
   ansicht = 'urkunde';
   document.title = 'Urkunde – Tastaturtrainer';
@@ -981,6 +1022,7 @@ function zeigeUrkunde() {
   eingabe.focus();
 }
 
+// Seite „Über dieses Projekt“: Entstehung, Lizenz, Datenschutz
 function zeigeInfo() {
   ansicht = 'info';
   document.title = 'Über dieses Projekt – Tastaturtrainer';
@@ -1015,6 +1057,8 @@ function zeigeStoerung(ort, fehler) {
       el('a', { class: 'btn', href: '#/', text: 'Zur Übersicht' }))));
 }
 
+// Je nach Adresse (#/3, #/urkunde, #/info, sonst Start) die passende Seite zeigen. Ein Fehler beim Aufbau
+// landet in der Konsole, statt die Seite lahmzulegen.
 function leite() {
   try { leiteIntern(); } catch (fehler) { console.error(fehler); }
 }
