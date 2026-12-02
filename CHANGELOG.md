@@ -2,6 +2,8 @@
 
 ## 2. Dezember 2026
 
+- Tafel 1.5.6: Kommentare im Code (Aufbau, Uhr, Lärmampel, Bilder). Die QR-Kodierung der Tafel (`qr-kodierung.js`) ist jetzt wörtlich dieselbe wie im QR-Code-Generator, samt Kommentaren. Am Verhalten ändert sich nichts.
+- Gutachten-Generator 2.1.9: Kommentare im Code. Eine Löschfrist über 365 Tage oder eine Sperre über 240 Minuten wird jetzt auf diese Grenzen gesetzt; bisher wurde ein zu großer Wert gespeichert und beim nächsten Öffnen stillschweigend verworfen, die Löschfrist war dann aus. Eine präparierte Sicherung mit unsinnig vielen Schlüsselrunden wird sofort abgelehnt, statt den Rechner stundenlang rechnen zu lassen.
 - QR-Code-Generator 1.3.10: Kommentare im Code, darunter die Schritte der QR-Kodierung. Neuer Test vergleicht jeden erzeugten Code Modul für Modul mit einem unabhängigen Encoder (alle 40 Versionen, alle vier Stufen) und liest Codes mit Logo mit einem unabhängigen Decoder – alle stimmten. Unbrauchbare gespeicherte Einstellungen werden jetzt verworfen: Bisher konnte eine ungültige Anordnung des Druckbogens die Seite einfrieren und eine ungültige Fehlerkorrektur jeden Code als „zu lang“ melden.
 - Passwort-Generator 1.3.11: Kommentare im Code. Der Prüfer bewertet wiederholte Wörter jetzt als Wort („hundhundhund“ ist sehr schwach statt schwach). Ungültige gespeicherte Auswahlwerte (Anzahl, Trenner) fallen auf den Standard zurück, statt die Liste leer zu lassen.
 - Zufall & Gruppen 1.3.12: Kommentare im Code. Screenreader hören nur noch das Ergebnis, nicht mehr jeden Namen und jede Zahl der kurzen Animation. Listen namens „constructor“ oder „__proto__“ werden abgelehnt (sie verschwanden bisher nach dem Neuladen). Ungültige gespeicherte Würfelzahl fällt auf einen Würfel zurück.
