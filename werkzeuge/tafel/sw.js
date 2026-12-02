@@ -7,7 +7,7 @@
  */
 "use strict";
 const KENNUNG = "tafel";
-const STAND = "10b89ddb0d";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
+const STAND = "94d7cb9da7";                            // Prüfsumme über alle Dateien – ändert sich mit jeder neuen Fassung
 const DATEIEN = [
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
@@ -16,10 +16,10 @@ const DATEIEN = [
   "icons/icon.svg",
   "./",
   "manifest.webmanifest",
-  "pwa.js?v=10b89ddb0d",
-  "qr-kodierung.js?v=6b02ba6db4",
+  "pwa.js?v=94d7cb9da7",
+  "qr-kodierung.js?v=7d7dde9758",
   "tafel.css?v=ed5b2c57d8",
-  "tafel.js?v=17f96d8b4f"
+  "tafel.js?v=d70898b467"
 ];
 const WARTEZEIT_MS = 3500;
 const STARTSEITE = new URL(self.registration.scope).pathname;

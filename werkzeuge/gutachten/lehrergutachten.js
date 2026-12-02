@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Gutachten-Generator (Lehrergutachten) – Version 2.1.2
+ * Gutachten-Generator (Lehrergutachten) – die Versionsnummer steht in index.html (Fußzeile)
  * © 2025–2026 St.-Antonius-Gymnasium Lüdinghausen – Apache License 2.0 (SPDX-License-Identifier: Apache-2.0)
  * Benötigt saetze.js (Satzbank), die vor dieser Datei geladen wird.
  *
@@ -18,6 +18,10 @@
  *     Satzbank-Prüfung         prüft saetze.js auf Lücken
  *     Speichern und Laden      Browserspeicher, Sicherungsdatei, Prüfung geladener Daten
  *     Verschlüsselung          optionales Passwort, automatische Sperre
+ *
+ * Techniken: Alles bleibt im Browser (localStorage). Auf Wunsch wird mit der Web Crypto API verschlüsselt:
+ * aus dem Passwort entsteht per PBKDF2 (600 000 Runden, SHA-256) ein AES-GCM-Schlüssel; das Passwort selbst wird
+ * nie gespeichert. Der Gutachtentext entsteht aus Satzbausteinen (saetze.js), die je Note mehrere Varianten haben.
  */
 
 const NOTEN = ["sehr gut", "gut", "befriedigend", "ausreichend", "mangelhaft", "ungenügend"];
@@ -81,12 +85,14 @@ function satzende(text) {
   return t && !/[.!?…:"“”»)]$/.test(t) ? t + "." : t;
 }
 
+// Womit beginnt ein Satzbaustein? p = mit der Person, s = mit „Sein/Ihr …“, x = anders (für abwechslungsreiche Anfänge)
 function anfangVon(vorlage) {
   if (vorlage.startsWith("{PERSON}")) return "p";
   if (vorlage.startsWith("{SEIN")) return "s";
   return "x";
 }
 
+// Einträge eines Objekts nach Schlüsseln sortiert – für einen von der Reihenfolge unabhängigen Vergleich
 function sortiert(objekt) {
   return Object.keys(objekt).sort().map(k => [k, objekt[k]]);
 }
@@ -395,6 +401,7 @@ const App = {
     this.aktualisiereFortschritt();
   },
 
+  // Ein Kriterium im Schritt „Bewertung“: Name, Hilfe, Notenauswahl (Radioknöpfe) und optionaler Beleg
   baueKriterium(krit) {
     const box = document.createElement("div");
     box.className = "kriterium";
@@ -543,6 +550,9 @@ const App = {
     return { art: "text", text, bearbeitet: false };
   },
 
+  /* Den Gutachtentext aus den Bewertungen zusammensetzen: Einleitung aus den Angaben, je Handlungsfeld ein Satz pro
+     bewertetem Kriterium (Variante nach waehleVariante, bei Notensprüngen eine Überleitung), Belege, Zusammenfassung.
+     Gespeichert wird auch eine Signatur der Eingaben – so fällt später auf, wenn der Text veraltet ist. */
   erzeugeDokument() {
     const info = this.zustand.info;
     const formen = this.personFormen();
@@ -641,6 +651,7 @@ const App = {
     return `${this.personFormen().nomVoll} · Fach: ${i.fach} · Lerngruppe: ${i.lerngruppe} · Zeitraum: ${datum(i.von)} bis ${datum(i.bis)}`;
   },
 
+  // Vorschau: jeder Satz als eigenes Textfeld zum Nachbearbeiten, darunter Ort, Datum und Unterschrift
   rendereDokument() {
     const ziel = $("dokument");
     const scrollPosition = ziel.scrollTop;
@@ -677,6 +688,7 @@ const App = {
     ziel.scrollTop = scrollPosition;
   },
 
+  // Ein Satz der Vorschau: Textfeld, bei Bausteinen Note und „Neu formulieren“, Marke „von Hand bearbeitet“
   baueElement(element, ai, ei) {
     const box = document.createElement("div");
     box.className = "element element-" + element.art + (element.art === "satz" ? " note-" + element.note : "");
@@ -734,6 +746,7 @@ const App = {
     feld.style.height = feld.scrollHeight + "px";
   },
 
+  // Einen Satz neu formulieren (andere Variante oder neue Note), ohne den übrigen Text zu verändern
   formuliereNeu(ai, ei, note) {
     const dokument = this.zustand.dokument;
     const abschnitt = dokument.abschnitte[ai];
@@ -826,6 +839,7 @@ const App = {
     return zeilen.join("\n").trim() + "\n";
   },
 
+  // Text in die Zwischenablage; ältere Browser über ein unsichtbares Textfeld
   async kopieren() {
     if (!this.zustand.dokument) return;
     const text = this.dokumentAlsText();
@@ -848,6 +862,7 @@ const App = {
     this.herunterladen(this.dokumentAlsText(), this.dateiname("txt"), "text/plain;charset=utf-8");
   },
 
+  // Als .fodt speichern: ein OpenDocument-Text in einer einzigen XML-Datei (öffnet LibreOffice und Word)
   exportiereOdt() {
     if (!this.zustand.dokument) return;
     // Steuerzeichen sind in XML verboten (die Datei ließe sich sonst nicht öffnen); Zeilenumbrüche als ODF-Umbruch
@@ -903,6 +918,7 @@ ${inhalt}</office:text></office:body>
     this.herunterladen(xml, this.dateiname("fodt"), "application/vnd.oasis.opendocument.text");
   },
 
+  // Druckfassung in einen eigenen Bereich schreiben (nur er wird gedruckt) und den Druckdialog öffnen
   drucken() {
     if (!this.zustand.dokument) return;
     const ziel = $("druck");
@@ -973,6 +989,7 @@ ${inhalt}</office:text></office:body>
     return { probleme, doppelt };
   },
 
+  // Seite „Satzbank“: Ergebnis der Prüfung und alle Bausteine, eingesetzt mit dem Namen der Person
   zeigeSatzbank() {
     const { probleme, doppelt } = this.pruefeSatzbank();
     const pruefung = $("satzbank-pruefung");
@@ -1046,6 +1063,7 @@ ${inhalt}</office:text></office:body>
     this.speicherTimer = setTimeout(() => this.speichernJetzt(), 300);
   },
 
+  // Zustand speichern – bei eingeschalteter Verschlüsselung nur verschlüsselt, gesperrt gar nicht
   async speichernJetzt() {
     clearTimeout(this.speicherTimer);
     if (this.gesperrt) return;
@@ -1167,6 +1185,7 @@ ${inhalt}</office:text></office:body>
     this.schreibeInfo();
   },
 
+  // Gibt es noch Daten der Version 1.x? Einmal fragen, ob sie gelöscht werden sollen
   pruefeAltdaten() {
     let vorhanden = [];
     try {
@@ -1185,6 +1204,7 @@ ${inhalt}</office:text></office:body>
     }
   },
 
+  // Neues Gutachten beginnen; sind die Daten gesperrt, werden sie dabei endgültig gelöscht
   neu() {
     const frage = this.gesperrt
       ? "Die gespeicherten Daten sind verschlüsselt und gesperrt. Bei einem Neubeginn werden sie endgültig gelöscht. Fortfahren?"
@@ -1222,6 +1242,7 @@ ${inhalt}</office:text></office:body>
     this.meldung(eintrag.verschluesselt ? "Verschlüsselte Sicherung gespeichert." : "Sicherung gespeichert (unverschlüsselt).", "ok");
   },
 
+  // Sicherungsdatei laden (nach Rückfrage); verschlüsselte Sicherungen brauchen ihr Passwort
   async sicherungLaden(datei) {
     if (this.gesperrt) {
       this.meldung("Bitte entsperren Sie zuerst die gespeicherten Daten oder beginnen Sie über „Neu“.", "warnung");
@@ -1286,13 +1307,17 @@ ${inhalt}</office:text></office:body>
   },
 
   async entschluesseln(paket, passwort) {
-    const iterationen = paket.iter || 310000; // Pakete ohne Angabe stammen aus der ersten Fassung von 2.0
+    // Pakete ohne Angabe stammen aus der ersten Fassung von 2.0. Eine präparierte Datei mit Milliarden Runden
+    // ließe den Rechner stundenlang rechnen, bevor „Passwort falsch“ erscheint – deshalb nur plausible Werte.
+    const iterationen = paket.iter === undefined ? 310000 : paket.iter;
+    if (!Number.isInteger(iterationen) || iterationen < 100000 || iterationen > 5000000) throw new Error("Rundenzahl");
     const salz = vonBase64(paket.salz);
     const schluessel = await this.leiteSchluesselAb(passwort, salz, iterationen);
     const klartext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: vonBase64(paket.iv) }, schluessel, vonBase64(paket.daten));
     return { objekt: JSON.parse(new TextDecoder().decode(klartext)), schluessel, salz, iterationen };
   },
 
+  // Eigener Dialog statt prompt(): Das Feld ist ein Passwortfeld (Eingabe verdeckt). Liefert das Passwort oder null.
   passwortAbfragen(titel, text) {
     return new Promise(resolve => {
       const dialog = $("dlg-passwort");
@@ -1325,6 +1350,7 @@ ${inhalt}</office:text></office:body>
     });
   },
 
+  // So lange nach dem Passwort fragen, bis es stimmt oder abgebrochen wird; alte Daten auf 600 000 Runden umstellen
   async entsperren() {
     if (!this.kryptoVerfuegbar) {
       this.meldung("Dieser Browser unterstützt die benötigte Verschlüsselung hier nicht; die Daten können nicht entsperrt werden.", "fehler");
@@ -1364,6 +1390,7 @@ ${inhalt}</office:text></office:body>
     }
   },
 
+  // Nach Inaktivität: speichern, Schlüssel und Daten aus dem Arbeitsspeicher entfernen, nach dem Passwort fragen
   async sperren() {
     if (!this.schluessel) return;
     await this.speichernJetzt();
@@ -1390,6 +1417,7 @@ ${inhalt}</office:text></office:body>
     }
   },
 
+  // Knopf oben (gesperrt / verschlüsselt / unverschlüsselt) und Sperre der Eingabebereiche anpassen
   aktualisiereSchloss() {
     // Gesperrt: Eingaben sperren, sonst gingen sie verloren (gespeichert wird erst nach dem Entsperren)
     ["s-allgemein", "s-bewertung", "s-abschluss", "s-vorschau"].forEach(id => { const s = $(id); if (s) s.inert = this.gesperrt; });
@@ -1410,6 +1438,7 @@ ${inhalt}</office:text></office:body>
     }
   },
 
+  // Dialog „Einstellungen“ mit den aktuellen Werten öffnen
   oeffneEinstellungen() {
     if (this.gesperrt) {
       this.meldung("Bitte entsperren Sie zuerst die gespeicherten Daten.", "warnung");
@@ -1428,12 +1457,14 @@ ${inhalt}</office:text></office:body>
     $("dlg-einstellungen").showModal();
   },
 
+  // Einstellungen übernehmen; beim Einschalten der Verschlüsselung aus dem neuen Passwort den Schlüssel ableiten
   async speichereEinstellungen() {
     const fehler = $("e-fehler");
     fehler.textContent = "";
     const willVerschluesseln = $("e-verschl").checked && this.kryptoVerfuegbar;
-    const ablaufTage = Math.max(0, parseInt($("e-ablauf").value, 10) || 0);
-    const sperreMinuten = Math.max(0, parseInt($("e-sperre").value, 10) || 0);
+    // Auf die Grenzen der Felder begrenzen: Größere Werte würden beim nächsten Laden verworfen (und die Frist wäre aus)
+    const ablaufTage = Math.min(365, Math.max(0, parseInt($("e-ablauf").value, 10) || 0));
+    const sperreMinuten = Math.min(240, Math.max(0, parseInt($("e-sperre").value, 10) || 0));
 
     if (willVerschluesseln && !this.schluessel) {
       const pw1 = $("e-pw1").value;

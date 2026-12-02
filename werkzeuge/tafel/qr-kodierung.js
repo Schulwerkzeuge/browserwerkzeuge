@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
-// QR-Kodierung (Byte-Modus, Versionen 1–40) – gleiche Kodierung wie im QR-Code-Generator (qr/index.html)
+// QR-Kodierung (Byte-Modus, Versionen 1–40) – Wort für Wort derselbe Code wie im QR-Code-Generator (qr/index.html);
+// bei Änderungen beide Stellen gleich halten. Berechnet aus einem Text die Matrix aus hellen und dunklen Modulen
+// (Reed-Solomon-Fehlerkorrektur, Masken, Formatinformation nach ISO/IEC 18004), ganz ohne Bibliothek.
 "use strict";
 
 const QR = (() => {
@@ -17,6 +19,7 @@ const QR = (() => {
   };
   const FORMAT = { L: 1, M: 0, Q: 3, H: 2 };
 
+  // Zahl der Module, die in Version v für Daten und Fehlerkorrektur frei bleiben (ohne Such- und Taktmuster)
   function rohModule(v) {
     let ergebnis = (16 * v + 128) * v + 64;
     if (v >= 2) {
@@ -27,6 +30,7 @@ const QR = (() => {
     return ergebnis;
   }
 
+  // Wie viele Bytes Nutzdaten passen in Version v bei dieser Fehlerkorrektur-Stufe?
   function datenCodewoerter(v, stufe) {
     return Math.floor(rohModule(v) / 8) - ECC_PRO_BLOCK[stufe][v] * BLOECKE[stufe][v];
   }
@@ -41,6 +45,7 @@ const QR = (() => {
     return z;
   }
 
+  // Generatorpolynom für Reed-Solomon mit grad Korrektur-Bytes (Koeffizienten, höchster weggelassen)
   function rsDivisor(grad) {
     const ergebnis = new Array(grad).fill(0);
     ergebnis[grad - 1] = 1;
@@ -55,6 +60,7 @@ const QR = (() => {
     return ergebnis;
   }
 
+  // Korrektur-Bytes = Rest der Polynomdivision der Daten durch das Generatorpolynom
   function rsRest(daten, divisor) {
     const ergebnis = divisor.map(() => 0);
     for (const b of daten) {
@@ -90,6 +96,7 @@ const QR = (() => {
     return ergebnis;
   }
 
+  // Mittelpunkte der kleinen Ausrichtungsmuster (ab Version 2), als Zeilen-/Spaltennummern
   function ausrichtungsPositionen(v) {
     if (v === 1) return [];
     const anzahl = Math.floor(v / 7) + 2;
@@ -134,8 +141,10 @@ const QR = (() => {
     return summe;
   }
 
-  // Liefert { version, groesse, modul, fest }; "fest" markiert Suchmuster, Taktlinien,
-  // Format- und Versionsinformation, die ein Logo nie verdecken darf.
+  /* Der eigentliche QR-Code. Schritte: kleinste passende Version suchen → Bitfolge (Modus, Länge, Daten,
+     Füllbytes) → Fehlerkorrektur → feste Muster setzen → Daten im Zickzack eintragen → beste der 8 Masken wählen.
+     Liefert { version, groesse, modul, fest }; "fest" markiert Suchmuster, Taktlinien,
+     Format- und Versionsinformation, die ein Logo nie verdecken darf. */
   function erzeuge(bytes, stufe, minVersion = 1) {
     let version, kapazitaet = 0;
     for (version = minVersion; version <= 40; version++) {
@@ -170,6 +179,7 @@ const QR = (() => {
     };
     const bit = (w, i) => ((w >>> i) & 1) !== 0;
 
+    // Formatinformation (Stufe + Maske, mit eigenem Fehlerschutz) zweimal neben die Suchmuster schreiben
     const formatBits = maske => {
       const daten = FORMAT[stufe] << 3 | maske;
       let rest = daten;
@@ -185,6 +195,7 @@ const QR = (() => {
       setze(8, n - 8, true, true);
     };
 
+    // Taktlinien, dann die drei großen Suchmuster in den Ecken (mit weißem Rand)
     for (let i = 0; i < n; i++) {
       setze(6, i, i % 2 === 0, true);
       setze(i, 6, i % 2 === 0, true);
@@ -237,6 +248,7 @@ const QR = (() => {
       }
     }
 
+    // Maske anwenden (zweimal anwenden hebt sie wieder auf); die acht Formeln stehen so in der Norm
     const maskiere = maske => {
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {

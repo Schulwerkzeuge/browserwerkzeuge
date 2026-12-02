@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
 // Tafel: Arbeitsphasen mit Uhr, Aufgabe, Bild, Sozialform, Material-QR,
 // Lärmampel und Murmelglas. Benötigt qr-kodierung.js (stellt QR.erzeuge bereit).
+// Techniken: Ablauf und Murmelgläser im localStorage, Bilder in IndexedDB; die Uhr rechnet mit dem Zeitpunkt des
+// Endes (Date.now), damit sie auch in einem Hintergrund-Tab nicht nachgeht; der Gong entsteht mit der Web Audio API;
+// die Lärmampel misst den Pegel des Mikrofons im Browser (getUserMedia + AnalyserNode), es wird nichts aufgenommen.
 //
 // Aufbau dieser Datei (die Abschnitte tragen dieselben Überschriften – danach suchen):
 //   Festwerte      SOZIALFORMEN, LAUTSTAERKEN, SYMBOLE, ZEITANZEIGEN, neuePhase()
@@ -97,6 +100,7 @@ const Bilder = {
     return this.db;
   },
 
+  // Eine IndexedDB-Transaktion; arbeit(store) stellt die Anfragen, das Ergebnis kommt, wenn alles geschrieben ist
   async vorgang(modus, arbeit) {
     const db = await this.oeffne();
     return new Promise((ok, fehler) => {
@@ -142,6 +146,7 @@ const Bilder = {
     }
   },
 
+  // Kennung aus dem Inhalt (SHA-256): Dasselbe Bild bekommt dieselbe Kennung und wird nur einmal gespeichert
   async kennung(blob, fluechtig) {
     let hex = "";
     try {
@@ -224,6 +229,7 @@ const Bilder = {
     });
   },
 
+  // Bild als data:-Adresse (für Dateien zum Weitergeben); in Stücken, weil apply sonst bei großen Bildern scheitert
   async alsDaten(id) {
     const b = await this.blob(id);
     if (!b) return "";
@@ -418,6 +424,7 @@ const App = {
 
   // ------------------------------------------------ Planung: Phasen
 
+  // Eine Karte je Phase mit allen Feldern; jede Eingabe wird sofort bereinigt und gespeichert
   renderPhasen() {
     const ziel = $("phasen");
     ziel.innerHTML = "";
@@ -449,7 +456,8 @@ const App = {
             <img class="bild-vorschau" alt="" hidden>
             <button type="button" data-aktion="bild">Bild wählen …</button>
             <button type="button" data-aktion="bild-weg" hidden>Bild entfernen</button>
-            <label class="bild-fluechtig" hidden><input type="checkbox" data-aktion="bild-fluechtig"> nicht dauerhaft speichern (nur bis die Seite geschlossen wird)</label>
+            <label class="bild-fluechtig" hidden><input type="checkbox" data-aktion="bild-fluechtig">
+              nicht dauerhaft speichern (nur bis die Seite geschlossen wird)</label>
           </div>
         </div>`;
 
@@ -514,6 +522,7 @@ const App = {
     eingabe.click();
   },
 
+  // Bild prüfen, neu berechnen, speichern und der Phase i zuordnen (die Phase kann inzwischen verschoben sein)
   async setzeBild(i, datei) {
     const p = this.daten.ablauf[i];
     if (!p) return;
@@ -535,6 +544,7 @@ const App = {
     }
   },
 
+  // Bild zwischen „dauerhaft“ (IndexedDB) und „nur diese Sitzung“ umziehen
   async bildFluechtig(i, fluechtig) {
     const p = this.daten.ablauf[i];
     if (!p || !p.bild || p.bild.startsWith("f-") === fluechtig) return;
@@ -549,6 +559,7 @@ const App = {
     this.raeumeBilderAuf();
   },
 
+  // Knöpfe einer Phasenkarte: Bild wählen/entfernen, nach oben/unten, kopieren, löschen
   phaseAktion(i, aktion) {
     const a = this.daten.ablauf;
     if (aktion === "bild") { this.waehleBild(i); return; }
@@ -579,6 +590,7 @@ const App = {
     return this.daten.glaeser[this.daten.glas] || null;
   },
 
+  // Auswahl der Murmelgläser und Einstellungen des gewählten Glases anzeigen
   renderGlaeser() {
     const wahl = $("glas-wahl");
     wahl.innerHTML = "";
@@ -686,6 +698,7 @@ const App = {
     this.raeumeBilderAuf();
   },
 
+  // Alle Vorlagen samt ihrer Bilder als JSON-Datei herunterladen
   async exportiere() {
     if (!Object.keys(this.daten.vorlagen).length) { this.meldung("Es gibt noch keine Vorlagen."); return; }
     // Bilder der Vorlagen kommen mit in die Datei (als data:-Adressen)
@@ -713,6 +726,7 @@ const App = {
     setTimeout(() => URL.revokeObjectURL(url), 10000);   // großzügig: Safari/iPad beginnt den Download teils verzögert
   },
 
+  // Vorlagen-Datei einlesen: jede Phase bereinigen, jedes Bild prüfen und neu berechnen; gleiche Namen nach Rückfrage
   async importiere(datei) {
     try {
       const d = JSON.parse(await datei.text());
@@ -818,6 +832,7 @@ const App = {
     ["glas-groesse", "glas-minuten", "glas-belohnung"].forEach(id => $(id).addEventListener("change", () => this.glasEinstellung()));
   },
 
+  // Vorlagen, Ex- und Import, Gong, Design
   bindeVorlagenUndEinstellungen() {
     const knopf = (id, fn) => this.beiKlick(id, fn);
 
@@ -926,6 +941,7 @@ const App = {
     this.takt = setInterval(() => this.tick(), 200);
   },
 
+  // Zurück zur Planung: Uhr, Mikrofon, Bildschirmsperre und Vollbild beenden
   beendeTafel() {
     clearInterval(this.takt);
     this.takt = null;
@@ -945,6 +961,7 @@ const App = {
     $("planung").hidden = false;
   },
 
+  // Phase index an der Tafel zeigen: Uhr neu starten, Sozialform, Texte, QR-Code, Bild und Lärmampel setzen
   zeigePhase(index) {
     const anzahl = this.daten.ablauf.length;
     this.aktuell = Math.max(0, Math.min(anzahl - 1, index));
@@ -1034,6 +1051,8 @@ const App = {
     this.zeigePhase(ziel);
   },
 
+  // Fünfmal pro Sekunde: Restzeit = Ende − jetzt (pausiert: gemerkte Restzeit); bei 0 einmal gongen.
+  // Phasen ohne Zeitvorgabe zeigen die Uhrzeit.
   tick() {
     const p = this.daten.ablauf[this.aktuell];
     if (!p) return;
@@ -1094,6 +1113,7 @@ const App = {
     this.tick();
   },
 
+  // ±1 Minute; ist die Zeit schon abgelaufen, startet +1 die Uhr wieder
   aendereZeit(minuten) {
     const p = this.daten.ablauf[this.aktuell];
     if (!p || p.minuten === 0) return;
@@ -1111,6 +1131,7 @@ const App = {
     this.tick();
   },
 
+  // Links ohne http(s):// bekommen https:// – so öffnen Handys sie direkt
   normalisiereLink(link) {
     const l = (link || "").trim();
     if (!l) return "";
@@ -1271,6 +1292,7 @@ const App = {
       throw e;
     }
   },
+  // Verständliche Meldung, warum das Mikrofon fehlt; ein Antippen der Ampel versucht es erneut
   mikroFehler(e) {
     const name = (e && e.name) || "Fehler";
     const texte = {
@@ -1283,7 +1305,7 @@ const App = {
       KeineSchnittstelle: window.isSecureContext ? "Mikrofon hier nicht möglich – in Safari/Chrome öffnen"
                                                  : "Mikrofon nur über https möglich"
     };
-    $("t-ampel-text").textContent = (texte[name] || "Mikrofon nicht verfügbar") + " · antippen = erneut";
+    $("t-ampel-text").textContent = (Object.hasOwn(texte, name) ? texte[name] : "Mikrofon nicht verfügbar") + " · antippen = erneut";
     $("t-ampel").title = name + (e && e.message ? ": " + e.message : "");
     $("t-ampel").style.cursor = "pointer";
     console.warn("Tafel – Mikrofon:", name, e);
@@ -1336,6 +1358,7 @@ const App = {
     this.starteMikro();
   },
 
+  // Mikrofon öffnen und an einen Analyser hängen; beim ersten Mal die Grundruhe messen
   async starteMikro() {
     if (this.audio || this.mikroStartet) return;
     this.mikroStartet = true;
@@ -1383,6 +1406,8 @@ const App = {
     return 20 * Math.log10(Math.max(Math.sqrt(summe / puffer.length), 1e-8));
   },
 
+  // Bei jedem Bild (requestAnimationFrame): Pegel messen, glätten, mit Grundruhe + erlaubtem Abstand vergleichen,
+  // Ampel setzen; bei Grün füllt sich das Murmelglas
   ampelSchleife() {
     if (!this.audio) return;
     const jetzt = performance.now();
