@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-q3q9eyChGbXoKmmCQaaVVLugeu8R/fH9jpRNyOq7HhA='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=dc84b77a9e" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-mmKV9kv4evOjWY4RMUVY+AFRmKlMO4mMXATR83uqMsw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=d5ae7a9c05" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -164,7 +164,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Sitzplan · Version 1.4.9 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Sitzplan · Version 1.4.10 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -172,6 +172,15 @@ footer a{color:inherit}
 <script>
 "use strict";
 // SPDX-License-Identifier: Apache-2.0
+/* =========================================================
+   Sitzplan – Aufbau des Skripts
+   =========================================================
+   Der Raum ist 1000 × 680 Einheiten groß und wird per CSS (transform: scale) auf die Fensterbreite gebracht.
+   Tische sind absolut positionierte Elemente; gezogen wird mit Pointer Events (Maus, Finger, Stift), alles geht
+   aber auch mit der Tastatur (Name wählen → Platz wählen, Pfeiltasten verschieben Tische, Ansagen für Screenreader).
+   Gespeichert wird immer in Schülersicht (Tafel oben); die Lehrersicht dreht nur die Anzeige um 180°.
+   Die Klassenlisten teilt sich das Werkzeug mit „Zufall & Gruppen“ (gleicher localStorage-Eintrag, Ereignis „storage“).
+   „Rückgängig“ merkt sich bis zu 30 Zustände als JSON-Text. */
 
 const SPEICHER = "browserwerkzeuge-klassenlisten";   // gemeinsam mit „Zufall & Gruppen“
 const DESIGN = "browserwerkzeuge-theme";
@@ -194,8 +203,9 @@ const speicher = {
   schreib(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 };
 
-// Liest den gemeinsamen Listenspeicher; jede Liste läuft durch pruefeListe (auch Einträge aus „Zufall & Gruppen“)
+// Listen mit diesen Namen würden in einem JavaScript-Objekt Unheil anrichten (Prototyp) und werden übersprungen
 const VERBOTENE_NAMEN = new Set(["__proto__", "constructor", "prototype"]);
+// Liest den gemeinsamen Listenspeicher; jede Liste läuft durch pruefeListe (auch Einträge aus „Zufall & Gruppen“)
 function liesSpeicher() {
   try {
     const d = JSON.parse(speicher.lies(SPEICHER));
@@ -225,6 +235,7 @@ function schreibeSpeicher(d) {
 }
 
 
+// Gleichverteilte Zufallszahl 0 … max-1 aus dem kryptografischen Zufallsgenerator
 function zufallInt(max) {
   const grenze = Math.floor(0x100000000 / max) * max;
   const wert = new Uint32Array(1);
@@ -232,6 +243,7 @@ function zufallInt(max) {
   return wert[0] % max;
 }
 
+// Kopie in zufälliger Reihenfolge (Fisher-Yates: jedes Element tauscht mit einem zufälligen davor)
 function mische(liste) {
   const a = liste.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -245,6 +257,7 @@ function klemme(wert, min, max) { return Math.min(Math.max(wert, min), max); }
 function neueId() { return "t" + Date.now().toString(36) + zufallInt(1e6).toString(36); }
 function platzAnzahl(typ) { const [s, r] = TYPEN[typ].raster(0); return s * r; }
 
+// Breite, Höhe und Platzraster eines Tisches (gedrehte Tische tauschen Spalten und Reihen)
 function masse(tisch) {
   if (tisch.typ === "pult") return tisch.drehung ? { b: 70, h: 160, spalten: 0, reihen: 0 } : { b: 160, h: 70, spalten: 0, reihen: 0 };
   const [spalten, reihen] = TYPEN[tisch.typ].raster(tisch.drehung);
@@ -343,10 +356,10 @@ const App = {
 
   // Schreibt nur die Sitzpläne der aktuellen Liste in den frisch gelesenen Speicher.
   speichere() {
-    const name = this.aktiv, meine = this.daten.listen[name];
+    const name = this.aktiv, meine = this.liste();
     if (!meine) return;
     const d = liesSpeicher();
-    if (!d.listen[name]) {
+    if (!Object.hasOwn(d.listen, name)) {
       this.meldung("Diese Liste wurde inzwischen in einem anderen Fenster gelöscht.");
       this.daten = d;
       this.aktiv = Object.keys(d.listen)[0] || "";
@@ -359,7 +372,7 @@ const App = {
     this.schreibe(d);
   },
 
-  liste() { return this.daten.listen[this.aktiv] || null; },
+  liste() { return Object.hasOwn(this.daten.listen, this.aktiv) ? this.daten.listen[this.aktiv] : null; },
 
   plan() {
     const liste = this.liste();
@@ -372,7 +385,7 @@ const App = {
     return liste.sitzplaene[liste.aktiverPlan];
   },
 
-  // Entfernt Namen, die nicht (mehr) in der Liste stehen, und doppelte Belegungen
+  // Entfernt Namen, die nicht (mehr) in der Liste stehen, und doppelte Belegungen (z. B. nach Änderungen in „Zufall & Gruppen“)
   bereinige() {
     const liste = this.liste();
     if (!liste || !Array.isArray(liste.sitzplaene)) return;
@@ -391,6 +404,7 @@ const App = {
     if (geaendert) this.speichere();
   },
 
+  // „Nicht zusammen“ der Liste als Paare von Namen (Groß-/Kleinschreibung egal)
   verbote() {
     const liste = this.liste();
     if (!liste) return [];
@@ -406,6 +420,7 @@ const App = {
 
   // ------------------------------------------------ Sichern und Laden als Datei
 
+  // Aktuelle Lerngruppe samt Sitzplänen als JSON-Datei herunterladen
   sichere() {
     const liste = this.liste();
     if (!liste) return;
@@ -440,7 +455,7 @@ const App = {
     if (!listen.length) { this.meldung("Die Datei enthält keinen gültigen Sitzplan."); return; }
 
     const d = liesSpeicher();
-    const vorhanden = listen.map(([n]) => n).filter(n => d.listen[n]);
+    const vorhanden = listen.map(([n]) => n).filter(n => Object.hasOwn(d.listen, n));
     if (vorhanden.length && !confirm(`Diese Lerngruppe(n) gibt es auf diesem Gerät schon: ${vorhanden.join(", ")}.\nDurch die gesicherte Fassung ersetzen? (Das lässt sich nicht rückgängig machen.)`)) return;
     listen.forEach(([n, l]) => { d.listen[n] = l; });
     d.aktiv = listen[0][0];
@@ -487,6 +502,7 @@ const App = {
 
   // ------------------------------------------------ Ereignisse
 
+  // Alle Ereignisse anmelden: Auswahl von Liste und Plan, Knöpfe, Tastenkürzel, Fenstergröße, Druck, andere Tabs
   binde() {
     $("liste-wahl").addEventListener("change", e => {
       this.aktiv = e.target.value;
@@ -690,6 +706,7 @@ const App = {
     this.fokusNachher(fokus);
   },
 
+  // Ein Tisch mit Griff und Plätzen; in der Lehrersicht werden Lage und Platzreihenfolge gespiegelt
   baueTisch(t, karte) {
     const { b, h, spalten, reihen } = masse(t);
     const pos = this.zuAnsicht(t.x, t.y, b, h);
@@ -800,6 +817,7 @@ const App = {
     platz.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setzen(); } });
   },
 
+  // Namen ohne Platz als Karten, dazu Zähler und Hinweis auf Konflikte mit „nicht zusammen“
   renderUnplatziert() {
     const ziel = $("unplatziert"), fokus = this.fokusVorher();
     ziel.innerHTML = "";
@@ -862,9 +880,10 @@ const App = {
     window.addEventListener("pointercancel", ende);
   },
 
+  // Pfeiltasten verschieben den Tisch um ein Rasterfeld (mit Umschalt um fünf)
   tischTaste(e, t) {
     const PFEIL = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-    if (!PFEIL[e.key]) return;
+    if (!Object.hasOwn(PFEIL, e.key)) return;
     e.preventDefault();
     const { b, h } = masse(t), schritt = RASTER * (e.shiftKey ? 5 : 1), richtung = this.lehrersicht ? -1 : 1;
     const x = klemme(t.x + PFEIL[e.key][0] * schritt * richtung, 0, RAUM_B - b), y = klemme(t.y + PFEIL[e.key][1] * schritt * richtung, 0, RAUM_H - h);
@@ -911,6 +930,7 @@ const App = {
     window.addEventListener("pointercancel", ende);
   },
 
+  // Name antippen bzw. per Tastatur wählen: erneut = abwählen; ist schon ein Name gewählt, tauschen beide die Plätze
   waehleAus(quelle) {
     const bisher = this.auswahl;
     if (bisher && bisher.name === quelle.name) {
@@ -928,6 +948,7 @@ const App = {
     this.renderUnplatziert();
   },
 
+  // Namen auf einen Platz setzen; sitzt dort schon jemand, bekommt diese Person den alten Platz (Tausch)
   setze(quelle, tischId, index) {
     const plan = this.plan();
     const ziel = plan.tische.find(t => t.id === tischId);
@@ -966,6 +987,7 @@ const App = {
 
   // ------------------------------------------------ Tische
 
+  // Erste Stelle (von oben links), an der ein neuer Tisch mit 10 Einheiten Abstand zu allen anderen passt
   freiePosition(plan, b, h) {
     const belegt = plan.tische.map(t => ({ ...masse(t), x: t.x, y: t.y }));
     for (let y = 40; y + h <= RAUM_H; y += 20) {
@@ -1012,6 +1034,7 @@ const App = {
     this.renderUnplatziert();
   },
 
+  // Tische für alle als Reihen (Zweiertische) oder Gruppentische (Vierer) aufstellen, mittig, mit Pult vorn rechts
   vorlage(art) {
     const liste = this.liste(), plan = this.plan();
     if (!plan) return;
@@ -1051,6 +1074,8 @@ const App = {
 
   // ------------------------------------------------ Verteilen
 
+  // Namen zufällig auf freie Plätze verteilen (alle: auch die besetzten neu). Bei „nicht zusammen“ bis zu 500 Versuche,
+  // die Verteilung mit den wenigsten Konflikten gewinnt.
   verteilen(alle) {
     const liste = this.liste(), plan = this.plan();
     if (!plan) return;
@@ -1104,6 +1129,7 @@ const App = {
 
   // ------------------------------------------------ Pläne und Listen
 
+  // Weiterer Plan für dieselbe Lerngruppe (z. B. Klassenarbeit): Tische werden übernommen, Plätze bleiben leer
   neuerPlan() {
     const liste = this.liste();
     if (!liste) return;
@@ -1145,12 +1171,14 @@ const App = {
     this.renderAlles();
   },
 
+  // Erste Liste direkt im Sitzplan anlegen (ohne Umweg über „Zufall & Gruppen“)
   schnellListe() {
     const name = $("l-name").value.trim();
     const namen = [...new Set($("l-namen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
     if (!name || !namen.length) { this.meldung("Bitte einen Namen für die Liste und mindestens einen Schülernamen eingeben."); return; }
+    if (VERBOTENE_NAMEN.has(name)) { this.meldung(`„${name}“ ist als Name einer Liste nicht möglich.`); return; }
     const d = liesSpeicher();
-    if (d.listen[name] && !confirm(`Eine Liste „${name}“ gibt es schon. Überschreiben?`)) return;
+    if (Object.hasOwn(d.listen, name) && !confirm(`Eine Liste „${name}“ gibt es schon. Überschreiben?`)) return;
     d.listen[name] = { namen, nichtZusammen: "", sitzplaene: [{ name: "Standard", tische: [] }], aktiverPlan: 0 };
     d.aktiv = name;
     this.schreibe(d);
