@@ -1,4 +1,4 @@
-/* Schaltungs-Editor · Version 1.4.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Schaltungs-Editor · Version 1.4.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Logische Schaltungen erstellen und simulieren – Schaltzeichen wahlweise nach ANSI/IEEE Std 91 (amerikanisch)
  * oder DIN EN 60617-12 (europäisch, rechteckig):
  * Wahrheitstabelle, Schaltterme, Schaltung aus Wahrheitstabelle (DNF), eigene Bausteine (z. B. Halb-/Volladdierer).

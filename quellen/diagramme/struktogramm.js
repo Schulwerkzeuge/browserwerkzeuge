@@ -1,4 +1,4 @@
-/* Struktogramm-Editor · Version 1.3.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Struktogramm-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Struktogramme (Nassi-Shneiderman, angelehnt an DIN 66261) zeichnen, als SVG/PNG exportieren
  * und als Java- oder Pseudocode-Gerüst ausgeben. Alles bleibt im Browser.
  */

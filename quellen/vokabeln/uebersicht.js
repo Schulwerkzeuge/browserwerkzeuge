@@ -28,6 +28,7 @@ const Uebersicht = {
       `<ul class="listen">${listen.map(l => this.eintragHtml(l, jetzt)).join("")}</ul>`).join("");
   },
 
+  // Ein Eintrag der Übersicht: Auswahlkästchen, Sprache, Name, Anzahl, fällige Vokabeln, Lernstand als Balken
   eintragHtml(liste, jetzt) {
     const sprache = SPRACHEN[liste.sprache], gewaehlt = this.gewaehlt.has(liste.id);
     const voll = liste.karten.filter(k => k.fremd && k.deutsch);
@@ -107,6 +108,7 @@ const Uebersicht = {
     eingabe.click();
   },
 
+  // Gewählte Datei einlesen: weitergegebene Liste(n) als JSON, sonst als Tabelle (CSV, Text aus Excel)
   async liesDatei(datei) {
     if (datei.size > 60e6) { App.meldung("Die Datei ist zu groß für eine Vokabelliste."); return; }
     const text = Tabelle.dekodiere(await datei.arrayBuffer());

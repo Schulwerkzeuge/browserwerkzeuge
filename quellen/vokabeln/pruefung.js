@@ -61,6 +61,8 @@ const Pruefung = {
 
   erlaubteTippfehler: laenge => (laenge >= 9 ? 2 : laenge >= 4 ? 1 : 0),
 
+  // Urteil über eine Antwort: { status: richtig | fast | falsch, hinweis }. Reihenfolge der Prüfungen: genau richtig,
+  // nur Akzente falsch, Artikel fehlt (Fremdsprache), ein Tippfehler – sonst falsch. deutsch: Antwort auf Deutsch?
   pruefe(eingabe, loesung, sprache, deutsch) {
     const vergleichsSprache = deutsch ? "de" : sprache;
     const e = this.normal(eingabe, vergleichsSprache);

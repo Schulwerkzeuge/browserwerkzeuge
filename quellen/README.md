@@ -50,6 +50,10 @@ Daraus folgt für Änderungen:
 - Keine Inline-Handler (`onclick="…"`, auch nicht in per JavaScript erzeugtem HTML), kein `javascript:`, kein `eval` oder `new Function`, keine zur Laufzeit erzeugten `<script>`-Elemente. Ereignisse mit `addEventListener` verbinden.
 - Änderungen am HTML außerhalb der Skripte (Texte, Impressum-Platzhalter, `<meta name="bildersuche">`) ändern die Prüfsummen nicht.
 
+## Kommentare
+
+Kommentare sind auf Deutsch und für Lehrkräfte wie für Schülerinnen und Schüler gedacht: Jede Datei beginnt mit einem Kopfkommentar (wofür, Aufbau, verwendete Technik), vor Funktionen, deren Name nicht alles sagt, steht eine Zeile, und wo etwas überrascht, steht die Begründung. Wer Code ändert, ändert die Kommentare mit.
+
 ## Web-App-Dateien
 
 `manifest.webmanifest`, `sw.js`, `pwa.js` und `icons/` in den Werkzeug-Ordnern entstehen beim Veröffentlichen. Die zugehörigen Zeilen im `<head>` (zwischen `<!-- pwa -->` und `<!-- /pwa -->`) übernimmt `bauen.py` aus der bisherigen Seite, sie gehen beim Neubau also nicht verloren. Nach einer Änderung kann der Offline-Speicher bis zum nächsten offiziellen Stand noch die vorige Fassung ausliefern – zum Ausprobieren daher das Werkzeug im Browser hart neu laden (Strg+Umschalt+R) oder in einem privaten Fenster öffnen.

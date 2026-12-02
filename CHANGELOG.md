@@ -2,6 +2,7 @@
 
 ## 2. Dezember 2026
 
+- Kommentare im Code, Schritt 1: Der Diagrammkern (1.6.2, in allen sechs Diagramm-Werkzeugen) ist durchgehend auf Deutsch kommentiert – Aufbau, verwendete Techniken (localStorage, Pointer Events, Koordinaten der Zeichenfläche, Teilen per Link) und vor jeder längeren Funktion, was sie tut. Im Vokabeltrainer fehlende Funktionskommentare ergänzt. Am Verhalten ändert sich nichts. Versionen der Diagramm-Werkzeuge und des Vokabeltrainers um eine Stelle angehoben.
 - Vokabeltrainer 1.6.0 – Norwegisch (Bokmål): eigene Sprache mit Sonderzeichen æ ø å, Artikel en/ei/et gehören zur Antwort (wie im Französischen), „(å) spise“ zählt mit und ohne „å“, Vorlesen mit norwegischer Gerätestimme (auch wenn das System sie als „no“ meldet), Erkennung der Spalte „Norwegisch“ beim Einlesen von Tabellen.
 - Vokabeltrainer 1.6.0 – Sonderbuchstaben: Wer statt ø, æ oder œ einfach o, ae oder oe tippt, bekommt wie bei fehlenden Akzenten „Fast – auf Akzente und Sonderzeichen achten“ statt „falsch“ (z. B. „l'oeuf“ für „l'œuf“). Listen in einer Sprache, die der Trainer nicht kennt (etwa aus einer neueren Version), erscheinen als „andere Sprache“ statt als Englisch.
 

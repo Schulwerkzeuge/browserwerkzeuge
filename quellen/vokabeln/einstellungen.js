@@ -9,6 +9,7 @@ const Einstellungen = {
     return this.ids.map(id => App.liste(id)).filter(Boolean);
   },
 
+  // Einstellungen vor dem Üben der gewählten Listen zeigen, mit den zuletzt benutzten Werten vorbelegt
   zeige(ids) {
     this.ids = ids;
     const listen = this.listen(), sprachen = [...new Set(listen.map(l => l.sprache))];
@@ -60,6 +61,8 @@ const Einstellungen = {
     return n;
   },
 
+  // „Bild →“ und „Hören →“ nur anbieten, wenn Vokabeln mit Bild bzw. Ton (Stimme oder Aufnahme) dabei sind;
+  // ohne gewählte Abfrageart lässt sich nicht starten
   zeigeRichtungHinweis() {
     const n = this.zaehleMedien(), box = r => document.querySelector(`[name=richtung][value=${r}]`);
     for (const [richtung, moeglich] of [["bf", n.bild > 0], ["hf", n.ton > 0]]) {
