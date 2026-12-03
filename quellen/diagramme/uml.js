@@ -1,6 +1,8 @@
-/* UML-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* UML-Editor · Version 1.4.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * UML-Klassendiagramme als Entwurfs- oder Implementationsdiagramm zeichnen, Abiturklassen (NRW) als Vorlagen,
  * Export als SVG/PNG und Java-Gerüst. Alles bleibt im Browser.
+ * Technik: Klassen und Beziehungen stehen als Liste im Modell; gezeichnet wird als SVG-Text (Kasten-Größen werden mit
+ * einer Canvas gemessen), Verschieben und Zoomen übernimmt Kern.Flaeche aus diagramm-kern.js.
  */
 "use strict";
 const { $, esc } = Kern;
@@ -103,6 +105,8 @@ function halo(x, y, t, anker = "middle") {
   return `<text x="${zahl(x)}" y="${zahl(y)}" ${SVGSCHRIFT} font-size="13" text-anchor="${anker}" dominant-baseline="middle" fill="#000" stroke="#fff" stroke-width="4" paint-order="stroke" class="u-halo">${esc(t)}</text>`;
 }
 
+/* Ganzes Diagramm als SVG-Text: erst die Beziehungen (mehrere zwischen denselben Klassen leicht versetzt, reflexive als
+   Bogen; Pfeilspitzen, Rollennamen, Kardinalitäten), darüber die Klassen-Kästen, zuletzt Griff und Titel. */
 function zeichne(m, z = {}) {
   const groessen = new Map(m.klassen.map(k => [k.id, kasten(k, m.ansicht)]));
   const pos = new Map(m.klassen.map(k => [k.id, k]));
@@ -197,6 +201,20 @@ const Java = {
     const ober = t.includes("..") ? t.split("..").pop().trim() : t;
     return /^[*nm]$/.test(ober) || (/^\d+$/.test(ober) && +ober > 1);
   },
+  // Aufruf des Oberklassen-Konstruktors, falls die Oberklasse keinen parameterlosen hat (sonst übersetzt Java nicht).
+  // Argumente: gleichnamige Parameter des eigenen Konstruktors, sonst Standardwerte (0, false, null …).
+  superAufruf(oberklasse, eigeneParams) {
+    if (!oberklasse) return "";
+    const grundname = String(oberklasse.name).replace(/<.*$/, "").trim();
+    const konstruktoren = zeilen(oberklasse.methoden).map(z => Mitglied.lies(z)).filter(mm => mm.name === grundname && mm.methode);
+    if (!konstruktoren.length || konstruktoren.some(k => !k.params.trim())) return "";
+    const eigene = new Set(eigeneParams.map(p => p.name));
+    const args = Mitglied.params(konstruktoren[0].params).map(p => (eigene.has(p.name) ? p.name : this.standard(p.typ)));
+    return `super(${args.join(", ")});`;
+  },
+
+  /* Java-Gerüst aller Klassen: Kopf mit extends/implements, Attribute, Referenzattribute aus gerichteten Beziehungen
+     (Rollenname), Methoden mit leerem Rumpf und passendem return. Abiturklassen werden nicht neu geschrieben. */
   erzeuge(m) {
     const name = id => (m.klassen.find(k => k.id === id) || {}).name || "Object";
     const grund = n => String(n).replace(/<.*$/, "").trim();
@@ -204,6 +222,7 @@ const Java = {
     return m.klassen.map(k => {
       if (abi.has(grund(k.name))) return `// ${k.name}: Abiturklasse – liegt bereits vor und wird nicht neu geschrieben.`;
       const ober = m.beziehungen.filter(b => b.von === k.id && b.art === "vererbung").map(b => name(b.nach));
+      const oberklasse = m.klassen.find(x => m.beziehungen.some(b => b.von === k.id && b.art === "vererbung" && b.nach === x.id));
       const schnitt = m.beziehungen.filter(b => b.von === k.id && b.art === "implementierung").map(b => name(b.nach));
       const istI = k.art === "interface";
       const abstrakteMethode = zeilen(k.methoden).some(z => /\{abstract\}\s*$/i.test(z));
@@ -220,7 +239,10 @@ const Java = {
         if (!a.name) { aus.push(`    // ${a.roh}`); return; }
         const s = this.sicht[a.sicht] ?? "private";
         const [typ, ...rest] = (a.typ || "Object").split("="), init = rest.join("=").trim();
-        if (istI) { aus.push(`    public static final ${typ.trim()} ${a.name.toUpperCase()} = ${init || "/* Wert */ null"};   // Interfaces haben nur Konstanten`); return; }
+        if (istI) {
+          aus.push(`    public static final ${typ.trim()} ${a.name.toUpperCase()} = ${init || "/* Wert */ " + this.standard(typ.trim())};   // Interfaces haben nur Konstanten`);
+          return;
+        }
         aus.push(`    ${s ? s + " " : ""}${typ.trim()} ${a.name}${init ? " = " + init : ""};`);
       });
       // Referenzattribute aus gerichteten Beziehungen (Rollenname an der Linie)
@@ -241,6 +263,8 @@ const Java = {
         if (istI) { aus.push(`    ${typ}${mm.name}(${p});`); return; }
         if (mm.abstrakt) { aus.push(`    ${s ? s + " " : ""}abstract ${typ}${mm.name}(${p});`); return; }
         aus.push(`    ${s ? s + " " : ""}${typ}${mm.name}(${p}) {`);
+        const sup = konstruktor && !istI ? this.superAufruf(oberklasse, Mitglied.params(mm.params)) : "";
+        if (sup) aus.push(`        ${sup}`);
         if (!konstruktor && mm.typ && mm.typ !== "void") aus.push(`        return ${this.standard(mm.typ)};`);
         aus.push("    }");
         if (i < meth.length - 1) aus.push("");
@@ -275,6 +299,7 @@ const BEISPIELE = {
 const App = {
   m: leer(), auswahl: null, modus: "auswahl", neueArt: "gerichtet",
 
+  // Start: Gespeichertes laden, Zeichenfläche (Ziehen, Zoomen, Verbinden, Tastatur) einrichten, Link prüfen
   init() {
     Kern.design("btn-design");
     this.verlauf = new Kern.Verlauf(() => JSON.stringify(this.m), s => { this.m = JSON.parse(s); this.pruefeAuswahl(); this.aktualisiere(); });
@@ -384,7 +409,8 @@ const App = {
     if (!vorlage) { const f = $("eigenschaften").querySelector("input"); if (f) { f.focus(); f.select(); } }
   },
   abiturklasse(name) {
-    const v = ABI[name]; if (!v) return;
+    if (!Object.hasOwn(ABI, name)) return;
+    const v = ABI[name];
     const [x, y] = this.freierPlatz();
     this.neueKlasse(x, y, { name, attribute: v[0], methoden: v[1], art: v[2] || "klasse" });
     Kern.meldung(`${name.replace(/<.*/, "")} eingefügt (nach der Dokumentation der NRW-Abiturklassen).`);
@@ -437,6 +463,7 @@ const App = {
   },
   knopf(text, aktion) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.addEventListener("click", aktion); return b; },
 
+  // Seitenleiste passend zur Auswahl: Klasse, Beziehung oder das ganze Diagramm
   zeigeEigenschaften() {
     const p = $("eigenschaften"); p.innerHTML = "";
     const h = document.createElement("h2"); p.appendChild(h);
@@ -512,6 +539,7 @@ const App = {
       `<p class="dezent klein">Das Diagramm steckt im Link selbst (nach dem #) und wird nie an den Server übertragen.</p>`, [{ text: "Schließen", primaer: true }]);
   },
 
+  // Knöpfe, Auswahllisten und Tastenkürzel anmelden
   binde() {
     $("btn-klasse").addEventListener("click", () => this.neueKlasse());
     $("btn-verbinden").addEventListener("click", () => {
@@ -537,7 +565,7 @@ const App = {
       Kern.speichereDatei(name, JSON.stringify(this.m, null, 1), "application/json");
     });
     $("beispiele").addEventListener("change", ev => {
-      const b = BEISPIELE[ev.target.value]; ev.target.value = "";
+      const b = Object.hasOwn(BEISPIELE, ev.target.value) ? BEISPIELE[ev.target.value] : null; ev.target.value = "";
       if (b) {
         const kopie = JSON.parse(JSON.stringify(Object.assign(leer(), b, { ansicht: this.m.ansicht })));
         this.lade(kopie, "Beispiel geladen – „Rückgängig“ stellt Ihr Diagramm wieder her.");
