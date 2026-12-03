@@ -1,6 +1,8 @@
-/* Struktogramm-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Struktogramm-Editor · Version 1.3.10 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Struktogramme (Nassi-Shneiderman, angelehnt an DIN 66261) zeichnen, als SVG/PNG exportieren
  * und als Java- oder Pseudocode-Gerüst ausgeben. Alles bleibt im Browser.
+ * Technik: Das Struktogramm ist ein Baum aus Blöcken (Verzweigungen und Schleifen enthalten Listen von Blöcken).
+ * Gezeichnet wird rekursiv als SVG-Text: erst alle Höhen messen, dann jeden Block in sein Rechteck zeichnen.
  */
 "use strict";
 const { $, esc } = Kern;
@@ -85,6 +87,7 @@ function hoeheListe(liste, w) {
   return liste.length ? liste.reduce((s, b) => s + hoehe(b, w), 0) : ZH + 2 * RAND;
 }
 
+// Höhe eines Blocks bei Breite w (rekursiv: Verzweigungen nehmen die höhere Seite, Schleifen Band + Inhalt)
 function hoehe(b, w) {
   switch (b.typ) {
     case "anweisung": return textHoehe(b.text, w);
@@ -130,6 +133,7 @@ class Zeichner {
       this.auswahlRahmen = `<rect x="${x + 1.5}" y="${y + 1.5}" width="${Math.max(0, w - 3)}" height="${Math.max(0, h - 3)}" fill="none" class="s-auswahl"/>`;
   }
 
+  // Blöcke untereinander zeichnen; eine leere Liste wird ein Feld mit ∅, in das man Blöcke einfügen kann
   liste(liste, x, y, w, h) {
     if (!liste.length) {
       const id = this.id(liste, null, null);
@@ -155,6 +159,7 @@ class Zeichner {
     });
   }
 
+  // Einen Block in das Rechteck (x, y, w, h) zeichnen – je nach Typ mit Dreieckskopf, Wertezeile oder Schleifenband
   block(b, liste, index, x, y, w, h) {
     const id = this.id(b, liste, index);
     this.rechteck(x, y, w, h, "s-flaeche", id);
@@ -207,6 +212,7 @@ class Zeichner {
     this.markiere(b, x, y, w, h);
   }
 
+  // Ganzes Struktogramm samt Titel; Ergebnis: SVG-Text mit Breite und Höhe
   zeichne() {
     const m = this.m, B = m.einstellungen.breite, X = 1, Y = 1;
     let y = Y;
@@ -259,6 +265,9 @@ const Code = {
     return /[;{}]$/.test(j) ? j : j + ";";
   },
 
+  /* Java-Gerüst: jeder Block wird zur passenden Kontrollstruktur (if, switch, while, do-while, for); Anweisungen werden
+     übersetzt (← zu =, ≤ zu <= …), umgangssprachliche Zeilen bleiben als Kommentar stehen. Variablen werden nicht
+     deklariert – das ist Aufgabe der Lernenden. */
   alsJava(m, alsMethode) {
     const aus = [];
     const zeile = (e, t) => aus.push("    ".repeat(e) + t);
@@ -314,13 +323,16 @@ const Code = {
       const k = t.match(/^([A-Za-z_]\w*)\s*\((.*)\)\s*$/);
       const kopf = k ? `public void ${k[1]}(${k[2]})` : /^[A-Za-z_]\w*$/.test(t) ? `public void ${t}()` : "public void struktogramm()";
       if (t && !k && !/^[A-Za-z_]\w*$/.test(t)) aus.push(`// ${t}`);
-      aus.push(kopf + " {");
+      const kopfZeile = aus.push(kopf + " {") - 1;
       liste(m.bloecke, 1);
+      // Gibt die Methode etwas zurück, passt „void“ nicht – den Typ kennt nur, wer das Struktogramm geschrieben hat
+      if (aus.some(z => /^\s*return\s+[^;\s]/.test(z))) aus[kopfZeile] += "   // Rückgabetyp statt void eintragen";
       aus.push("}");
     } else liste(m.bloecke, 0);
     return aus.join("\n");
   },
 
+  // Pseudocode: dieselbe Struktur in deutschen Schlüsselwörtern (wenn … dann … sonst … ende wenn)
   alsPseudocode(m) {
     const aus = [];
     const zeile = (e, t) => aus.push("    ".repeat(e) + t);
@@ -573,6 +585,7 @@ const App = {
     Kern.speicher.schreib(SPEICHER, this.m);
   },
 
+  // Seitenleiste passend zur Auswahl: Titel, leerer Bereich oder die Felder des gewählten Blocks, dazu Sonderzeichen
   zeigeEigenschaften() {
     const p = $("eigenschaften");
     p.innerHTML = "";
@@ -689,8 +702,8 @@ const App = {
   },
 
   beispiel(name) {
+    if (!Object.hasOwn(BEISPIELE, name)) return;
     const b = BEISPIELE[name];
-    if (!b) return;
     this.aendere(() => {
       const e = this.m.einstellungen;
       this.m = this.vervollstaendige(JSON.parse(JSON.stringify(Object.assign(leeresDiagramm(), b))));

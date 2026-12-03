@@ -1,7 +1,9 @@
-/* Graphen und Bäume · Version 1.0.6 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Graphen und Bäume · Version 1.0.7 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Graphen frei zeichnen (gerichtet oder ungerichtet, mit oder ohne Gewichte) und Binärbäume aufbauen, die das Werkzeug
  * selbst anordnet. Dazu Adjazenzmatrix, Adjazenzliste, Traversierungen und Java-Code mit den Klassen der Abiturvorgaben
  * NRW (Graph, Vertex, Edge, BinaryTree). Alles bleibt im Browser.
+ * Technik: Graph und Baum stehen nebeneinander im Modell. Der Graph wird frei gezeichnet (Kern.Flaeche), der Baum wird
+ * berechnet angeordnet (ordneBaum); beides wird als SVG-Text gezeichnet.
  */
 "use strict";
 const { $, esc } = Kern;
@@ -189,6 +191,7 @@ function zeichneKante(m, e, a, b, markiert) {
     `<path d="${pfad}" fill="none" stroke="#000" stroke-width="1.6" class="${kl}"/>${spitze}${gewicht}</g>`;
 }
 
+// Graph als SVG-Text: erst alle Kanten, darüber die Knoten, dazu Griff der Auswahl und Titel
 function zeichneGraph(m, z = {}) {
   const pos = new Map(m.knoten.map(k => [k.id, k])), teile = [];
   m.kanten.forEach(e => {
@@ -213,6 +216,7 @@ function zeichneGraph(m, z = {}) {
 /* ---------- Binärbaum: Anordnung nach der Inorder-Reihenfolge – jeder Knoten (und jeder gezeigte leere Teilbaum)
  * bekommt eine eigene Spalte, so breit wie er selbst. So überschneidet sich nie etwas. */
 const LUECKE = 12, LEER = 16;
+// Lage aller Knoten berechnen (siehe oben); leere Teilbäume bekommen einen kleinen Platzhalter
 function ordneBaum(b) {
   const pos = new Map(), leere = [];
   let rand = 0;                                         // rechter Rand der zuletzt vergebenen Spalte
@@ -237,6 +241,7 @@ function plusKnopf(x, y, ziel, text) {
     (text ? `<text x="${f1(x)}" y="${f1(y + R + 12)}" ${SCHRIFT} font-size="12" text-anchor="middle">${esc(text)}</text>` : "") + "</g>";
 }
 
+// Binärbaum als SVG-Text: Linien zu den Kindern, Knoten als Kreise, leere Teilbäume als kleine Kästchen
 function zeichneBaum(m, z = {}) {
   const b = m.baum, { pos, leere } = ordneBaum(b), linien = [], knoten = [];
   const linie = (p, q) => `<line x1="${f1(p.x)}" y1="${f1(p.y)}" x2="${f1(q.x)}" y2="${f1(q.y)}" ` +
@@ -284,6 +289,7 @@ const Java = {
     });
     return aus;
   },
+  // Java-Code, der den gezeichneten Graphen mit Graph, Vertex und Edge nachbaut
   graph(m) {
     const v = this.variablen(m), zeilen = [];
     zeilen.push("// Erzeugt den gezeichneten Graphen. Benötigt die Klassen Graph, Vertex, Edge und List der Abiturvorgaben NRW.");
@@ -310,6 +316,7 @@ const Java = {
     zeilen.push("    return graph;", "}");
     return zeilen.join("\n");
   },
+  // Java-Code für den Baum: Teilbäume von unten nach oben (Postorder) erzeugen, dann zusammensetzen
   baum(m) {
     const b = m.baum, folge = Baum.postorder(b);
     const zahlen = folge.length && folge.every(k => /^-?\d{1,9}$/.test(String(k.wert).trim()));
@@ -397,6 +404,7 @@ function pruefeBaum(d) {
 const App = {
   m: leer(), auswahl: null, modus: "auswahl",
 
+  // Start: Gespeichertes laden, Zeichenfläche einrichten, Link prüfen
   init() {
     Kern.design("btn-design");
     this.verlauf = new Kern.Verlauf(() => JSON.stringify(this.m), s => {
@@ -414,6 +422,7 @@ const App = {
     window.addEventListener("hashchange", () => this.ladeAusLink());   // Link in schon geöffnetem Tab
   },
 
+  // Wie die Zeichenfläche auf Klicks, Ziehen und Verbinden reagiert (im Baum gibt es nur Auswählen)
   flaechenOptionen() {
     return {
       modus: () => this.istBaum() ? "auswahl" : this.modus,
@@ -569,6 +578,7 @@ const App = {
     if (b) this.neuesKind(b.id, seite);
     else if (!this.m.baum.wurzel) this.neueWurzel();
   },
+  // Mehrere Werte nacheinander in den Suchbaum einfügen; Doppelte werden gemeldet und übersprungen
   fuegeWerteEin() {
     // Getrennt wird an Leerzeichen und Semikolons; Kommas trennen „50,30,70“ oder „50, 30“ – „2,5“ zwischen Leerzeichen bleibt eine Zahl
     const eingabe = $("werte").value.trim();
@@ -704,6 +714,7 @@ const App = {
     if (!$("darstellung").open) return;
     $("darstellung-inhalt").innerHTML = this.istBaum() ? this.darstellungBaum() : this.darstellungGraph();
   },
+  // Adjazenzmatrix und Adjazenzliste als Tabellen
   darstellungGraph() {
     const m = this.m;
     if (!m.knoten.length) return '<p class="dezent">Noch kein Knoten gezeichnet.</p>';
@@ -789,7 +800,8 @@ const App = {
     if (meldung) Kern.meldung(meldung);
   },
   ladeBeispiel(name) {
-    const b = BEISPIELE[name]; if (!b) return;
+    if (!Object.hasOwn(BEISPIELE, name)) return;
+    const b = BEISPIELE[name];
     // Die jeweils andere Zeichnung bleibt erhalten.
     const d = Object.assign(JSON.parse(JSON.stringify(this.m)), JSON.parse(JSON.stringify(b)));
     if (b.art === "baum") {
@@ -853,6 +865,7 @@ const App = {
     this.bindeDateien();
     this.bindeTastatur();
   },
+  // Öffnen, Speichern, Bild- und Code-Export, Teilen
   bindeDateien() {
     $("btn-oeffnen").addEventListener("click", async () => {
       const d = await Kern.oeffneDatei(".graph,.json,application/json"); if (!d) return;

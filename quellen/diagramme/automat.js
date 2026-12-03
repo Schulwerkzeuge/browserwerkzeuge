@@ -1,6 +1,8 @@
-/* Automaten-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Automaten-Editor · Version 1.3.10 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Endliche Automaten (DEA/NEA) zeichnen, Wörter Schritt für Schritt prüfen, Übergangstabelle,
  * Eigenschaften, reguläre Grammatik und Umwandlung NEA → DEA. Alles bleibt im Browser.
+ * Technik: Zustände und Übergänge stehen als Listen im Modell. Logik rechnet ohne Oberfläche (Simulation mit Mengen
+ * von Zuständen, ε-Hülle, Potenzmengenkonstruktion); App zeichnet als SVG und nutzt Kern.Flaeche zum Ziehen und Zoomen.
  */
 "use strict";
 const { $, esc } = Kern;
@@ -39,6 +41,7 @@ const Logik = {
   },
   hatEps(m) { return m.uebergaenge.some(u => this.zeichenVon(u).includes(EPS)); },
   name: (m, id) => (m.zustaende.find(z => z.id === id) || { name: "?" }).name,
+  // Eigenschaften des Automaten: deterministisch? vollständig? Dazu Alphabet, fehlende Übergänge und Meldungen
   analyse(m) {
     const sigma = this.alphabet(m), meldungen = [];
     const start = this.start(m);
@@ -262,6 +265,7 @@ const BEISPIELE = {
 const App = {
   m: leer(), auswahl: null, modus: "auswahl", sim: null,
 
+  // Start: Gespeichertes laden, Zeichenfläche (Ziehen, Zoomen, Verbinden, Tastatur) einrichten, Link prüfen
   init() {
     Kern.design("btn-design");
     this.verlauf = new Kern.Verlauf(() => JSON.stringify(this.m), s => {
@@ -422,6 +426,7 @@ const App = {
     b.addEventListener("click", aktion); return b;
   },
 
+  // Seitenleiste passend zur Auswahl: Zustand (Name, Start, Ende), Übergang (Zeichen) oder der ganze Automat
   zeigeEigenschaften() {
     const p = $("eigenschaften"); p.innerHTML = "";
     const h = document.createElement("h2"); p.appendChild(h);
@@ -481,6 +486,7 @@ const App = {
     this.sim.schritt = r === "anfang" ? 0 : r === "ende" ? n : Math.max(0, Math.min(n, this.sim.schritt + r));
     this.zeichneNur(); this.zeigeSim();
   },
+  // Stand der Wortprüfung: Band mit gelesenen Zeichen, aktuelle Zustandsmenge, am Ende akzeptiert oder nicht
   zeigeSim() {
     const aus = $("sim-ausgabe");
     if (!this.sim) { aus.innerHTML = '<span class="dezent">Wort eingeben und prüfen – oder Schritt für Schritt durchlaufen.</span>'; return; }
@@ -518,6 +524,7 @@ const App = {
     ]);
     return { kopf: ["δ", ...spalten], zeilen };
   },
+  // Bereich „Analyse“: Übergangstabelle, Eigenschaften und reguläre Grammatik (nur, wenn er aufgeklappt ist)
   zeigeAnalyse() {
     if (!$("analyse").open) return;
     const a = Logik.analyse(this.m), t = this.tabelle(), start = Logik.start(this.m);
@@ -536,6 +543,7 @@ const App = {
     $("btn-dea").disabled = a.det || !start;
     $("btn-vervollstaendigen").disabled = a.voll || !a.sigma.length || !this.m.zustaende.length;
   },
+  // Fehlende Übergänge zu einem neuen Fangzustand F führen, der alle Zeichen auf sich selbst lenkt
   vervollstaendigen() {
     const a = Logik.analyse(this.m);
     this.aendere(() => {
@@ -628,7 +636,7 @@ const App = {
       Kern.speichereDatei(name, JSON.stringify(this.m, null, 1), "application/json");
     });
     $("beispiele").addEventListener("change", ev => {
-      const b = BEISPIELE[ev.target.value]; ev.target.value = "";
+      const b = Object.hasOwn(BEISPIELE, ev.target.value) ? BEISPIELE[ev.target.value] : null; ev.target.value = "";
       if (b) this.lade(JSON.parse(JSON.stringify(Object.assign(leer(), b))), "Beispiel geladen – „Rückgängig“ stellt Ihren Automaten wieder her.");
     });
     $("btn-svg").addEventListener("click", () => Kern.exportiereSVG(this.exportBild().svg, Kern.dateiname(this.m.titel || "automat", "svg")));

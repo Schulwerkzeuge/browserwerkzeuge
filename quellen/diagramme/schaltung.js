@@ -1,8 +1,11 @@
-/* Schaltungs-Editor · Version 1.4.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Schaltungs-Editor · Version 1.4.10 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Logische Schaltungen erstellen und simulieren – Schaltzeichen wahlweise nach ANSI/IEEE Std 91 (amerikanisch)
  * oder DIN EN 60617-12 (europäisch, rechteckig):
  * Wahrheitstabelle, Schaltterme, Schaltung aus Wahrheitstabelle (DNF), eigene Bausteine (z. B. Halb-/Volladdierer).
  * Alles bleibt im Browser.
+ * Technik: Bauteile und Leitungen stehen als Listen im Modell. Sim rechnet die Schaltung so oft durch, bis sich nichts
+ * mehr ändert (oder erkennt, dass sie schwingt); eigene Bausteine sind gespeicherte Teilschaltungen, die rekursiv
+ * mitgerechnet werden. Gezeichnet wird als SVG-Text, Verschieben und Zoomen übernimmt Kern.Flaeche.
  */
 "use strict";
 const { $, esc } = Kern;
@@ -117,8 +120,9 @@ const NOTATION = {
   python: { und: " and ", oder: " or ", xor: " != ", nicht: x => "not " + x, gleich: " == " }
 };
 const Term = {
+  // Schaltterm je Ausgang: von jedem Ausgang rückwärts den Leitungen folgen; notation wählt die Schreibweise
   von(sch, bib, notation) {
-    const N = NOTATION[notation] || NOTATION.mathe;
+    const N = Object.hasOwn(NOTATION, notation) ? NOTATION[notation] : NOTATION.mathe;
     const quelle = new Map();
     sch.leitungen.forEach(l => quelle.set(l.nach.el + ":" + l.nach.pin, l.von));
     const el = id => sch.elemente.find(e => e.id === id);
@@ -282,6 +286,7 @@ function zeichneLeitungen(m, z, bib, an) {
   return teile;
 }
 
+// Ganze Schaltung als SVG-Text: Leitungen (bei laufender Simulation „an“ farbig), Bauteile, Anschlüsse, Griff, Titel
 function zeichne(m, z = {}) {
   const bib = m.bausteine || {}, sim = z.sim, an = s => sim && sim.werte.get(s) ? " an" : "";
   const teile = zeichneLeitungen(m, z, bib, an), pins = [];
@@ -473,6 +478,7 @@ function beispiel(name) {
 const App = {
   m: leer(), auswahl: null,
 
+  // Start: Gespeichertes laden, Zeichenfläche (Ziehen, Zoomen, Verbinden, Tastatur) einrichten, Link prüfen
   init() {
     Kern.design("btn-design");
     this.verlauf = new Kern.Verlauf(() => JSON.stringify(this.m), s => { this.m = JSON.parse(s); this.pruefeAuswahl(); this.aktualisiere(); });
@@ -582,6 +588,7 @@ const App = {
     $("instabil").hidden = this.sim.stabil;
   },
   aktualisiere() { this.zeichneNur(); this.zeigeEigenschaften(); this.zeigeTabelle(); this.knoepfe(); this.speichere(); },
+  // Knöpfe an den Zustand anpassen: Schaltzeichen der Bauteil-Knöpfe, Rückgängig, Liste der eigenen Bausteine
   knoepfe() {
     STIL = this.m.stil === "din" ? "din" : "ansi";
     if (this.knopfStil !== STIL) {
@@ -764,6 +771,7 @@ const App = {
     return h;
   },
   knopf(text, aktion) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.addEventListener("click", aktion); return b; },
+  // Seitenleiste passend zur Auswahl: Bauteil (Name, Eingänge, Wert), Leitung oder die ganze Schaltung
   zeigeEigenschaften() {
     const p = $("eigenschaften"); p.innerHTML = "";
     const h = document.createElement("h2"); p.appendChild(h);
@@ -904,6 +912,7 @@ const App = {
     Kern.dialog("Neue Schaltung", "<p>Die aktuelle Schaltung wird geleert, Ihre eigenen Bausteine bleiben erhalten. Mit „Rückgängig“ holen Sie die Schaltung zurück.</p>",
       [{ text: "Abbrechen" }, { text: "Leeren", primaer: true, aktion: los }]);
   },
+  // Geprüfte Schaltung übernehmen; mit bausteineBehalten (Beispiele) bleiben eigene Bausteine erhalten
   lade(d, meldung, bausteineBehalten = false) {
     if (!d || (d.format !== FORMAT && d.format !== ALT_FORMAT)) throw new Error("Format");
     const neu = this.vervollstaendige(d);
@@ -941,6 +950,7 @@ const App = {
       `<p class="dezent klein">Die Schaltung steckt im Link selbst (nach dem #) und wird nie an den Server übertragen.${link.length > 2000 ? " Der Link ist lang – für einen QR-Code besser die Datei weitergeben." : ""}</p>`, [{ text: "Schließen", primaer: true }]);
   },
 
+  // Knöpfe, Auswahllisten und Tastenkürzel anmelden
   binde() {
     document.querySelectorAll("[data-neu]").forEach(b => b.addEventListener("click", () => this.neu(b.dataset.neu)));
     $("baustein-wahl").addEventListener("change", ev => { const n = ev.target.value; ev.target.value = ""; if (n) this.neu("baustein", { name: n }); });

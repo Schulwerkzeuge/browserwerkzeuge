@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3. Dezember 2026
+
+- UML-Editor 1.4.0: Das Java-Gerüst übersetzt jetzt auch bei Vererbung. Hat die Oberklasse nur Konstruktoren mit Parametern, ruft der Konstruktor der Unterklasse sie mit `super(…)` auf (gleichnamige Parameter werden durchgereicht, sonst Standardwerte); bisher meldete Java beim Beispiel „Vererbung“ einen Fehler. Konstanten in Interfaces bekommen einen passenden Startwert statt `null`.
+- ER-Editor 1.4.0: Das SQL-Gerüst läuft jetzt auch in MySQL/MariaDB (z. B. XAMPP), wenn Namen Leerzeichen enthalten: Aus „gibt auf“ wird `gibt_auf` statt `"gibt auf"` – doppelte Anführungszeichen stehen in MySQL für Text, nicht für Namen. Umlaute bleiben. Namen, die in SQL reservierte Wörter sind (etwa „Order“ oder „Group“), bekommen ein `_` angehängt und werden unter dem Schema gemeldet.
+- Struktogramm-Editor 1.3.10: Gibt eine Methode einen Wert zurück, weist das Java-Gerüst darauf hin, dass statt `void` der Rückgabetyp einzutragen ist.
+- Automaten-Editor 1.3.10, Graphen und Bäume 1.0.7, Schaltungs-Editor 1.4.10: Kommentare im Code; am Verhalten ändert sich nichts. Neuer Test übersetzt die Java-Gerüste aus UML- und Struktogramm-Editor mit javac und führt das SQL des ER-Editors in SQLite aus.
+
 ## 2. Dezember 2026
 
 - Tafel 1.5.6: Kommentare im Code (Aufbau, Uhr, Lärmampel, Bilder). Die QR-Kodierung der Tafel (`qr-kodierung.js`) ist jetzt wörtlich dieselbe wie im QR-Code-Generator, samt Kommentaren. Am Verhalten ändert sich nichts.

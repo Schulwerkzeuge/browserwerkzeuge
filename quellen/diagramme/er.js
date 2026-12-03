@@ -1,4 +1,4 @@
-/* ER-Editor · Version 1.3.9 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* ER-Editor · Version 1.4.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * ER-Diagramme in Chen-Notation zeichnen und automatisch in ein relationales Datenbankschema überführen
  * (Primärschlüssel unterstrichen, Fremdschlüssel markiert), dazu ein SQL-Gerüst. Alles bleibt im Browser.
  */
@@ -27,8 +27,10 @@ const Form = {
     return [x + dx * t, y + dy * t];
   }
 };
+// Steht die Kardinalität für „viele“? (n, m, *, 1..n, 0..*, Zahlen ab 2 …)
 const vielfach = k => /^(n|m|\*|[nm*]|\d*\.\.\*|[2-9]\d*|1\.\.[nm*])$/i.test(String(k || "").trim()) || /[nm*]/i.test(String(k || ""));
 
+// Ganzes Diagramm als SVG-Text: erst alle Linien (Attribute, Beziehungen mit Kardinalität), darüber die Formen
 function zeichne(m, z = {}) {
   const ent = new Map(m.entitaeten.map(e => [e.id, e])), rel = new Map(m.beziehungen.map(r => [r.id, r]));
   const linien = [], formen = [];
@@ -87,7 +89,14 @@ function zeichne(m, z = {}) {
 }
 
 /* ------------------------------------------------------------------ Überführung ins Relationenschema */
+// Wörter, die in SQL eine feste Bedeutung haben und deshalb nicht als Name taugen (Auswahl der häufigsten)
+const RESERVIERT = new Set(("ADD ALL ALTER AND ANY AS ASC BETWEEN BY CASE CHECK COLUMN CONSTRAINT CREATE CROSS DEFAULT DELETE DESC " +
+  "DISTINCT DROP ELSE END EXISTS FOREIGN FROM FULL GRANT GROUP HAVING IN INDEX INNER INSERT INTO IS JOIN KEY LEFT LIKE LIMIT " +
+  "NOT NULL ON OR ORDER OUTER PRIMARY REFERENCES RIGHT ROW ROWS SELECT SET TABLE THEN TO UNION UNIQUE UPDATE USER VALUES " +
+  "WHEN WHERE").split(" "));
 const Schema = {
+  /* Ins Relationenschema überführen: jeder Entitätstyp wird eine Tabelle; n:m-Beziehungen bekommen eine eigene Tabelle
+     mit beiden Schlüsseln, bei 1:n (und 1:1) wandert der Schlüssel als Fremdschlüssel auf die n-Seite. */
   erzeuge(m) {
     const warn = [], tab = new Map();
     const attrVon = id => m.attribute.filter(a => a.an === id);
@@ -119,7 +128,10 @@ const Schema = {
         rAttr.forEach(a => zt.spalten.push({ name: a.name, pk: false, fk: null }));
       }
     });
-    // doppelte Tabellen- oder Spaltennamen melden
+    // reservierte Wörter und doppelte Tabellen- oder Spaltennamen melden
+    [...tab.values()].flatMap(t => [t.name, ...t.spalten.map(c => c.name)]).filter(n => RESERVIERT.has(String(n).trim().toUpperCase()))
+      .filter((n, i, a) => a.indexOf(n) === i)
+      .forEach(n => warn.push(`„${n}“ ist in SQL ein reserviertes Wort – im SQL-Gerüst heißt es deshalb „${n.trim()}_“. Besser umbenennen.`));
     const tabNamen = [...tab.values()].map(t => t.name);
     [...new Set(tabNamen.filter((n, i) => tabNamen.indexOf(n) !== i))].forEach(n => warn.push(`Der Name „${n}“ kommt mehrfach als Tabelle vor – bitte umbenennen.`));
     tab.forEach(t => {
@@ -149,8 +161,18 @@ const Schema = {
     if (/(preis|betrag|gewicht|note)$/i.test(name)) return "DECIMAL(8,2)";
     return "VARCHAR(100)";
   },
+  // Name für SQL: Leer- und Sonderzeichen werden zu _, Umlaute bleiben (MySQL/MariaDB, PostgreSQL und SQLite erlauben
+  // sie ohne Anführungszeichen). Reservierte Wörter bekommen ein _ angehängt. Anführungszeichen vermeiden wir bewusst:
+  // "…" bedeutet in MySQL/MariaDB einen Text, keinen Namen – das SQL ließe sich dort nicht ausführen.
+  sqlName(t) {
+    let n = String(t).trim().replace(/[^\p{L}\p{N}_]+/gu, "_").replace(/^_+|_+$/g, "") || "_";
+    if (/^\d/.test(n)) n = "_" + n;
+    return RESERVIERT.has(n.toUpperCase()) ? n + "_" : n;
+  },
+
+  // CREATE TABLE je Tabelle, mit Primär- und Fremdschlüsseln
   sql(s) {
-    const n = t => /^[A-Za-z_]\w*$/.test(t) ? t : `"${t.replace(/"/g, '""')}"`;
+    const n = t => this.sqlName(t);
     // referenzierte Tabellen zuerst anlegen (sonst lehnt z. B. MySQL/MariaDB die Fremdschlüssel ab)
     const fertig = new Set(), reihe = [];
     const besuche = t => { if (fertig.has(t)) return; fertig.add(t);
@@ -196,6 +218,7 @@ const BEISPIELE = {
 const App = {
   m: leer(), auswahl: null, modus: "auswahl",
 
+  // Start: Gespeichertes laden, Zeichenfläche (Ziehen, Zoomen, Verbinden, Tastatur) einrichten, Link prüfen
   init() {
     Kern.design("btn-design");
     this.verlauf = new Kern.Verlauf(() => JSON.stringify(this.m), s => { this.m = JSON.parse(s); this.pruefeAuswahl(); this.aktualisiere(); });
@@ -380,6 +403,7 @@ const App = {
     b.addEventListener("click", aktion);
     return b;
   },
+  // Attribute eines Entitäts- oder Beziehungstyps: je Zeile Schlüssel-Haken, Name und Löschknopf
   attributListe(besitzerId) {
     const b = this.objekt(besitzerId), box = document.createElement("div");
     box.innerHTML = `<label class="feld-titel">Attribute <span class="dezent">(Haken = Schlüssel)</span></label>`;
@@ -396,6 +420,7 @@ const App = {
     box.appendChild(this.knopf("＋ Attribut", () => this.neuesAttribut(besitzerId)));
     return box;
   },
+  // Seitenleiste passend zur Auswahl: Entitätstyp, Beziehungstyp, Attribut oder das ganze Diagramm
   zeigeEigenschaften() {
     const p = $("eigenschaften"); p.innerHTML = "";
     const h = document.createElement("h2"); p.appendChild(h);
@@ -485,6 +510,7 @@ const App = {
       `<p class="dezent klein">Das Diagramm steckt im Link selbst (nach dem #) und wird nie an den Server übertragen.</p>`, [{ text: "Schließen", primaer: true }]);
   },
 
+  // Knöpfe, Auswahllisten und Tastenkürzel anmelden
   binde() {
     $("btn-entitaet").addEventListener("click", () => this.neueEntitaet());
     $("btn-attribut").addEventListener("click", () => { if (this.auswahl && !this.auswahl.startsWith("a:")) this.neuesAttribut(this.auswahl); });
@@ -507,7 +533,7 @@ const App = {
       Kern.speichereDatei(name, JSON.stringify(this.m, null, 1), "application/json");
     });
     $("beispiele").addEventListener("change", ev => {
-      const b = BEISPIELE[ev.target.value]; ev.target.value = "";
+      const b = Object.hasOwn(BEISPIELE, ev.target.value) ? BEISPIELE[ev.target.value] : null; ev.target.value = "";
       if (b) this.lade(JSON.parse(JSON.stringify(Object.assign(leer(), b, { fk: this.m.fk }))), "Beispiel geladen – „Rückgängig“ stellt Ihr Diagramm wieder her.");
     });
     $("btn-svg").addEventListener("click", () => Kern.exportiereSVG(this.exportBild().svg, Kern.dateiname(this.m.titel || "er-diagramm", "svg")));
