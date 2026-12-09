@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-mmKV9kv4evOjWY4RMUVY+AFRmKlMO4mMXATR83uqMsw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=d5ae7a9c05" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-hozrOLl+HRPEK8ALJ4Iq+S/qgcInbP/FdIyRGL9hePM='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=9c4304b858" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -33,6 +33,8 @@ input,select,textarea{max-width:100%}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;margin:3px}
 input[type=range]{min-height:24px}
 a{color:var(--akzent)}
+details{margin:8px 0}
+summary{cursor:pointer;color:var(--akzent)}
 .zeile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .trenner{width:1px;align-self:stretch;background:var(--rand);margin:0 6px}
 .dezent{color:var(--dezent)}.klein{font-size:.88rem}
@@ -68,7 +70,7 @@ footer a{color:inherit}
 @media print{
   @page{size:A4 landscape;margin:1cm}
   :root,[data-design="dunkel"]{--hinter:#fff;--flaeche:#fff;--text:#000;--dezent:#555;--rand:#bbb;--akzent:#1f5f99;--akzent-hell:#eef3f9;--tisch:#faf5ea;--tisch-rand:#b89b63}
-  header,footer,#s-leer,#s-steuerung,#s-hinweis,.seitenleiste,#meldung,.griff button{display:none!important}
+  header,footer,#s-leer,#s-editor,#s-steuerung,#s-hinweis,.seitenleiste,#meldung,.griff button{display:none!important}
   #druck-titel{display:block;font-size:14pt;font-weight:600;margin:0 0 6pt}
   main{margin:0;padding:0}
   section{border:none;padding:0}
@@ -100,25 +102,52 @@ footer a{color:inherit}
 
 <main>
   <section id="s-leer" hidden>
-    <h2>Noch keine Klassenliste</h2>
-    <p>Listen – auch aus einem Moodle-Export – legen Sie am bequemsten im Tool „Zufall &amp; Gruppen“ an; sie erscheinen dann automatisch hier. Ein gesicherter Sitzplan lässt sich direkt laden:</p>
-    <div class="zeile"><button type="button" id="btn-laden-leer">Gesicherten Sitzplan laden</button></div>
-    <p>Oder schnell eine Liste eintragen:</p>
-    <div class="zeile"><label>Name der Liste <input type="text" id="l-name" placeholder="z. B. 6a"></label></div>
-    <textarea id="l-namen" rows="8" placeholder="Anna&#10;Ben&#10;…"></textarea>
-    <div class="zeile"><button type="button" class="primaer" id="l-speichern">Liste speichern</button></div>
+    <h2>Noch keine Lerngruppe</h2>
+    <p>Legen Sie eine Lerngruppe an – Namen eintippen oder eine Teilnehmerliste aus Moodle einlesen. Listen aus „Zufall &amp; Gruppen“ erscheinen hier automatisch.</p>
+    <div class="zeile">
+      <button type="button" id="btn-neu-leer">Neue Lerngruppe</button>
+      <button type="button" id="btn-laden-leer">Gesicherten Sitzplan laden</button>
+    </div>
+  </section>
+
+  <section id="s-editor" hidden>
+    <h2 id="e-titel">Neue Lerngruppe</h2>
+    <div class="zeile"><label>Name der Lerngruppe <input type="text" id="e-name" placeholder="z. B. 6a oder Q1 GK Geschichte"></label></div>
+    <p class="klein">Namen einfügen (einer pro Zeile) oder eine CSV-Datei einlesen, z. B. aus Moodle:</p>
+    <div class="zeile">
+      <input type="file" id="e-datei" accept=".csv,.txt,text/csv" aria-label="CSV-Datei mit Namen einlesen">
+      <label>Namensformat beim Einlesen
+        <select id="e-format">
+          <option value="vorname">Vorname (bei Doppelung mit Initial)</option>
+          <option value="initial">Vorname N.</option>
+          <option value="voll">Vorname Nachname</option>
+        </select>
+      </label>
+      <label id="e-gruppe-label" hidden>Moodle-Gruppe <select id="e-gruppe"></select></label>
+    </div>
+    <textarea id="e-namen" rows="10" placeholder="Anna&#10;Ben&#10;…" aria-label="Namen, einer pro Zeile"></textarea>
+    <p class="dezent klein" id="e-info"></p>
+    <div class="zeile">
+      <button type="button" class="primaer" id="e-speichern">Speichern</button>
+      <button type="button" id="e-abbrechen">Abbrechen</button>
+    </div>
   </section>
 
   <section id="s-steuerung">
     <div class="zeile">
       <label>Lerngruppe <select id="liste-wahl"></select></label>
-      <label>Plan <select id="plan-wahl"></select></label>
-      <button type="button" id="plan-neu">Neuer Plan</button>
-      <button type="button" id="plan-umbenennen">Umbenennen</button>
-      <button type="button" id="plan-loeschen">Löschen</button>
+      <button type="button" id="liste-neu">Neue Lerngruppe</button>
+      <button type="button" id="liste-bearbeiten" aria-label="Lerngruppe bearbeiten">Bearbeiten</button>
+      <button type="button" id="liste-loeschen" aria-label="Lerngruppe löschen">Löschen</button>
       <span class="trenner"></span>
       <button type="button" id="btn-sichern" title="Lerngruppe mit allen Plänen als Datei speichern">Sichern</button>
       <button type="button" id="btn-laden" title="Gesicherte Datei wieder einlesen">Laden</button>
+    </div>
+    <div class="zeile">
+      <label>Plan <select id="plan-wahl"></select></label>
+      <button type="button" id="plan-neu">Neuer Plan</button>
+      <button type="button" id="plan-umbenennen" aria-label="Plan umbenennen">Umbenennen</button>
+      <button type="button" id="plan-loeschen" aria-label="Plan löschen">Löschen</button>
       <label style="margin-left:auto"><input type="checkbox" id="lehrersicht"> Lehrersicht (Tafel unten)</label>
     </div>
     <div class="zeile">
@@ -139,6 +168,11 @@ footer a{color:inherit}
       <button type="button" id="btn-rueckgaengig" title="Strg+Z">Rückgängig</button>
       <button type="button" id="btn-drucken">Drucken</button>
     </div>
+    <details>
+      <summary>Wer soll nicht zusammensitzen?</summary>
+      <p class="dezent klein">Pro Zeile zwei oder mehr Namen, durch Komma getrennt – z. B. „Anna, Ben“. Gilt für denselben Tisch und direkt benachbarte Plätze (daneben, davor, dahinter). Wird pro Lerngruppe gespeichert und auch in „Zufall &amp; Gruppen“ berücksichtigt.</p>
+      <textarea id="nicht-zusammen" rows="3" aria-label="Wer soll nicht zusammensitzen? Pro Zeile Namen, durch Komma getrennt"></textarea>
+    </details>
     <input type="file" id="datei" accept=".json,application/json" hidden>
   </section>
 
@@ -156,7 +190,7 @@ footer a{color:inherit}
   </section>
 
   <section id="s-hinweis" class="klein dezent">
-    Tische am farbigen Balken verschieben; ⟳ dreht, ✕ entfernt einen Tisch. Die Einträge „Wer soll nicht zusammenarbeiten?“ aus dem Tool Zufall &amp; Gruppen gelten für denselben Tisch und direkt benachbarte Plätze (daneben, davor, dahinter). Verstöße werden rot markiert.<br>
+    Tische am farbigen Balken verschieben; ⟳ dreht, ✕ entfernt einen Tisch. Wer laut „Wer soll nicht zusammensitzen?“ am selben Tisch oder direkt benachbart sitzt, wird rot markiert. Lerngruppen und diese Angaben teilt sich der Sitzplan mit „Zufall &amp; Gruppen“ im selben Browser.<br>
     Mit der Tastatur: Namen und Plätze mit Tab ansteuern, die Eingabetaste wählt einen Namen und setzt ihn auf einen freien Platz (oder tauscht mit einem anderen Namen), Entf gibt einen Platz frei; Tische am Balken mit den Pfeiltasten verschieben (mit Umschalt in größeren Schritten).<br>
     <strong>Speichern:</strong> Änderungen werden automatisch in diesem Browser gespeichert. „Sichern“ legt zusätzlich eine Datei an, die sich später oder auf einem anderen Gerät wieder laden lässt.<br>
     <strong>Datenschutz:</strong> Namen und Sitzpläne werden nicht übertragen. Gesicherte Dateien enthalten Namen – bitte nur an einem geschützten Ort ablegen, z. B. in der eigenen Nextcloud.
@@ -164,7 +198,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Sitzplan · Version 1.4.10 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Sitzplan · Version 1.5.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -180,6 +214,8 @@ footer a{color:inherit}
    aber auch mit der Tastatur (Name wählen → Platz wählen, Pfeiltasten verschieben Tische, Ansagen für Screenreader).
    Gespeichert wird immer in Schülersicht (Tafel oben); die Lehrersicht dreht nur die Anzeige um 180°.
    Die Klassenlisten teilt sich das Werkzeug mit „Zufall & Gruppen“ (gleicher localStorage-Eintrag, Ereignis „storage“).
+   Lerngruppen lassen sich hier wie dort anlegen; die Funktionen zum Einlesen von Namen (CSV, Moodle) stehen in beiden
+   Werkzeugen wortgleich zwischen den Markierungen „Namenslisten einlesen“.
    „Rückgängig“ merkt sich bis zu 30 Zustände als JSON-Text. */
 
 const SPEICHER = "browserwerkzeuge-klassenlisten";   // gemeinsam mit „Zufall & Gruppen“
@@ -252,6 +288,113 @@ function mische(liste) {
   }
   return a;
 }
+
+// ==== Namenslisten einlesen: Anfang (wortgleich in „Zufall & Gruppen“ und „Sitzplan“ – bei Änderungen beide anpassen) ====
+// Datei als Text lesen: zuerst UTF-8, bei ungültigen Zeichen Windows-Kodierung (z. B. Excel-CSV)
+async function leseText(datei) {
+  const puffer = await datei.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(puffer);
+  } catch (e) {
+    return new TextDecoder("windows-1252").decode(puffer);
+  }
+}
+
+// CSV einlesen (Trennzeichen ; , oder Tab, Anführungszeichen werden berücksichtigt)
+function parseCsv(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const ersteZeile = text.split(/\r?\n/, 1)[0];
+  const trenner = [";", ",", "\t"].map(t => [t, ersteZeile.split(t).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const zeilen = [];
+  let zeile = [], feld = "", inAnfuehrung = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inAnfuehrung) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { feld += '"'; i++; } else inAnfuehrung = false;
+      } else feld += c;
+    } else if (c === '"') inAnfuehrung = true;
+    else if (c === trenner) { zeile.push(feld); feld = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      zeile.push(feld); zeilen.push(zeile); zeile = []; feld = "";
+    } else feld += c;
+  }
+  if (feld !== "" || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
+  return zeilen.filter(z => z.some(f => f.trim() !== ""));
+}
+
+// "Vorname Nachname" oder "Nachname, Vorname"
+function zerlegeName(text) {
+  const t = (text || "").trim();
+  if (t.includes(",")) {
+    const [nachname, ...rest] = t.split(",");
+    return { vorname: rest.join(",").trim(), nachname: nachname.trim(), gruppen: [] };
+  }
+  const teile = t.split(/\s+/).filter(Boolean);
+  if (teile.length < 2) return { vorname: teile[0] || "", nachname: "", gruppen: [] };
+  return { vorname: teile.slice(0, -1).join(" "), nachname: teile[teile.length - 1], gruppen: [] };
+}
+
+// Erkennt Moodle-Spalten (deutsch und englisch); liefert Personen und ggf. einen Hinweis
+function leseTeilnehmende(zeilen) {
+  if (!zeilen.length) return { personen: [], hinweis: "" };
+  const kopf = zeilen[0].map(s => s.trim().toLowerCase());
+  const finde = muster => kopf.findIndex(k => muster.test(k));
+  const iVor = finde(/^(vorname|first ?name|given ?name)$/);
+  const iNach = finde(/^(nachname|last ?name|surname|family ?name|familienname)$/);
+  const iVoll = finde(/^(vollständiger name|full ?name|name)$/);
+  const iRolle = finde(/^(rollen?|roles?)$/);
+  const iGruppe = finde(/^(gruppen?|groups?)$/);
+
+  if (iVor < 0 && iVoll < 0) {
+    const zweiSpalten = zeilen.filter(z => z.length >= 2 && z[0].trim() && z[1].trim()).length > zeilen.length / 2;
+    if (zweiSpalten) {
+      return {
+        personen: zeilen.map(z => ({ vorname: (z[1] || "").trim(), nachname: (z[0] || "").trim(), gruppen: [] })).filter(p => p.vorname),
+        hinweis: "Ohne Spaltenüberschriften wurde angenommen: 1. Spalte Nachname, 2. Spalte Vorname – bitte prüfen."
+      };
+    }
+    return { personen: zeilen.map(z => zerlegeName(z[0])).filter(p => p.vorname), hinweis: "" };
+  }
+
+  const personen = zeilen.slice(1)
+    .filter(z => iRolle < 0 || !/(trainer|teacher|manager|lehr)/i.test(z[iRolle] || ""))
+    .map(z => {
+      const person = iVor >= 0
+        ? { vorname: (z[iVor] || "").trim(), nachname: iNach >= 0 ? (z[iNach] || "").trim() : "" }
+        : zerlegeName(z[iVoll]);
+      person.gruppen = iGruppe >= 0 ? (z[iGruppe] || "").split(/[,;]/).map(s => s.trim()).filter(Boolean) : [];
+      return person;
+    })
+    .filter(p => p.vorname);
+  return { personen, hinweis: "" };
+}
+
+// Namen für die Liste: "voll", "initial" (Anna M.) oder kurz – nur Vornamen, bei Gleichheit mit Initiale bzw. ganz
+function formatiere(personen, format) {
+  const voll = p => [p.vorname, p.nachname].filter(Boolean).join(" ");
+  const initial = p => (p.nachname ? `${p.vorname} ${p.nachname[0]}.` : p.vorname);
+  if (format === "voll") return personen.map(voll);
+  if (format === "initial") return personen.map(initial);
+  const zaehle = liste => liste.reduce((m, n) => m.set(n, (m.get(n) || 0) + 1), new Map());
+  let namen = personen.map(p => p.vorname);
+  let anzahl = zaehle(namen);
+  namen = personen.map((p, i) => (anzahl.get(namen[i]) > 1 ? initial(p) : namen[i]));
+  anzahl = zaehle(namen);
+  return personen.map((p, i) => (anzahl.get(namen[i]) > 1 ? voll(p) : namen[i]));
+}
+
+// Doppelte Namen unterscheidbar machen: Anna, Anna (2), Anna (3)
+function eindeutig(namen) {
+  const gesehen = new Map();
+  return namen.map(n => {
+    const k = (gesehen.get(n) || 0) + 1;
+    gesehen.set(n, k);
+    return k === 1 ? n : `${n} (${k})`;
+  });
+}
+// ==== Namenslisten einlesen: Ende ====
 
 function klemme(wert, min, max) { return Math.min(Math.max(wert, min), max); }
 function neueId() { return "t" + Date.now().toString(36) + zufallInt(1e6).toString(36); }
@@ -328,6 +471,10 @@ const App = {
   lehrersicht: false,
   schritte: [],
   meldungTimer: null,
+  bearbeiteterName: null,   // Editor: Name der bearbeiteten Lerngruppe (null = neue)
+  importPersonen: null,     // Editor: Personen aus der zuletzt eingelesenen CSV-Datei
+  importHinweis: "",
+  editorAusloeser: null,    // Knopf, der den Editor geöffnet hat (bekommt danach den Fokus zurück)
 
   init() {
     this.lade();
@@ -337,6 +484,7 @@ const App = {
     this.binde();
     this.bereinige();
     this.renderAlles();
+    if (!Object.keys(this.daten.listen).length) this.oeffneEditor(null, false);
   },
 
   // ------------------------------------------------ Speicher
@@ -504,6 +652,7 @@ const App = {
 
   // Alle Ereignisse anmelden: Auswahl von Liste und Plan, Knöpfe, Tastenkürzel, Fenstergröße, Druck, andere Tabs
   binde() {
+    this.bindeListen();
     $("liste-wahl").addEventListener("change", e => {
       this.aktiv = e.target.value;
       this.auswahl = null;
@@ -547,7 +696,6 @@ const App = {
     $("btn-leeren").addEventListener("click", () => this.leeren());
     $("btn-rueckgaengig").addEventListener("click", () => this.rueckgaengig());
     $("btn-drucken").addEventListener("click", () => window.print());
-    $("l-speichern").addEventListener("click", () => this.schnellListe());
 
     $("unplatziert").addEventListener("click", e => {
       if (!e.target.closest(".name-karte") && this.auswahl && this.auswahl.art === "platz") this.entferne(this.auswahl);
@@ -581,6 +729,23 @@ const App = {
     });
   },
 
+  // Lerngruppen: anlegen, bearbeiten, löschen, Namen aus CSV einlesen, „nicht zusammen“ eintragen
+  bindeListen() {
+    $("btn-neu-leer").addEventListener("click", () => this.oeffneEditor(null));
+    $("liste-neu").addEventListener("click", () => this.oeffneEditor(null));
+    $("liste-bearbeiten").addEventListener("click", () => { if (this.liste()) this.oeffneEditor(this.aktiv); });
+    $("liste-loeschen").addEventListener("click", () => this.loescheListe());
+    $("e-datei").addEventListener("change", e => { const d = e.target.files[0]; if (d) this.leseDatei(d); });
+    $("e-format").addEventListener("change", () => this.fuelleEditorNamen());
+    $("e-gruppe").addEventListener("change", () => {
+      if (!$("e-name").value.trim() && $("e-gruppe").value) $("e-name").value = $("e-gruppe").value;
+      this.fuelleEditorNamen();
+    });
+    $("e-speichern").addEventListener("click", () => this.editorSpeichern());
+    $("e-abbrechen").addEventListener("click", () => this.schliesseEditor(true));
+    $("nicht-zusammen").addEventListener("input", e => this.setzeNichtZusammen(e.target.value));
+  },
+
   initDesign() {
     const gespeichert = speicher.lies(DESIGN);
     const dunkel = gespeichert ? gespeichert === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -611,6 +776,8 @@ const App = {
     $("btn-rueckgaengig").disabled = !this.schritte.length;
     if (!hatListen) return;
     this.renderAuswahllisten();
+    // Nicht überschreiben, während jemand tippt (Änderungen aus einem anderen Tab kommen sonst dazwischen)
+    if (document.activeElement !== $("nicht-zusammen")) $("nicht-zusammen").value = this.liste().nichtZusammen;
     this.passeSkalaAn();
     this.renderRaum();
     this.renderUnplatziert();
@@ -1171,20 +1338,112 @@ const App = {
     this.renderAlles();
   },
 
-  // Erste Liste direkt im Sitzplan anlegen (ohne Umweg über „Zufall & Gruppen“)
-  schnellListe() {
-    const name = $("l-name").value.trim();
-    const namen = [...new Set($("l-namen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
-    if (!name || !namen.length) { this.meldung("Bitte einen Namen für die Liste und mindestens einen Schülernamen eingeben."); return; }
-    if (VERBOTENE_NAMEN.has(name)) { this.meldung(`„${name}“ ist als Name einer Liste nicht möglich.`); return; }
-    const d = liesSpeicher();
-    if (Object.hasOwn(d.listen, name) && !confirm(`Eine Liste „${name}“ gibt es schon. Überschreiben?`)) return;
-    d.listen[name] = { namen, nichtZusammen: "", sitzplaene: [{ name: "Standard", tische: [] }], aktiverPlan: 0 };
+  // ------------------------------------------------ Lerngruppen bearbeiten
+
+  // Editor für eine neue (name = null) oder vorhandene Lerngruppe öffnen
+  oeffneEditor(name, fokus = true) {
+    this.bearbeiteterName = name;
+    this.importPersonen = null;
+    this.importHinweis = "";
+    this.editorAusloeser = fokus ? document.activeElement : null;
+    $("e-titel").textContent = name ? `Lerngruppe „${name}“ bearbeiten` : "Neue Lerngruppe";
+    $("e-name").value = name || "";
+    $("e-namen").value = name && Object.hasOwn(this.daten.listen, name) ? this.daten.listen[name].namen.join("\n") : "";
+    $("e-datei").value = "";
+    $("e-gruppe-label").hidden = true;
+    $("e-info").textContent = "";
+    $("s-editor").hidden = false;
+    if (fokus) $("e-name").focus();
+  },
+
+  // Editor schließen; bei „Abbrechen“ kehrt der Fokus zum Knopf zurück, der ihn geöffnet hat (falls noch sichtbar)
+  schliesseEditor(fokusZurueck) {
+    $("s-editor").hidden = true;
+    const ziel = this.editorAusloeser;
+    this.editorAusloeser = null;
+    if (fokusZurueck && ziel && ziel.isConnected && ziel.offsetParent !== null) ziel.focus();
+  },
+
+  // CSV-Datei (z. B. Teilnehmerliste aus Moodle) einlesen und die Namen in den Editor übernehmen
+  async leseDatei(datei) {
+    const { personen, hinweis } = leseTeilnehmende(parseCsv(await leseText(datei)));
+    if (!personen.length) { this.meldung("In der Datei wurden keine Namen gefunden."); return; }
+    this.importPersonen = personen;
+    this.importHinweis = hinweis;
+    const gruppen = [...new Set(personen.flatMap(p => p.gruppen))].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+    const wahl = $("e-gruppe");
+    wahl.innerHTML = "";
+    wahl.add(new Option("alle", ""));
+    gruppen.forEach(g => wahl.add(new Option(g, g)));
+    $("e-gruppe-label").hidden = !gruppen.length;
+    this.fuelleEditorNamen();
+  },
+
+  fuelleEditorNamen() {
+    if (!this.importPersonen) return;
+    const gruppe = $("e-gruppe").value;
+    const auswahl = this.importPersonen.filter(p => !gruppe || p.gruppen.includes(gruppe));
+    const namen = formatiere(auswahl, $("e-format").value).sort((a, b) => a.localeCompare(b, "de"));
+    $("e-namen").value = namen.join("\n");
+    $("e-info").textContent = [
+      `${namen.length} Namen übernommen.`,
+      this.importHinweis,
+      "Gespeichert werden nur die Namen oben – die heruntergeladene CSV-Datei enthält meist weitere Daten und sollte danach gelöscht werden."
+    ].filter(Boolean).join(" ");
+  },
+
+  // Lerngruppe aus dem Editor speichern (neu oder umbenannt). Sitzpläne und „nicht zusammen“ bleiben erhalten;
+  // wer nicht mehr in der Liste steht, verliert seinen Platz (bereinige).
+  editorSpeichern() {
+    const name = $("e-name").value.trim();
+    if (!name) { this.meldung("Bitte einen Namen für die Lerngruppe angeben."); return; }
+    if (VERBOTENE_NAMEN.has(name)) { this.meldung(`„${name}“ ist als Name einer Lerngruppe nicht möglich.`); return; }
+    const namen = eindeutig($("e-namen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean));
+    if (!namen.length) { this.meldung("Die Lerngruppe enthält keine Namen."); return; }
+    const d = liesSpeicher(), alterName = this.bearbeiteterName;
+    if (name !== alterName && Object.hasOwn(d.listen, name) &&
+        !confirm(`Eine Lerngruppe „${name}“ gibt es schon. Namen überschreiben?`)) return;
+    const alt = alterName && Object.hasOwn(d.listen, alterName) ? d.listen[alterName] : null;
+    if (alt && alterName !== name) delete d.listen[alterName];
+    const bisher = { ...(Object.hasOwn(d.listen, name) ? d.listen[name] : {}), ...(alt || {}) };
+    d.listen[name] = pruefeListe({ ...bisher, namen, nichtZusammen: bisher.nichtZusammen || "" });
     d.aktiv = name;
     this.schreibe(d);
+    if (name !== this.aktiv) this.schritte = [];   // „Rückgängig“ gilt nur innerhalb einer Lerngruppe
     this.aktiv = name;
-    this.schritte = [];
+    this.auswahl = null;
+    this.schliesseEditor(false);
+    this.bereinige();
     this.renderAlles();
+    $("liste-wahl").focus();
+    this.meldung(`Lerngruppe „${name}“ gespeichert.`);
+  },
+
+  // Aktuelle Lerngruppe samt Sitzplänen löschen (nach Rückfrage)
+  loescheListe() {
+    const name = this.aktiv;
+    if (!this.liste() || !confirm(`Lerngruppe „${name}“ einschließlich ihrer Sitzpläne löschen?`)) return;
+    const d = liesSpeicher();
+    delete d.listen[name];
+    d.aktiv = Object.keys(d.listen)[0] || "";
+    this.schreibe(d);
+    this.aktiv = d.aktiv;
+    this.schritte = [];
+    this.auswahl = null;
+    this.schliesseEditor(false);
+    this.bereinige();
+    this.renderAlles();
+    this.meldung(`Lerngruppe „${name}“ gelöscht.`);
+  },
+
+  // „Nicht zusammen“ der aktuellen Lerngruppe speichern und Konflikte sofort neu markieren
+  setzeNichtZusammen(wert) {
+    const name = this.aktiv, d = liesSpeicher();
+    if (!Object.hasOwn(d.listen, name)) return;
+    d.listen[name].nichtZusammen = wert;
+    this.schreibe(d);
+    this.renderRaum();
+    this.renderUnplatziert();
   }
 };
 

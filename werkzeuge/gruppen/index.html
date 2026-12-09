@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-jjkf+HO7tpQ41m0bjEq4bC3JWjw75guYb+bX8gJ3SYw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=fba160f90e" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-gruppen- browserwerkzeuge-zufall-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-VUL1mG199Yxm9B4EFMpzfHPZ1aTiAjuXjkyxGs6R5ok='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=cdf6587a5a" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-gruppen- browserwerkzeuge-zufall-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -237,7 +237,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Zufall &amp; Gruppen · Version 1.3.12 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Zufall &amp; Gruppen · Version 1.3.13 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -324,6 +324,7 @@ function mische(liste) {
   return a;
 }
 
+// ==== Namenslisten einlesen: Anfang (wortgleich in „Zufall & Gruppen“ und „Sitzplan“ – bei Änderungen beide anpassen) ====
 // Datei als Text lesen: zuerst UTF-8, bei ungültigen Zeichen Windows-Kodierung (z. B. Excel-CSV)
 async function leseText(datei) {
   const puffer = await datei.arrayBuffer();
@@ -428,6 +429,7 @@ function eindeutig(namen) {
     return k === 1 ? n : `${n} (${k})`;
   });
 }
+// ==== Namenslisten einlesen: Ende ====
 
 // Wie viele Paare aus „nicht zusammen“ sind in derselben Gruppe gelandet?
 function zaehleVerstoesse(gruppen, verbote) {

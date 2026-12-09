@@ -25,11 +25,11 @@ Alle Werkzeuge liegen nebeneinander im Ordner `werkzeuge/`. Jedes ist ein eigens
 | `gruppen` | Zufall & Gruppen | Lehrkräfte | Fair drannehmen, Gruppen bilden (auch mit „nicht zusammen“ und Rollen), Zufallszahlen, Würfel |
 | `tafel` | Tafel | Lehrkräfte | Arbeitsphasen am Beamer: Restzeit (groß, klein oder ausgeblendet), Aufgabe, Bild, Sozialform, Material als QR-Code, Lärmampel |
 | `vokabeln` | Vokabeltrainer | Lernende | Eigene Vokabellisten (Englisch, Französisch, Latein, Norwegisch, Spanisch, andere), Abfrage in beiden Richtungen, nach Bild oder als Diktat, mit Tippen oder Karteikarte, Karteikasten mit wachsenden Abständen, eigene Fotos, Symbole und Aufnahmen, auf Wunsch Piktogramme und Fotos aus dem Netz (Bildersuche, Server-Einrichtung nötig), Vorlesen, Weitergabe als Link oder Datei (auch mehrere Listen), Tabellen (CSV) einlesen |
-| `sitzplan` | Sitzplan | Lehrkräfte | Tische anordnen, Namen setzen oder verteilen, mehrere Pläne je Klasse, Druck aus Lehrkraftsicht |
+| `sitzplan` | Sitzplan | Lehrkräfte | Tische anordnen, Namen setzen oder verteilen (auch mit „nicht zusammen“), mehrere Pläne je Klasse, Druck aus Lehrkraftsicht |
 | `gutachten` | Gutachten-Generator | Ausbildungslehrkräfte | Textentwürfe für Gutachten zu Lehramtsanwärterinnen und -anwärtern, ODT-Export |
 | `anleitung` | Anleitung für Lehrkräfte | Lehrkräfte | Anleitung zu Zufall & Gruppen, Tafel, Sitzplan, QR-Codes, Passwort- und Gutachten-Generator, zum Lesen oder Ausdrucken |
 
-Zufall & Gruppen und Sitzplan teilen sich die Klassenlisten; sie lassen sich als CSV einlesen, etwa aus Moodle.
+Zufall & Gruppen und Sitzplan teilen sich die Klassenlisten; beide können sie anlegen und als CSV einlesen, etwa aus Moodle.
 
 ## Grundsätze
 

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 9. Dezember 2026
+
+- Sitzplan 1.5.0: Lerngruppen lassen sich jetzt auch im Sitzplan anlegen, bearbeiten, umbenennen und löschen – mit Namen zum Eintippen oder aus einer CSV-Datei, etwa der Teilnehmerliste aus Moodle (mit Namensformat und Moodle-Gruppe wie in „Zufall & Gruppen“). Neues Feld „Wer soll nicht zusammensitzen?“; Konflikte werden beim Tippen sofort rot markiert. Listen und diese Angaben teilen sich Sitzplan und „Zufall & Gruppen“ weiterhin. Bisher ging im Sitzplan nur die allererste Liste, „nicht zusammen“ ließ sich nur in „Zufall & Gruppen“ eintragen – wer nur den Sitzplan hatte oder ihn als eigene App auf dem iPad nutzt, kam nicht weiter. Umbenennen behält Pläne und „nicht zusammen“; wer aus der Liste gestrichen wird, verliert seinen Platz.
+- Zufall & Gruppen 1.3.13: Die Funktionen zum Einlesen von Namen sind als Block markiert, der im Sitzplan wortgleich steht; am Verhalten ändert sich nichts.
+- Anleitung für Lehrkräfte: Lerngruppen anlegen im Sitzplan ergänzt.
+
 ## 3. Dezember 2026
 
 - UML-Editor 1.4.0: Das Java-Gerüst übersetzt jetzt auch bei Vererbung. Hat die Oberklasse nur Konstruktoren mit Parametern, ruft der Konstruktor der Unterklasse sie mit `super(…)` auf (gleichnamige Parameter werden durchgereicht, sonst Standardwerte); bisher meldete Java beim Beispiel „Vererbung“ einen Fehler. Konstanten in Interfaces bekommen einen passenden Startwert statt `null`.
