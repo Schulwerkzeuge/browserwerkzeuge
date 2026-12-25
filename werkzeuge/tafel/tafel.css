@@ -66,11 +66,13 @@ body.ohne-zeiger{cursor:none}
 #t-balken.gelb{background:var(--gelb)}
 #t-balken.rot{background:var(--rot)}
 .t-rest{color:var(--dezent);margin-top:1vh;font-size:clamp(.9rem,1.5vw,1.8rem)}
-.t-inhalt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2.5vw;align-items:start;max-height:100%;overflow:hidden}
+.t-inhalt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2.5vw;align-items:start;max-height:100%;overflow:auto}
 .t-inhalt.ohne-qr{grid-template-columns:1fr}
 .t-inhalt.ohne-text{grid-template-columns:auto;justify-content:center}
-.t-aufgabe{font-size:clamp(1.1rem,2.6vw,3.2rem);line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
-.t-fertig{margin-top:2vh;padding-top:1.5vh;border-top:1px solid var(--rand);color:var(--dezent);font-size:clamp(.9rem,1.9vw,2.2rem);white-space:pre-wrap}
+/* Schriftgröße am Rahmen, Aufgabe und „Fertig?“ in em: So kann tafel.js (passeTextAn) beide gemeinsam verkleinern */
+.t-inhalt{font-size:clamp(1.1rem,2.6vw,3.2rem)}
+.t-aufgabe{font-size:1em;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.t-fertig{margin-top:2vh;padding-top:1.5vh;border-top:1px solid var(--rand);color:var(--dezent);font-size:max(.85rem,.72em);white-space:pre-wrap}
 .t-fertig:empty{display:none}
 .t-qr:empty{display:none}
 .t-qr svg{display:block;width:clamp(7rem,15vw,18rem);height:auto;border-radius:.4rem}

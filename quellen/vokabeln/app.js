@@ -8,6 +8,8 @@ const App = {
   ohneSpeicher: false,       // localStorage gesperrt (z. B. privates Fenster)
   unlesbar: false,           // gespeicherte Daten waren beschädigt und wurden beiseitegelegt
   speicherFehler: false,     // Speichern schlug fehl – nur einmal melden
+  gelesen: null,             // Speichertext, den dieser Tab zuletzt gelesen oder geschrieben hat
+  basis: "",                 // derselbe Stand, geprüft, als JSON – Grundlage für den Abgleich mit anderen Tabs
 
   start() {
     this.starteDesign();
@@ -29,6 +31,8 @@ const App = {
       try { gespeichert = JSON.parse(roh); } catch (e) { this.legeBeiseite(roh); }
     }
     this.d = Daten.alles(gespeichert);
+    this.gelesen = roh;
+    this.basis = JSON.stringify(this.d);
     if (this.ohneSpeicher) {
       this.meldung("Dieser Browser erlaubt kein Speichern (privates Fenster?) – " +
         "die Listen gehen beim Schließen verloren.");
@@ -42,10 +46,43 @@ const App = {
     this.meldung("Die gespeicherten Listen waren beschädigt und wurden beiseitegelegt.");
   },
 
+  // Hat ein anderer Tab inzwischen gespeichert, dessen Änderungen übernehmen (siehe Abgleich). Liefert true, wenn ja.
+  gleicheAb() {
+    let roh = null;
+    try { roh = localStorage.getItem(SPEICHER); } catch (e) { return false; }
+    if (roh === null || roh === this.gelesen) return false;
+    let fremd;
+    try { fremd = JSON.parse(roh); } catch (e) { this.legeBeiseite(roh); this.gelesen = roh; return false; }
+    fremd = Daten.alles(fremd);
+    Abgleich.alles(this.d, JSON.parse(this.basis), fremd);
+    this.gelesen = roh;
+    this.basis = JSON.stringify(fremd);
+    return true;
+  },
+
+  // Ereignis „storage“: Ein anderer Tab hat gespeichert oder dort wurde „Daten löschen“ gewählt
+  andererTab(ev) {
+    if (this.ohneSpeicher || (ev.key !== SPEICHER && ev.key !== null)) return;
+    if (ev.newValue === null) {                             // gelöscht: hier nichts wieder hineinschreiben
+      this.d = Daten.alles(null);
+      this.gelesen = null;
+      this.basis = JSON.stringify(this.d);
+      Uebersicht.zeige();
+      this.meldung("Die Daten wurden in einem anderen Tab gelöscht.");
+      return;
+    }
+    if (!this.gleicheAb()) return;
+    if (!$("ansicht-listen").hidden) Uebersicht.zeichne();
+    else if (!$("ansicht-liste").hidden) Bearbeiten.erneuere();
+  },
+
   speichere() {
     if (this.ohneSpeicher) return;
+    this.gleicheAb();
     try {
-      localStorage.setItem(SPEICHER, JSON.stringify(this.d));
+      const text = JSON.stringify(this.d);
+      localStorage.setItem(SPEICHER, text);
+      this.gelesen = this.basis = text;
       this.speicherFehler = false;
     } catch (e) {
       if (!this.speicherFehler) {
@@ -187,6 +224,7 @@ const App = {
       const knopf = ev.target.closest("[data-zeichen]");
       if (knopf) this.setzeZeichenEin(knopf);
     });
+    window.addEventListener("storage", ev => this.andererTab(ev));
     // pwa.js meldet eine erstellte Sicherungsdatei
     document.addEventListener("browserwerkzeuge-gesichert", () => {
       this.d.gesichert = Date.now();

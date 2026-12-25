@@ -23,6 +23,20 @@ const Bearbeiten = {
     if (nameFokus) $("liste-name").focus();
   },
 
+  // Ein anderer Tab hat gespeichert: Liste neu zeigen – nicht aber, während hier jemand in einem Feld tippt
+  erneuere() {
+    if (!App.liste(this.offen.id)) {
+      Uebersicht.zeige();
+      App.meldung("Diese Liste wurde in einem anderen Tab gelöscht.");
+      return;
+    }
+    if ($("ansicht-liste").contains(document.activeElement) && document.activeElement.matches("input,textarea")) return;
+    $("liste-name").value = this.offen.name;
+    $("liste-sprache").value = this.offen.sprache;
+    this.zeigeSprache();
+    this.zeigeZeilen();
+  },
+
   zeigeSprache() {
     const sprache = this.offen.sprache;
     $("kopf-fremd").textContent = fremdName(sprache);
@@ -58,10 +72,10 @@ const Bearbeiten = {
 
   // Rechts in der Zeile: Bild/Ton, Fach im Karteikasten (fünf Punkte), Löschen
   aktionenHtml(karte) {
-    const fach = Kasten.schwaecheresFach(karte);
+    const fach = Kasten.schwaecheresFach(karte, Kasten.geuebte(this.offen.karten));
     const punkte = Array.from({ length: 5 }, (_, i) => `<i class="${i < fach ? "voll" : ""}"></i>`).join("");
     return this.medienKnopfHtml(karte) +
-      `<span class="punkte" title="Fach ${fach} von 5 (schwächere Richtung)">${punkte}</span>` + LOESCHKNOPF;
+      `<span class="punkte" title="Fach ${fach} von 5 (schwächste geübte Richtung)">${punkte}</span>` + LOESCHKNOPF;
   },
 
   // Knopf „Bild/Ton“: zeigt Foto oder Symbol und ob es eine Aufnahme gibt

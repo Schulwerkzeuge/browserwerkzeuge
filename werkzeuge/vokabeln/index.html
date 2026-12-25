@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-DHlWJ05tO6NeQrqdULp751+BU4qf7psBU+cGDZN7xlw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=934fbf935f" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-0VyfSpY/KjHZqB5LcBOKzbLHelBuAwu3ZHacIxRrGlU='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=9eae255246" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -391,7 +391,7 @@ input[type=search]{padding:7px 9px;border:1px solid var(--rand-feld);border-radi
 </main>
 
 <footer>
-  Vokabeltrainer · Version 1.6.1 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Vokabeltrainer · Version 1.7.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -459,6 +459,7 @@ input[type=search]{padding:7px 9px;border:1px solid var(--rand-feld);border-radi
  *     Pruefung      Ist eine eingetippte Antwort richtig, fast richtig oder falsch?
  *     Kasten        Karteikasten: Fächer und Fälligkeit
  *     Daten         Alles, was von außen kommt, wird hier geprüft und bereinigt
+ *     Abgleich      Änderungen aus zwei Tabs zusammenführen, statt sich gegenseitig zu überschreiben
  *     Weitergabe    Formate für Link und Datei
  *     Tabelle       CSV- und Textdateien einlesen
  *     Stimme        Vorlesen mit der Sprachausgabe des Geräts
@@ -611,6 +612,12 @@ const Pruefung = {
     return null;
   },
 
+  // Artikel am Anfang (oder "", wenn keiner da ist)
+  artikel(text, sprache) {
+    const rest = this.ohneArtikel(text, sprache);
+    return rest === null ? "" : text.slice(0, text.length - rest.length).trim();
+  },
+
   // Levenshtein-Abstand: Wie viele Buchstaben müssen sich ändern? Ab 4 Unterschied in der Länge: gar nicht ähnlich
   abstand(a, b) {
     if (Math.abs(a.length - b.length) > 3) return 99;
@@ -628,9 +635,21 @@ const Pruefung = {
 
   erlaubteTippfehler: laenge => (laenge >= 9 ? 2 : laenge >= 4 ? 1 : 0),
 
-  // Urteil über eine Antwort: { status: richtig | fast | falsch, hinweis }. Reihenfolge der Prüfungen: genau richtig,
-  // nur Akzente falsch, Artikel fehlt (Fremdsprache), ein Tippfehler – sonst falsch. deutsch: Antwort auf Deutsch?
+  // Urteil über eine Antwort: { status: richtig | fast | falsch, hinweis }. deutsch: Antwort auf Deutsch?
+  // Wer mehrere Bedeutungen nennt, darf das in beliebiger Reihenfolge tun; jede davon muss stimmen.
   pruefe(eingabe, loesung, sprache, deutsch) {
+    const ganz = this.pruefeEine(eingabe, loesung, sprache, deutsch);
+    const teile = String(eingabe).split(/[;,/]/).filter(t => t.trim());
+    if (ganz.status === "richtig" || teile.length < 2) return ganz;
+    const urteile = teile.map(t => this.pruefeEine(t, loesung, sprache, deutsch));
+    const schlecht = urteile.find(u => u.status === "falsch");
+    if (!schlecht) return urteile.find(u => u.status === "fast") || urteile[0];
+    return ganz.status === "falsch" && !ganz.hinweis ? schlecht : ganz;
+  },
+
+  // Eine Bedeutung prüfen. Reihenfolge: genau richtig, nur Akzente falsch, Artikel fehlt oder ist falsch
+  // (Fremdsprache), ein Tippfehler – sonst falsch.
+  pruefeEine(eingabe, loesung, sprache, deutsch) {
     const vergleichsSprache = deutsch ? "de" : sprache;
     const e = this.normal(eingabe, vergleichsSprache);
     if (!e) return { status: "falsch", hinweis: "" };
@@ -645,8 +664,17 @@ const Pruefung = {
     if (!deutsch && varianten.some(v => this.ohneArtikel(v, sprache) === e)) {
       return { status: "falsch", hinweis: "Der Artikel fehlt." };
     }
-    if (varianten.some(v => this.abstand(v, e) <= this.erlaubteTippfehler(v.length))) {
-      return { status: "fast", hinweis: "Fast – ein Tippfehler?" };
+    const aehnlich = varianten.filter(v => this.abstand(v, e) <= this.erlaubteTippfehler(v.length));
+    // Ein falscher Artikel ist kein Tippfehler, auch wenn sich nur ein Buchstabe unterscheidet („la“ statt „le“)
+    const artikel = deutsch ? "" : this.artikel(e, sprache);
+    const falscherArtikel = v => {
+      const richtig = this.artikel(v, sprache);
+      return !!artikel && !!richtig && artikel !== richtig;
+    };
+    if (aehnlich.some(v => !falscherArtikel(v))) return { status: "fast", hinweis: "Fast – ein Tippfehler?" };
+    const gleichesWort = v => this.ohneArtikel(v, sprache) === this.ohneArtikel(e, sprache);
+    if (artikel && varianten.some(v => falscherArtikel(v) && (aehnlich.includes(v) || gleichesWort(v)))) {
+      return { status: "falsch", hinweis: "Der Artikel stimmt nicht." };
     }
     return { status: "falsch", hinweis: "" };
   }
@@ -672,20 +700,33 @@ const Kasten = {
     return { fach, faellig: tagesbeginn(jetzt) + this.INTERVALLE[fach] * TAG };
   },
 
-  // Anteil gelernter Karten (Fach 4 oder 5) in den beiden Hauptrichtungen; Bild und Hören sind Zugaben
+  // Welche Richtungen zählen für den Lernstand einer Liste? Die schon geübten Hauptrichtungen – wer nur eine übt,
+  // kann auch 100 % erreichen. Bild und Hören sind Zugaben und zählen nur, wenn sonst nichts geübt wurde.
+  geuebte(karten) {
+    const geuebt = RICHTUNGEN.filter(r => karten.some(k => k.stand[r]));
+    const haupt = geuebt.filter(r => r === "fd" || r === "df");
+    return haupt.length ? haupt : geuebt;
+  },
+
+  // Anteil gelernter Karten (Fach 4 oder 5) in den geübten Richtungen
   gelernt(karten) {
-    if (!karten.length) return 0;
-    const gelernt = k => ["fd", "df"].filter(r => k.stand[r] && k.stand[r].fach >= 4).length;
-    return karten.reduce((summe, k) => summe + gelernt(k), 0) / (2 * karten.length);
+    const richtungen = this.geuebte(karten);
+    if (!richtungen.length) return 0;
+    const gelernt = k => richtungen.filter(r => k.stand[r] && k.stand[r].fach >= 4).length;
+    return karten.reduce((summe, k) => summe + gelernt(k), 0) / (richtungen.length * karten.length);
   },
 
-  anzahlFaellig(karten, jetzt = Date.now()) {
-    const faellig = k => this.faellig(k.stand.fd, jetzt) || this.faellig(k.stand.df, jetzt);
-    return karten.filter(k => k.fremd && k.deutsch && faellig(k)).length;
+  // Fällig ist eine Karte in den eingestellten Richtungen und in denen, in denen sie schon geübt wurde.
+  // „moeglich(richtung, karte)“ sagt, ob die Richtung bei dieser Karte geht (Bild, Ton).
+  anzahlFaellig(karten, eingestellt, moeglich, jetzt = Date.now()) {
+    const faellig = (k, r) => (eingestellt.includes(r) || !!k.stand[r]) && moeglich(r, k) &&
+      this.faellig(k.stand[r], jetzt);
+    return karten.filter(k => RICHTUNGEN.some(r => faellig(k, r))).length;
   },
 
-  // Fach der schwächeren Hauptrichtung – das zeigen die Punkte in der Liste
-  schwaecheresFach: karte => Math.min(...["fd", "df"].map(r => (karte.stand[r] && karte.stand[r].fach) || 0))
+  // Fach der schwächsten geübten Richtung – das zeigen die Punkte in der Liste
+  schwaecheresFach: (karte, richtungen) =>
+    (richtungen.length ? Math.min(...richtungen.map(r => (karte.stand[r] && karte.stand[r].fach) || 0)) : 0)
 };
 
 /* ==== daten.js ==== */
@@ -798,6 +839,63 @@ const Daten = {
       hinweisAppAus: this.zahl(d.hinweisAppAus),           // „Später“ bei den Hinweisen
       hinweisSicherungAus: this.zahl(d.hinweisSicherungAus)
     };
+  }
+};
+
+/* ==== abgleich.js ==== */
+/* ======== Abgleich – zwei Tabs, ein Speicher
+ * Ein geteilter Link öffnet sich in einem neuen Tab, während der Trainer im alten noch offen ist. Beide schreiben in
+ * denselben Speicher; ohne Abgleich löschte der alte Tab beim nächsten Speichern alles, was im neuen dazukam.
+ * Verglichen werden drei Stände: „basis“ (zuletzt gemeinsam), „eigen“ (dieser Tab) und „fremd“ (der andere Tab).
+ *   - Was nur eine Seite geändert hat, gilt. Haben beide dasselbe Feld geändert, bleibt die eigene Fassung.
+ *   - Gelöscht wird nur, was die andere Seite seither nicht verändert hat – lieber etwas zu viel als etwas verloren.
+ * „eigen“ wird an Ort und Stelle geändert: Eine laufende Abfrage und die geöffnete Liste zeigen auf diese Objekte.
+ */
+const Abgleich = {
+  gleich: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+
+  // Einzelne Felder: Hat dieser Tab ein Feld nicht angefasst, gilt der Wert des anderen
+  felder(eigen, basis, fremd, namen) {
+    for (const name of namen) {
+      if (this.gleich(eigen[name], basis[name])) eigen[name] = fremd[name];
+    }
+  },
+
+  // Einträge mit Kennung (Listen oder Vokabeln); „vereine“ führt einen Eintrag zusammen, den es auf beiden Seiten gibt
+  eintraege(eigene, basis, fremde, vereine) {
+    const nachId = liste => new Map(liste.map(e => [e.id, e]));
+    const vorher = nachId(basis), drueben = nachId(fremde), hier = nachId(eigene);
+    const bleibt = e => drueben.has(e.id) || !vorher.has(e.id) || !this.gleich(e, vorher.get(e.id));
+    const ergebnis = eigene.filter(bleibt);
+    for (const e of ergebnis) {
+      if (drueben.has(e.id) && vorher.has(e.id)) vereine(e, vorher.get(e.id), drueben.get(e.id));
+    }
+    for (const e of fremde) {
+      if (hier.has(e.id)) continue;
+      if (!vorher.has(e.id) || !this.gleich(e, vorher.get(e.id))) ergebnis.push(e);
+    }
+    eigene.splice(0, eigene.length, ...ergebnis);
+  },
+
+  karte(eigen, basis, fremd) {
+    this.felder(eigen, basis, fremd, ["fremd", "deutsch", "zusatz", "ton"]);
+    // Foto oder Symbol gehört mit seiner Herkunft zusammen: ganz oder gar nicht übernehmen
+    const bild = k => [k.bild, k.symbol, k.quelle];
+    if (this.gleich(bild(eigen), bild(basis))) {
+      Object.assign(eigen, { bild: fremd.bild, symbol: fremd.symbol, quelle: fremd.quelle });
+    }
+    this.felder(eigen.stand, basis.stand, fremd.stand, RICHTUNGEN);
+  },
+
+  liste(eigen, basis, fremd) {
+    this.felder(eigen, basis, fremd, ["name", "sprache"]);
+    this.eintraege(eigen.karten, basis.karten, fremd.karten, (e, b, f) => this.karte(e, b, f));
+  },
+
+  alles(eigen, basis, fremd) {
+    this.felder(eigen, basis, fremd,
+      ["einstellungen", "gesichert", "angelegt", "hinweisAppAus", "hinweisSicherungAus"]);
+    this.eintraege(eigen.listen, basis.listen, fremd.listen, (e, b, f) => this.liste(e, b, f));
   }
 };
 
@@ -1841,6 +1939,8 @@ const App = {
   ohneSpeicher: false,       // localStorage gesperrt (z. B. privates Fenster)
   unlesbar: false,           // gespeicherte Daten waren beschädigt und wurden beiseitegelegt
   speicherFehler: false,     // Speichern schlug fehl – nur einmal melden
+  gelesen: null,             // Speichertext, den dieser Tab zuletzt gelesen oder geschrieben hat
+  basis: "",                 // derselbe Stand, geprüft, als JSON – Grundlage für den Abgleich mit anderen Tabs
 
   start() {
     this.starteDesign();
@@ -1862,6 +1962,8 @@ const App = {
       try { gespeichert = JSON.parse(roh); } catch (e) { this.legeBeiseite(roh); }
     }
     this.d = Daten.alles(gespeichert);
+    this.gelesen = roh;
+    this.basis = JSON.stringify(this.d);
     if (this.ohneSpeicher) {
       this.meldung("Dieser Browser erlaubt kein Speichern (privates Fenster?) – " +
         "die Listen gehen beim Schließen verloren.");
@@ -1875,10 +1977,43 @@ const App = {
     this.meldung("Die gespeicherten Listen waren beschädigt und wurden beiseitegelegt.");
   },
 
+  // Hat ein anderer Tab inzwischen gespeichert, dessen Änderungen übernehmen (siehe Abgleich). Liefert true, wenn ja.
+  gleicheAb() {
+    let roh = null;
+    try { roh = localStorage.getItem(SPEICHER); } catch (e) { return false; }
+    if (roh === null || roh === this.gelesen) return false;
+    let fremd;
+    try { fremd = JSON.parse(roh); } catch (e) { this.legeBeiseite(roh); this.gelesen = roh; return false; }
+    fremd = Daten.alles(fremd);
+    Abgleich.alles(this.d, JSON.parse(this.basis), fremd);
+    this.gelesen = roh;
+    this.basis = JSON.stringify(fremd);
+    return true;
+  },
+
+  // Ereignis „storage“: Ein anderer Tab hat gespeichert oder dort wurde „Daten löschen“ gewählt
+  andererTab(ev) {
+    if (this.ohneSpeicher || (ev.key !== SPEICHER && ev.key !== null)) return;
+    if (ev.newValue === null) {                             // gelöscht: hier nichts wieder hineinschreiben
+      this.d = Daten.alles(null);
+      this.gelesen = null;
+      this.basis = JSON.stringify(this.d);
+      Uebersicht.zeige();
+      this.meldung("Die Daten wurden in einem anderen Tab gelöscht.");
+      return;
+    }
+    if (!this.gleicheAb()) return;
+    if (!$("ansicht-listen").hidden) Uebersicht.zeichne();
+    else if (!$("ansicht-liste").hidden) Bearbeiten.erneuere();
+  },
+
   speichere() {
     if (this.ohneSpeicher) return;
+    this.gleicheAb();
     try {
-      localStorage.setItem(SPEICHER, JSON.stringify(this.d));
+      const text = JSON.stringify(this.d);
+      localStorage.setItem(SPEICHER, text);
+      this.gelesen = this.basis = text;
       this.speicherFehler = false;
     } catch (e) {
       if (!this.speicherFehler) {
@@ -2020,6 +2155,7 @@ const App = {
       const knopf = ev.target.closest("[data-zeichen]");
       if (knopf) this.setzeZeichenEin(knopf);
     });
+    window.addEventListener("storage", ev => this.andererTab(ev));
     // pwa.js meldet eine erstellte Sicherungsdatei
     document.addEventListener("browserwerkzeuge-gesichert", () => {
       this.d.gesichert = Date.now();
@@ -2095,6 +2231,11 @@ const Uebersicht = {
 
   zeige() {
     App.zeige("listen");
+    this.zeichne();
+  },
+
+  // Übersicht neu aufbauen, ohne nach oben zu springen
+  zeichne() {
     this.gewaehlt.forEach(id => { if (!App.liste(id)) this.gewaehlt.delete(id); });
     $("listen").innerHTML = this.gruppenHtml();
     $("leer-hinweis").hidden = App.d.listen.length > 0;
@@ -2120,7 +2261,7 @@ const Uebersicht = {
   eintragHtml(liste, jetzt) {
     const sprache = SPRACHEN[liste.sprache], gewaehlt = this.gewaehlt.has(liste.id);
     const voll = liste.karten.filter(k => k.fremd && k.deutsch);
-    const faellig = Kasten.anzahlFaellig(voll, jetzt);
+    const faellig = this.anzahlFaellig(liste, jetzt);
     const anteil = Kasten.gelernt(voll), prozent = Math.round(anteil * 100);
     const zehntel = Math.round(anteil * 10);
     const balken = Array.from({ length: 10 }, (_, i) => `<span class="${i < zehntel ? "voll" : ""}"></span>`);
@@ -2138,6 +2279,13 @@ const Uebersicht = {
         <button type="button" data-ueben>Üben</button><button type="button" data-bearbeiten>Bearbeiten</button>
       </div>
     </li>`;
+  },
+
+  // Fällige Vokabeln einer Liste (dieselben Regeln wie beim Zusammenstellen der Abfrage)
+  anzahlFaellig(liste, jetzt = Date.now()) {
+    const voll = liste.karten.filter(k => k.fremd.trim() && k.deutsch.trim());
+    const moeglich = (r, k) => Abfrage.moeglich(r, k, liste.sprache);
+    return Kasten.anzahlFaellig(voll, App.d.einstellungen.richtungen, moeglich, jetzt);
   },
 
   zeigeAuswahl() {
@@ -2319,6 +2467,20 @@ const Bearbeiten = {
     if (nameFokus) $("liste-name").focus();
   },
 
+  // Ein anderer Tab hat gespeichert: Liste neu zeigen – nicht aber, während hier jemand in einem Feld tippt
+  erneuere() {
+    if (!App.liste(this.offen.id)) {
+      Uebersicht.zeige();
+      App.meldung("Diese Liste wurde in einem anderen Tab gelöscht.");
+      return;
+    }
+    if ($("ansicht-liste").contains(document.activeElement) && document.activeElement.matches("input,textarea")) return;
+    $("liste-name").value = this.offen.name;
+    $("liste-sprache").value = this.offen.sprache;
+    this.zeigeSprache();
+    this.zeigeZeilen();
+  },
+
   zeigeSprache() {
     const sprache = this.offen.sprache;
     $("kopf-fremd").textContent = fremdName(sprache);
@@ -2354,10 +2516,10 @@ const Bearbeiten = {
 
   // Rechts in der Zeile: Bild/Ton, Fach im Karteikasten (fünf Punkte), Löschen
   aktionenHtml(karte) {
-    const fach = Kasten.schwaecheresFach(karte);
+    const fach = Kasten.schwaecheresFach(karte, Kasten.geuebte(this.offen.karten));
     const punkte = Array.from({ length: 5 }, (_, i) => `<i class="${i < fach ? "voll" : ""}"></i>`).join("");
     return this.medienKnopfHtml(karte) +
-      `<span class="punkte" title="Fach ${fach} von 5 (schwächere Richtung)">${punkte}</span>` + LOESCHKNOPF;
+      `<span class="punkte" title="Fach ${fach} von 5 (schwächste geübte Richtung)">${punkte}</span>` + LOESCHKNOPF;
   },
 
   // Knopf „Bild/Ton“: zeigt Foto oder Symbol und ob es eine Aufnahme gibt
@@ -2941,7 +3103,9 @@ const Teilen = {
   // Datei an den Nutzer geben: auf iPad/iPhone über das Teilen-Menü, sonst als Download
   async gibDatei(paket, titel) {
     const datei = new File([JSON.stringify(paket, null, 1)], this.dateiname(titel), { type: "application/json" });
-    const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    // iPads melden sich seit iPadOS 13 als Mac – erkennbar sind sie dann nur am Touchscreen
+    const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (istIOS && navigator.canShare && navigator.canShare({ files: [datei] })) {
       try {
         await navigator.share({ files: [datei], title: datei.name });
@@ -3087,19 +3251,20 @@ const Abfrage = {
     return this.runde.fragen[this.runde.nr];
   },
 
-  // Je Karte eine der gewählten Richtungen, nur vollständige Karten, bei „nur fällige“ nur fällige Richtungen.
-  // „Bild →“ nur bei Karten mit Bild oder Symbol, „Hören →“ nur bei hörbaren Karten.
+  // „Bild →“ geht nur bei Karten mit Bild oder Symbol, „Hören →“ nur bei hörbaren Karten
+  moeglich(richtung, karte, sprache) {
+    if (richtung === "bf") return !!(karte.bild || karte.symbol);
+    if (richtung === "hf") return Wiedergabe.hoerbar(karte, sprache);
+    return true;
+  },
+
+  // Je Karte eine der gewählten Richtungen, nur vollständige Karten, bei „nur fällige“ nur fällige Richtungen
   stelleZusammen(ids, e, jetzt = Date.now()) {
     const fragen = [];
-    const moeglich = (r, k, sprache) => {
-      if (r === "bf") return !!(k.bild || k.symbol);
-      if (r === "hf") return Wiedergabe.hoerbar(k, sprache);
-      return true;
-    };
     for (const liste of ids.map(id => App.liste(id)).filter(Boolean)) {
       for (const karte of liste.karten) {
         if (!karte.fremd.trim() || !karte.deutsch.trim()) continue;
-        let richtungen = e.richtungen.filter(r => moeglich(r, karte, liste.sprache));
+        let richtungen = e.richtungen.filter(r => this.moeglich(r, karte, liste.sprache));
         if (e.auswahl === "faellig") richtungen = richtungen.filter(r => Kasten.faellig(karte.stand[r], jetzt));
         if (!richtungen.length) continue;
         const richtung = richtungen[Math.floor(Math.random() * richtungen.length)];
@@ -3131,6 +3296,7 @@ const Abfrage = {
     this.zeigeFrage();
   },
 
+  // Erklären, warum es keine Fragen gibt: Liste leer, Abfrageart passt nicht oder heute nichts fällig
   nichtsZuUeben(ids) {
     const e = App.d.einstellungen;
     const leer = !this.stelleZusammen(ids, { ...e, richtungen: ["fd"], auswahl: "alle" }).length;
@@ -3141,7 +3307,9 @@ const Abfrage = {
       [{ text: "OK", primaer: true }]);
       return;
     }
-    App.dialog("Nichts zu üben", "<p>Heute ist nichts fällig – sehr gut! Trotzdem üben, z. B. vor einem Test?</p>", [
+    const text = "<p>In der gewählten Art der Abfrage ist heute nichts fällig – sehr gut! " +
+      "Trotzdem üben, z. B. vor einem Test?</p>";
+    App.dialog("Nichts zu üben", text, [
       { text: "Nein" },
       { text: "Alle üben", primaer: true, aktion: () => { e.auswahl = "alle"; App.speichere(); this.starte(ids); } }]);
   },
@@ -3286,8 +3454,17 @@ const Abfrage = {
     const rest = this.stelleZusammen(r.ids, { ...e, auswahl: "faellig", umfang: 0 }).length;
     $("btn-weiter-ueben").hidden = e.auswahl === "faellig" && rest === 0;
     $("ende-kasten").textContent = r.ohneWertung ? "Diese Runde hat den Karteikasten nicht verändert."
-      : rest ? `Noch ${rest} fällige Vokabeln in diesen Listen.` : "Für heute ist in diesen Listen nichts mehr fällig.";
+      : this.restText(rest, r.ids);
     ($("btn-falsche-ueben").hidden ? $("btn-weiter-ueben") : $("btn-falsche-ueben")).focus();
+  },
+
+  // Passt zur Zahl in der Übersicht: Dort zählen auch früher geübte Richtungen, die gerade nicht gewählt sind
+  restText(rest, ids) {
+    if (rest) return `Noch ${anzahl(rest, "fällige Vokabel", "fällige Vokabeln")} in diesen Listen.`;
+    const andere = ids.map(id => App.liste(id)).filter(Boolean)
+      .reduce((summe, liste) => summe + Uebersicht.anzahlFaellig(liste), 0);
+    return andere ? `In dieser Art der Abfrage ist heute nichts mehr fällig, in einer anderen noch ${andere}.`
+      : "Für heute ist in diesen Listen nichts mehr fällig.";
   },
 
   uebeFalsche() {

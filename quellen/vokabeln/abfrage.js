@@ -18,19 +18,20 @@ const Abfrage = {
     return this.runde.fragen[this.runde.nr];
   },
 
-  // Je Karte eine der gewählten Richtungen, nur vollständige Karten, bei „nur fällige“ nur fällige Richtungen.
-  // „Bild →“ nur bei Karten mit Bild oder Symbol, „Hören →“ nur bei hörbaren Karten.
+  // „Bild →“ geht nur bei Karten mit Bild oder Symbol, „Hören →“ nur bei hörbaren Karten
+  moeglich(richtung, karte, sprache) {
+    if (richtung === "bf") return !!(karte.bild || karte.symbol);
+    if (richtung === "hf") return Wiedergabe.hoerbar(karte, sprache);
+    return true;
+  },
+
+  // Je Karte eine der gewählten Richtungen, nur vollständige Karten, bei „nur fällige“ nur fällige Richtungen
   stelleZusammen(ids, e, jetzt = Date.now()) {
     const fragen = [];
-    const moeglich = (r, k, sprache) => {
-      if (r === "bf") return !!(k.bild || k.symbol);
-      if (r === "hf") return Wiedergabe.hoerbar(k, sprache);
-      return true;
-    };
     for (const liste of ids.map(id => App.liste(id)).filter(Boolean)) {
       for (const karte of liste.karten) {
         if (!karte.fremd.trim() || !karte.deutsch.trim()) continue;
-        let richtungen = e.richtungen.filter(r => moeglich(r, karte, liste.sprache));
+        let richtungen = e.richtungen.filter(r => this.moeglich(r, karte, liste.sprache));
         if (e.auswahl === "faellig") richtungen = richtungen.filter(r => Kasten.faellig(karte.stand[r], jetzt));
         if (!richtungen.length) continue;
         const richtung = richtungen[Math.floor(Math.random() * richtungen.length)];
@@ -62,6 +63,7 @@ const Abfrage = {
     this.zeigeFrage();
   },
 
+  // Erklären, warum es keine Fragen gibt: Liste leer, Abfrageart passt nicht oder heute nichts fällig
   nichtsZuUeben(ids) {
     const e = App.d.einstellungen;
     const leer = !this.stelleZusammen(ids, { ...e, richtungen: ["fd"], auswahl: "alle" }).length;
@@ -72,7 +74,9 @@ const Abfrage = {
       [{ text: "OK", primaer: true }]);
       return;
     }
-    App.dialog("Nichts zu üben", "<p>Heute ist nichts fällig – sehr gut! Trotzdem üben, z. B. vor einem Test?</p>", [
+    const text = "<p>In der gewählten Art der Abfrage ist heute nichts fällig – sehr gut! " +
+      "Trotzdem üben, z. B. vor einem Test?</p>";
+    App.dialog("Nichts zu üben", text, [
       { text: "Nein" },
       { text: "Alle üben", primaer: true, aktion: () => { e.auswahl = "alle"; App.speichere(); this.starte(ids); } }]);
   },
@@ -217,8 +221,17 @@ const Abfrage = {
     const rest = this.stelleZusammen(r.ids, { ...e, auswahl: "faellig", umfang: 0 }).length;
     $("btn-weiter-ueben").hidden = e.auswahl === "faellig" && rest === 0;
     $("ende-kasten").textContent = r.ohneWertung ? "Diese Runde hat den Karteikasten nicht verändert."
-      : rest ? `Noch ${rest} fällige Vokabeln in diesen Listen.` : "Für heute ist in diesen Listen nichts mehr fällig.";
+      : this.restText(rest, r.ids);
     ($("btn-falsche-ueben").hidden ? $("btn-weiter-ueben") : $("btn-falsche-ueben")).focus();
+  },
+
+  // Passt zur Zahl in der Übersicht: Dort zählen auch früher geübte Richtungen, die gerade nicht gewählt sind
+  restText(rest, ids) {
+    if (rest) return `Noch ${anzahl(rest, "fällige Vokabel", "fällige Vokabeln")} in diesen Listen.`;
+    const andere = ids.map(id => App.liste(id)).filter(Boolean)
+      .reduce((summe, liste) => summe + Uebersicht.anzahlFaellig(liste), 0);
+    return andere ? `In dieser Art der Abfrage ist heute nichts mehr fällig, in einer anderen noch ${andere}.`
+      : "Für heute ist in diesen Listen nichts mehr fällig.";
   },
 
   uebeFalsche() {

@@ -17,18 +17,31 @@ const Kasten = {
     return { fach, faellig: tagesbeginn(jetzt) + this.INTERVALLE[fach] * TAG };
   },
 
-  // Anteil gelernter Karten (Fach 4 oder 5) in den beiden Hauptrichtungen; Bild und Hören sind Zugaben
+  // Welche Richtungen zählen für den Lernstand einer Liste? Die schon geübten Hauptrichtungen – wer nur eine übt,
+  // kann auch 100 % erreichen. Bild und Hören sind Zugaben und zählen nur, wenn sonst nichts geübt wurde.
+  geuebte(karten) {
+    const geuebt = RICHTUNGEN.filter(r => karten.some(k => k.stand[r]));
+    const haupt = geuebt.filter(r => r === "fd" || r === "df");
+    return haupt.length ? haupt : geuebt;
+  },
+
+  // Anteil gelernter Karten (Fach 4 oder 5) in den geübten Richtungen
   gelernt(karten) {
-    if (!karten.length) return 0;
-    const gelernt = k => ["fd", "df"].filter(r => k.stand[r] && k.stand[r].fach >= 4).length;
-    return karten.reduce((summe, k) => summe + gelernt(k), 0) / (2 * karten.length);
+    const richtungen = this.geuebte(karten);
+    if (!richtungen.length) return 0;
+    const gelernt = k => richtungen.filter(r => k.stand[r] && k.stand[r].fach >= 4).length;
+    return karten.reduce((summe, k) => summe + gelernt(k), 0) / (richtungen.length * karten.length);
   },
 
-  anzahlFaellig(karten, jetzt = Date.now()) {
-    const faellig = k => this.faellig(k.stand.fd, jetzt) || this.faellig(k.stand.df, jetzt);
-    return karten.filter(k => k.fremd && k.deutsch && faellig(k)).length;
+  // Fällig ist eine Karte in den eingestellten Richtungen und in denen, in denen sie schon geübt wurde.
+  // „moeglich(richtung, karte)“ sagt, ob die Richtung bei dieser Karte geht (Bild, Ton).
+  anzahlFaellig(karten, eingestellt, moeglich, jetzt = Date.now()) {
+    const faellig = (k, r) => (eingestellt.includes(r) || !!k.stand[r]) && moeglich(r, k) &&
+      this.faellig(k.stand[r], jetzt);
+    return karten.filter(k => RICHTUNGEN.some(r => faellig(k, r))).length;
   },
 
-  // Fach der schwächeren Hauptrichtung – das zeigen die Punkte in der Liste
-  schwaecheresFach: karte => Math.min(...["fd", "df"].map(r => (karte.stand[r] && karte.stand[r].fach) || 0))
+  // Fach der schwächsten geübten Richtung – das zeigen die Punkte in der Liste
+  schwaecheresFach: (karte, richtungen) =>
+    (richtungen.length ? Math.min(...richtungen.map(r => (karte.stand[r] && karte.stand[r].fach) || 0)) : 0)
 };

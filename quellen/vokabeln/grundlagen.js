@@ -10,6 +10,7 @@
  *     Pruefung      Ist eine eingetippte Antwort richtig, fast richtig oder falsch?
  *     Kasten        Karteikasten: Fächer und Fälligkeit
  *     Daten         Alles, was von außen kommt, wird hier geprüft und bereinigt
+ *     Abgleich      Änderungen aus zwei Tabs zusammenführen, statt sich gegenseitig zu überschreiben
  *     Weitergabe    Formate für Link und Datei
  *     Tabelle       CSV- und Textdateien einlesen
  *     Stimme        Vorlesen mit der Sprachausgabe des Geräts

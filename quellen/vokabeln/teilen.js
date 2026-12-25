@@ -59,7 +59,9 @@ const Teilen = {
   // Datei an den Nutzer geben: auf iPad/iPhone über das Teilen-Menü, sonst als Download
   async gibDatei(paket, titel) {
     const datei = new File([JSON.stringify(paket, null, 1)], this.dateiname(titel), { type: "application/json" });
-    const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    // iPads melden sich seit iPadOS 13 als Mac – erkennbar sind sie dann nur am Touchscreen
+    const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (istIOS && navigator.canShare && navigator.canShare({ files: [datei] })) {
       try {
         await navigator.share({ files: [datei], title: datei.name });

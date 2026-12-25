@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-VUL1mG199Yxm9B4EFMpzfHPZ1aTiAjuXjkyxGs6R5ok='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=cdf6587a5a" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-gruppen- browserwerkzeuge-zufall-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-XkKp1ROIzqXt9CA7f9tGV7WNqItqnZtNE/L6FNxb998='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=e845b7d43c" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-gruppen- browserwerkzeuge-zufall-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -237,7 +237,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Zufall &amp; Gruppen · Version 1.3.13 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Zufall &amp; Gruppen · Version 1.3.14 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -278,7 +278,7 @@ function bereinigeListen(roh) {
   for (const [name, l] of Object.entries(roh)) {
     const n = String(name).trim();
     if (!n || VERBOTENE_NAMEN.has(n) || !l || typeof l !== "object" || !Array.isArray(l.namen)) continue;
-    listen[n] = { ...l, namen: l.namen.filter(x => typeof x === "string" && x.trim()),
+    listen[n] = { ...l, namen: eindeutig(l.namen.filter(x => typeof x === "string" && x.trim())),
                   nichtZusammen: typeof l.nichtZusammen === "string" ? l.nichtZusammen : "" };
   }
   return listen;
@@ -379,6 +379,7 @@ function leseTeilnehmende(zeilen) {
   const iVor = finde(/^(vorname|first ?name|given ?name)$/);
   const iNach = finde(/^(nachname|last ?name|surname|family ?name|familienname)$/);
   const iVoll = finde(/^(vollständiger name|full ?name|name)$/);
+  const iNachname = iNach >= 0 ? iNach : finde(/^name$/);   // „Name;Vorname“: „Name“ meint hier den Nachnamen
   const iRolle = finde(/^(rollen?|roles?)$/);
   const iGruppe = finde(/^(gruppen?|groups?)$/);
 
@@ -397,7 +398,7 @@ function leseTeilnehmende(zeilen) {
     .filter(z => iRolle < 0 || !/(trainer|teacher|manager|lehr)/i.test(z[iRolle] || ""))
     .map(z => {
       const person = iVor >= 0
-        ? { vorname: (z[iVor] || "").trim(), nachname: iNach >= 0 ? (z[iNach] || "").trim() : "" }
+        ? { vorname: (z[iVor] || "").trim(), nachname: iNachname >= 0 ? (z[iNachname] || "").trim() : "" }
         : zerlegeName(z[iVoll]);
       person.gruppen = iGruppe >= 0 ? (z[iGruppe] || "").split(/[,;]/).map(s => s.trim()).filter(Boolean) : [];
       return person;
@@ -420,13 +421,19 @@ function formatiere(personen, format) {
   return personen.map((p, i) => (anzahl.get(namen[i]) > 1 ? voll(p) : namen[i]));
 }
 
-// Doppelte Namen unterscheidbar machen: Anna, Anna (2), Anna (3)
+// Doppelte Namen unterscheidbar machen: Anna, Anna (2), Anna (3). Nummern, die schon in der Liste stehen, bleiben
+// unberührt: Kommt zu „Anna, Anna (2)“ eine dritte Anna dazu, wird sie „Anna (3)“.
 function eindeutig(namen) {
-  const gesehen = new Map();
+  const belegt = new Set(namen), vergeben = new Set();
   return namen.map(n => {
-    const k = (gesehen.get(n) || 0) + 1;
-    gesehen.set(n, k);
-    return k === 1 ? n : `${n} (${k})`;
+    let name = n;
+    for (let k = 2; vergeben.has(name); k++) {
+      const neu = `${n} (${k})`;
+      if (!belegt.has(neu)) name = neu;
+    }
+    vergeben.add(name);
+    belegt.add(name);
+    return name;
   });
 }
 // ==== Namenslisten einlesen: Ende ====
@@ -475,6 +482,7 @@ const App = {
   wuerfel: [],
   wuerfelRollt: false,
   meldungTimer: null,
+  zufallTakt: null,         // läuft, während „Wer ist dran?“ die Namen durchlaufen lässt
 
   init() {
     this.daten = liesSpeicher();
@@ -709,6 +717,7 @@ const App = {
 
   // Setzt die Sitzungsdaten zurück und zeigt die aktuelle Liste an (ohne zu speichern)
   zeigeListe() {
+    this.brichZiehenAb();
     this.abwesend.clear();
     this.gezogen.clear();
     this.verlauf = [];
@@ -789,14 +798,16 @@ const App = {
     const namen = eindeutig($("e-namen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean));
     if (!namen.length) { this.meldung("Die Liste enthält keine Namen."); return; }
     const alterName = this.bearbeiteterName;
-    if (name !== alterName && Object.hasOwn(this.daten.listen, name) &&
-        !confirm(`Eine Liste „${name}“ gibt es schon. Namen überschreiben?`)) return;
+    const umbenannt = !!alterName && Object.hasOwn(this.daten.listen, alterName);
+    if (name !== alterName && Object.hasOwn(this.daten.listen, name) && !confirm(umbenannt
+      ? `Eine Liste „${name}“ gibt es schon. Sie wird samt ihren Sitzplänen gelöscht und durch „${alterName}“ ersetzt. Fortfahren?`
+      : `Eine Liste „${name}“ gibt es schon. Ihre Namen durch die neuen ersetzen? (Die Sitzpläne bleiben erhalten.)`)) return;
     this.aendere(d => {
       const alt = alterName && Object.hasOwn(d.listen, alterName) ? d.listen[alterName] : null;
       if (alterName && alterName !== name) delete d.listen[alterName];
       const vorhanden = Object.hasOwn(d.listen, name) ? d.listen[name] : {};
       // Weitere Felder (z. B. Sitzpläne) bleiben erhalten
-      d.listen[name] = { ...vorhanden, ...(alt || {}), namen, nichtZusammen: (alt || vorhanden).nichtZusammen || "" };
+      d.listen[name] = { ...(alt || vorhanden), namen, nichtZusammen: (alt || vorhanden).nichtZusammen || "" };
       d.aktiv = name;
     });
     this.aktiv = name;
@@ -852,13 +863,20 @@ const App = {
       b.textContent = n;
       b.setAttribute("aria-pressed", String(!this.abwesend.has(n)));
       b.addEventListener("click", () => {
+        // Nur diesen Knopf ändern: Beim Neuaufbau aller Knöpfe ginge der Tastaturfokus verloren
         if (this.abwesend.has(n)) this.abwesend.delete(n); else this.abwesend.add(n);
-        this.renderChips();
+        b.classList.toggle("abwesend", this.abwesend.has(n));
+        b.setAttribute("aria-pressed", String(!this.abwesend.has(n)));
+        this.renderAnwesendZahl();
         this.renderZufallStatus();
       });
       ziel.appendChild(b);
     });
-    $("anwesend-zahl").textContent = `(${this.anwesende().length} von ${liste.namen.length} anwesend)`;
+    this.renderAnwesendZahl();
+  },
+
+  renderAnwesendZahl() {
+    $("anwesend-zahl").textContent = `(${this.anwesende().length} von ${this.aktuelleListe().namen.length} anwesend)`;
   },
 
   // ------------------------------------------------ Wer ist dran?
@@ -903,13 +921,21 @@ const App = {
     this.rollt = true;
     buehne.classList.add("rollt");
     let schritte = 0;
-    const takt = setInterval(() => {
+    this.zufallTakt = setInterval(() => {
       buehne.textContent = anwesend[zufallInt(anwesend.length)];
-      if (++schritte >= 14) { clearInterval(takt); fertig(); }
+      if (++schritte >= 14) { clearInterval(this.zufallTakt); fertig(); }
     }, 60);
   },
 
+  // Wer während der Animation die Liste wechselt oder eine neue Runde beginnt, soll keinen Namen von vorher sehen
+  brichZiehenAb() {
+    clearInterval(this.zufallTakt);
+    this.rollt = false;
+    $("buehne").classList.remove("rollt");
+  },
+
   neueRunde() {
+    this.brichZiehenAb();
     this.gezogen.clear();
     this.verlauf = [];
     $("buehne").textContent = "–";

@@ -1,4 +1,4 @@
-/* Struktogramm-Editor · Version 1.3.10 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Struktogramm-Editor · Version 1.3.11 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Struktogramme (Nassi-Shneiderman, angelehnt an DIN 66261) zeichnen, als SVG/PNG exportieren
  * und als Java- oder Pseudocode-Gerüst ausgeben. Alles bleibt im Browser.
  * Technik: Das Struktogramm ist ein Baum aus Blöcken (Verzweigungen und Schleifen enthalten Listen von Blöcken).
@@ -240,8 +240,11 @@ const Code = {
   ausserhalbVonText(t, f) {
     return String(t).split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/).map((s, i) => i % 2 ? s : f(s)).join("");
   },
+  // Schreibweisen aus dem Unterricht in Java übersetzen; „mod“ und „div“ nur zwischen zwei Operanden
   java(t, bedingung) {
     return this.ausserhalbVonText(String(t || "").trim(), s => {
+      s = s.replace(/([\wÄÖÜäöüß)\]])\s+mod\s+(?=[\wÄÖÜäöüß(\-])/gi, "$1 % ")
+           .replace(/([\wÄÖÜäöüß)\]])\s+div\s+(?=[\wÄÖÜäöüß(\-])/gi, "$1 / ");
       s = s.replace(/←|:=/g, "=").replace(/≠/g, "!=").replace(/≤/g, "<=").replace(/≥/g, ">=")
            .replace(/∧/g, "&&").replace(/∨/g, "||").replace(/¬\s*/g, "!")
            .replace(/\bund\b/gi, "&&").replace(/\boder\b/gi, "||").replace(/\bnicht\s+/gi, "!")

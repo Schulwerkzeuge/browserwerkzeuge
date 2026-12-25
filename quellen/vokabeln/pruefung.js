@@ -44,6 +44,12 @@ const Pruefung = {
     return null;
   },
 
+  // Artikel am Anfang (oder "", wenn keiner da ist)
+  artikel(text, sprache) {
+    const rest = this.ohneArtikel(text, sprache);
+    return rest === null ? "" : text.slice(0, text.length - rest.length).trim();
+  },
+
   // Levenshtein-Abstand: Wie viele Buchstaben müssen sich ändern? Ab 4 Unterschied in der Länge: gar nicht ähnlich
   abstand(a, b) {
     if (Math.abs(a.length - b.length) > 3) return 99;
@@ -61,9 +67,21 @@ const Pruefung = {
 
   erlaubteTippfehler: laenge => (laenge >= 9 ? 2 : laenge >= 4 ? 1 : 0),
 
-  // Urteil über eine Antwort: { status: richtig | fast | falsch, hinweis }. Reihenfolge der Prüfungen: genau richtig,
-  // nur Akzente falsch, Artikel fehlt (Fremdsprache), ein Tippfehler – sonst falsch. deutsch: Antwort auf Deutsch?
+  // Urteil über eine Antwort: { status: richtig | fast | falsch, hinweis }. deutsch: Antwort auf Deutsch?
+  // Wer mehrere Bedeutungen nennt, darf das in beliebiger Reihenfolge tun; jede davon muss stimmen.
   pruefe(eingabe, loesung, sprache, deutsch) {
+    const ganz = this.pruefeEine(eingabe, loesung, sprache, deutsch);
+    const teile = String(eingabe).split(/[;,/]/).filter(t => t.trim());
+    if (ganz.status === "richtig" || teile.length < 2) return ganz;
+    const urteile = teile.map(t => this.pruefeEine(t, loesung, sprache, deutsch));
+    const schlecht = urteile.find(u => u.status === "falsch");
+    if (!schlecht) return urteile.find(u => u.status === "fast") || urteile[0];
+    return ganz.status === "falsch" && !ganz.hinweis ? schlecht : ganz;
+  },
+
+  // Eine Bedeutung prüfen. Reihenfolge: genau richtig, nur Akzente falsch, Artikel fehlt oder ist falsch
+  // (Fremdsprache), ein Tippfehler – sonst falsch.
+  pruefeEine(eingabe, loesung, sprache, deutsch) {
     const vergleichsSprache = deutsch ? "de" : sprache;
     const e = this.normal(eingabe, vergleichsSprache);
     if (!e) return { status: "falsch", hinweis: "" };
@@ -78,8 +96,17 @@ const Pruefung = {
     if (!deutsch && varianten.some(v => this.ohneArtikel(v, sprache) === e)) {
       return { status: "falsch", hinweis: "Der Artikel fehlt." };
     }
-    if (varianten.some(v => this.abstand(v, e) <= this.erlaubteTippfehler(v.length))) {
-      return { status: "fast", hinweis: "Fast – ein Tippfehler?" };
+    const aehnlich = varianten.filter(v => this.abstand(v, e) <= this.erlaubteTippfehler(v.length));
+    // Ein falscher Artikel ist kein Tippfehler, auch wenn sich nur ein Buchstabe unterscheidet („la“ statt „le“)
+    const artikel = deutsch ? "" : this.artikel(e, sprache);
+    const falscherArtikel = v => {
+      const richtig = this.artikel(v, sprache);
+      return !!artikel && !!richtig && artikel !== richtig;
+    };
+    if (aehnlich.some(v => !falscherArtikel(v))) return { status: "fast", hinweis: "Fast – ein Tippfehler?" };
+    const gleichesWort = v => this.ohneArtikel(v, sprache) === this.ohneArtikel(e, sprache);
+    if (artikel && varianten.some(v => falscherArtikel(v) && (aehnlich.includes(v) || gleichesWort(v)))) {
+      return { status: "falsch", hinweis: "Der Artikel stimmt nicht." };
     }
     return { status: "falsch", hinweis: "" };
   }

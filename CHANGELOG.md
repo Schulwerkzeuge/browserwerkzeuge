@@ -1,5 +1,23 @@
 # Änderungen
 
+## 26. Dezember 2026
+
+Ergebnis einer erneuten Durchsicht aller Werkzeuge; zu jedem Punkt gibt es jetzt einen Test.
+
+- Vokabeltrainer 1.7.0:
+  - **Zwei offene Tabs überschreiben sich nicht mehr.** Bisher ging eine per Link übernommene Liste verloren, sobald im alten Tab weitergeübt wurde. Jetzt führt der Trainer beide Stände zusammen – bis zur einzelnen Vokabel und Abfragerichtung.
+  - Ein falscher Artikel („la chien“ statt „le chien“) zählt als falsch, mit dem Hinweis „Der Artikel stimmt nicht.“ Bisher galt er als möglicher Tippfehler.
+  - Mehrere Bedeutungen dürfen in beliebiger Reihenfolge genannt werden („Hund, Tier“ für „Tier, Hund“).
+  - „Fällig“ zählt nur eingestellte und schon geübte Richtungen, „gelernt“ und die Fachpunkte nur geübte. Wer nur eine Richtung übt, sieht seinen Fortschritt und kann 100 % erreichen; Übersicht und Rundenende widersprechen sich nicht mehr.
+  - „Als Datei speichern“ öffnet auch auf neueren iPads das Teilen-Menü.
+- Zufall & Gruppen 1.3.14 und Sitzplan 1.5.1:
+  - Kommt zu „Anna, Anna (2)“ eine dritte Anna dazu, heißt sie „Anna (3)“. Bisher gab es „Anna (2)“ doppelt, und im Sitzplan fehlte unbemerkt ein Platz. Schon gespeicherte Doppelte werden beim Laden unterschieden.
+  - CSV-Dateien mit den Spalten „Name;Vorname“: Der Nachname geht nicht mehr verloren.
+  - Umbenennen auf einen vorhandenen Namen: Die Rückfrage sagt jetzt, dass die andere Lerngruppe samt Sitzplänen gelöscht wird.
+- Zufall & Gruppen 1.3.14: In der Anwesenheit bleibt der Tastaturfokus auf dem Namen (bisher zog die nächste Leertaste jemanden). Ein Listenwechsel bricht ein laufendes Ziehen ab.
+- Tafel 1.5.7: Lange Aufgaben werden nicht mehr abgeschnitten; die Schrift wird bis auf 60 % kleiner, was dann noch übersteht, lässt sich scrollen. Die Leertaste drückt einen Knopf, der den Fokus hat. Die Lärmampel zeigt wieder die Lautstärke, wenn das Mikrofon erst beim zweiten Versuch klappt. Ein Bild erscheint auch dann, wenn die Tafel gestartet wurde, bevor es fertig berechnet war.
+- Struktogramm-Editor 1.3.11: `mod` und `div` werden im Java-Code zu `%` und `/`.
+
 ## 9. Dezember 2026
 
 - Sitzplan 1.5.0: Lerngruppen lassen sich jetzt auch im Sitzplan anlegen, bearbeiten, umbenennen und löschen – mit Namen zum Eintippen oder aus einer CSV-Datei, etwa der Teilnehmerliste aus Moodle (mit Namensformat und Moodle-Gruppe wie in „Zufall & Gruppen“). Neues Feld „Wer soll nicht zusammensitzen?“; Konflikte werden beim Tippen sofort rot markiert. Listen und diese Angaben teilen sich Sitzplan und „Zufall & Gruppen“ weiterhin. Bisher ging im Sitzplan nur die allererste Liste, „nicht zusammen“ ließ sich nur in „Zufall & Gruppen“ eintragen – wer nur den Sitzplan hatte oder ihn als eigene App auf dem iPad nutzt, kam nicht weiter. Umbenennen behält Pläne und „nicht zusammen“; wer aus der Liste gestrichen wird, verliert seinen Platz.

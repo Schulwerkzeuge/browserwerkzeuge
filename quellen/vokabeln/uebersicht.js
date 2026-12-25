@@ -7,6 +7,11 @@ const Uebersicht = {
 
   zeige() {
     App.zeige("listen");
+    this.zeichne();
+  },
+
+  // Übersicht neu aufbauen, ohne nach oben zu springen
+  zeichne() {
     this.gewaehlt.forEach(id => { if (!App.liste(id)) this.gewaehlt.delete(id); });
     $("listen").innerHTML = this.gruppenHtml();
     $("leer-hinweis").hidden = App.d.listen.length > 0;
@@ -32,7 +37,7 @@ const Uebersicht = {
   eintragHtml(liste, jetzt) {
     const sprache = SPRACHEN[liste.sprache], gewaehlt = this.gewaehlt.has(liste.id);
     const voll = liste.karten.filter(k => k.fremd && k.deutsch);
-    const faellig = Kasten.anzahlFaellig(voll, jetzt);
+    const faellig = this.anzahlFaellig(liste, jetzt);
     const anteil = Kasten.gelernt(voll), prozent = Math.round(anteil * 100);
     const zehntel = Math.round(anteil * 10);
     const balken = Array.from({ length: 10 }, (_, i) => `<span class="${i < zehntel ? "voll" : ""}"></span>`);
@@ -50,6 +55,13 @@ const Uebersicht = {
         <button type="button" data-ueben>Üben</button><button type="button" data-bearbeiten>Bearbeiten</button>
       </div>
     </li>`;
+  },
+
+  // Fällige Vokabeln einer Liste (dieselben Regeln wie beim Zusammenstellen der Abfrage)
+  anzahlFaellig(liste, jetzt = Date.now()) {
+    const voll = liste.karten.filter(k => k.fremd.trim() && k.deutsch.trim());
+    const moeglich = (r, k) => Abfrage.moeglich(r, k, liste.sprache);
+    return Kasten.anzahlFaellig(voll, App.d.einstellungen.richtungen, moeglich, jetzt);
   },
 
   zeigeAuswahl() {

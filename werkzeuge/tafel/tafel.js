@@ -539,6 +539,8 @@ const App = {
       this.speichere();
       this.renderPhasen();
       this.raeumeBilderAuf();
+      // Die Tafel wurde gestartet, während das Bild noch berechnet wurde
+      if (!$("tafel").hidden && !this.nurGlas && ziel === this.aktuell) this.zeigeBild(this.daten.ablauf[ziel]);
     } catch (e) {
       this.meldung(e && e.message ? e.message : "Das Bild konnte nicht übernommen werden.");
     }
@@ -894,6 +896,7 @@ const App = {
       if ($("tafel").hidden) return;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       const k = e.key;
+      if (k === " " && e.target.tagName === "BUTTON") return;   // Leertaste drückt den Knopf, der den Fokus hat
       if (k === "g" || k === "G") this.glasGross();
       else if (k === "Escape" && $("tafel").classList.contains("glas-gross")) this.glasGross(false);
       else if (this.nurGlas) return;                   // nur das Glas: kein Ablauf, den man steuern könnte
@@ -915,6 +918,7 @@ const App = {
     document.addEventListener("fullscreenchange", () => {
       $("t-vollbild").textContent = document.fullscreenElement ? "Vollbild beenden" : "Vollbild";
     });
+    window.addEventListener("resize", () => { if (!$("tafel").hidden) this.passeTextAn(); });
     // Bildschirmsperre wird beim Tab-Wechsel aufgehoben – danach neu anfordern
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && !$("tafel").hidden) this.halteWach();
@@ -989,11 +993,20 @@ const App = {
     $("t-qr").innerHTML = qr;
     this.hatText = !!(p.aufgabe || p.fertig);
     this.hatQr = !!qr;
+    this.zeigeBild(p);
+
+    $("t-zurueck").disabled = this.aktuell === 0;
+    $("t-weiter").disabled = this.aktuell === anzahl - 1;
+    this.ampelFuerPhase(p);
+    this.tick();
+  },
+
+  // Bild der Phase an die Tafel holen (es liegt in IndexedDB und kommt deshalb einen Moment später)
+  zeigeBild(p) {
     this.hatBild = false;
-    const img = $("t-bild");
+    const img = $("t-bild"), phase = this.aktuell;
     img.removeAttribute("src");
     img.alt = "";
-    const phase = this.aktuell;
     if (p.bild) Bilder.url(p.bild).then(url => {
       if (!url || this.aktuell !== phase || $("tafel").hidden) return;
       img.src = url;
@@ -1002,11 +1015,6 @@ const App = {
       this.ordneTafel();
     });
     this.ordneTafel();
-
-    $("t-zurueck").disabled = this.aktuell === 0;
-    $("t-weiter").disabled = this.aktuell === anzahl - 1;
-    this.ampelFuerPhase(p);
-    this.tick();
   },
 
   // Aufteilung der Tafel: Uhr groß/klein/aus, Text, QR-Code und Bild
@@ -1029,6 +1037,20 @@ const App = {
     $("t-zeit").textContent = { gross: "Zeit: groß", klein: "Zeit: klein", aus: "Zeit: aus" }[this.anzeige];
     const p = this.daten.ablauf[this.aktuell];
     $("t-titel-gross").textContent = p ? p.titel : "";
+    this.passeTextAn();
+  },
+
+  // Passt der Text nicht auf die Tafel, wird die Schrift schrittweise kleiner (bis 60 %). Was dann noch übersteht,
+  // lässt sich scrollen (tafel.css) – abgeschnitten wird nichts.
+  passeTextAn() {
+    const text = document.querySelector(".t-text"), inhalt = $("t-inhalt");
+    const zuHoch = () => text.scrollHeight > text.clientHeight + 1 || text.offsetHeight > inhalt.clientHeight + 1;
+    let prozent = 100;
+    text.style.fontSize = "";
+    while (zuHoch() && prozent > 60) {
+      prozent -= 4;
+      text.style.fontSize = `${prozent}%`;
+    }
   },
 
   wechsleZeitanzeige() {
@@ -1354,8 +1376,15 @@ const App = {
     $("t-ampel").hidden = !aktiv;
     $("t-ampel-regler").hidden = !aktiv;
     if (!aktiv) { this.stoppeMikro(); return; }
-    $("t-ampel-text").textContent = LAUTSTAERKEN[p.laut].name;
+    this.beschrifteAmpel(p);
     this.starteMikro();
+  },
+
+  // Neben der Ampel steht die erlaubte Lautstärke; räumt auch die Fehlermeldung eines früheren Versuchs weg
+  beschrifteAmpel(p) {
+    $("t-ampel-text").textContent = LAUTSTAERKEN[p.laut].name;
+    $("t-ampel").title = "";
+    $("t-ampel").style.cursor = "";
   },
 
   // Mikrofon öffnen und an einen Analyser hängen; beim ersten Mal die Grundruhe messen
@@ -1377,6 +1406,7 @@ const App = {
       quelle.connect(analyser);
       this.audio = { stream, quelle, analyser, puffer: new Float32Array(analyser.fftSize), zuletzt: performance.now() };
       this.pegelDb = null; this.mikroFehlt = false;
+      this.beschrifteAmpel(p);
       if (this.basisDb === null) this.kalibriere();
       this.ampelSchleife();
     } catch (e) {

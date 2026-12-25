@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-hozrOLl+HRPEK8ALJ4Iq+S/qgcInbP/FdIyRGL9hePM='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=9c4304b858" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-6anpaHZAVMpEPLSGDEIVGp6/YJGCOJC2LJNyxAQLpUs='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=32b7bd8143" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -198,7 +198,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Sitzplan · Version 1.5.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Sitzplan · Version 1.5.1 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -344,6 +344,7 @@ function leseTeilnehmende(zeilen) {
   const iVor = finde(/^(vorname|first ?name|given ?name)$/);
   const iNach = finde(/^(nachname|last ?name|surname|family ?name|familienname)$/);
   const iVoll = finde(/^(vollständiger name|full ?name|name)$/);
+  const iNachname = iNach >= 0 ? iNach : finde(/^name$/);   // „Name;Vorname“: „Name“ meint hier den Nachnamen
   const iRolle = finde(/^(rollen?|roles?)$/);
   const iGruppe = finde(/^(gruppen?|groups?)$/);
 
@@ -362,7 +363,7 @@ function leseTeilnehmende(zeilen) {
     .filter(z => iRolle < 0 || !/(trainer|teacher|manager|lehr)/i.test(z[iRolle] || ""))
     .map(z => {
       const person = iVor >= 0
-        ? { vorname: (z[iVor] || "").trim(), nachname: iNach >= 0 ? (z[iNach] || "").trim() : "" }
+        ? { vorname: (z[iVor] || "").trim(), nachname: iNachname >= 0 ? (z[iNachname] || "").trim() : "" }
         : zerlegeName(z[iVoll]);
       person.gruppen = iGruppe >= 0 ? (z[iGruppe] || "").split(/[,;]/).map(s => s.trim()).filter(Boolean) : [];
       return person;
@@ -385,13 +386,19 @@ function formatiere(personen, format) {
   return personen.map((p, i) => (anzahl.get(namen[i]) > 1 ? voll(p) : namen[i]));
 }
 
-// Doppelte Namen unterscheidbar machen: Anna, Anna (2), Anna (3)
+// Doppelte Namen unterscheidbar machen: Anna, Anna (2), Anna (3). Nummern, die schon in der Liste stehen, bleiben
+// unberührt: Kommt zu „Anna, Anna (2)“ eine dritte Anna dazu, wird sie „Anna (3)“.
 function eindeutig(namen) {
-  const gesehen = new Map();
+  const belegt = new Set(namen), vergeben = new Set();
   return namen.map(n => {
-    const k = (gesehen.get(n) || 0) + 1;
-    gesehen.set(n, k);
-    return k === 1 ? n : `${n} (${k})`;
+    let name = n;
+    for (let k = 2; vergeben.has(name); k++) {
+      const neu = `${n} (${k})`;
+      if (!belegt.has(neu)) name = neu;
+    }
+    vergeben.add(name);
+    belegt.add(name);
+    return name;
   });
 }
 // ==== Namenslisten einlesen: Ende ====
@@ -410,7 +417,7 @@ function masse(tisch) {
 // Prüft eine Liste aus einer geladenen Datei und bringt sie in eine sichere Form (oder liefert null)
 function pruefeListe(l) {
   if (!l || typeof l !== "object" || !Array.isArray(l.namen)) return null;
-  const namen = l.namen.filter(n => typeof n === "string" && n.trim());
+  const namen = eindeutig(l.namen.filter(n => typeof n === "string" && n.trim()));
   const sitzplaene = (Array.isArray(l.sitzplaene) ? l.sitzplaene : [])
     .filter(p => p && Array.isArray(p.tische))
     .map(p => ({
@@ -1401,11 +1408,12 @@ const App = {
     const namen = eindeutig($("e-namen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean));
     if (!namen.length) { this.meldung("Die Lerngruppe enthält keine Namen."); return; }
     const d = liesSpeicher(), alterName = this.bearbeiteterName;
-    if (name !== alterName && Object.hasOwn(d.listen, name) &&
-        !confirm(`Eine Lerngruppe „${name}“ gibt es schon. Namen überschreiben?`)) return;
     const alt = alterName && Object.hasOwn(d.listen, alterName) ? d.listen[alterName] : null;
+    if (name !== alterName && Object.hasOwn(d.listen, name) && !confirm(alt
+      ? `Eine Lerngruppe „${name}“ gibt es schon. Sie wird samt ihren Sitzplänen gelöscht und durch „${alterName}“ ersetzt. Fortfahren?`
+      : `Eine Lerngruppe „${name}“ gibt es schon. Ihre Namen durch die neuen ersetzen? (Die Sitzpläne bleiben erhalten.)`)) return;
     if (alt && alterName !== name) delete d.listen[alterName];
-    const bisher = { ...(Object.hasOwn(d.listen, name) ? d.listen[name] : {}), ...(alt || {}) };
+    const bisher = alt || (Object.hasOwn(d.listen, name) ? d.listen[name] : {});
     d.listen[name] = pruefeListe({ ...bisher, namen, nichtZusammen: bisher.nichtZusammen || "" });
     d.aktiv = name;
     this.schreibe(d);
