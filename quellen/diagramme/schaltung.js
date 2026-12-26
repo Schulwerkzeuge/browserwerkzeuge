@@ -1,4 +1,4 @@
-/* Schaltungs-Editor · Version 1.4.10 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Schaltungs-Editor · Version 1.4.11 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Logische Schaltungen erstellen und simulieren – Schaltzeichen wahlweise nach ANSI/IEEE Std 91 (amerikanisch)
  * oder DIN EN 60617-12 (europäisch, rechteckig):
  * Wahrheitstabelle, Schaltterme, Schaltung aus Wahrheitstabelle (DNF), eigene Bausteine (z. B. Halb-/Volladdierer).
@@ -946,7 +946,7 @@ const App = {
   async teile() {
     const link = location.origin + location.pathname + "#s=" + await Kern.kodiere(this.m);
     const ok = await Kern.kopiere(link);
-    Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht diese Schaltung samt Bausteinen.</p><textarea readonly rows="4" class="link-feld">${esc(link)}</textarea>` +
+    Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht diese Schaltung samt Bausteinen.</p><textarea readonly rows="4" class="link-feld" aria-label="Link">${esc(link)}</textarea>` +
       `<p class="dezent klein">Die Schaltung steckt im Link selbst (nach dem #) und wird nie an den Server übertragen.${link.length > 2000 ? " Der Link ist lang – für einen QR-Code besser die Datei weitergeben." : ""}</p>`, [{ text: "Schließen", primaer: true }]);
   },
 

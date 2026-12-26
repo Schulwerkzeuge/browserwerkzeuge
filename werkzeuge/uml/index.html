@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- UML-Editor · Version 1.4.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
+<!-- UML-Editor · Version 1.4.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-6T3p2HHlnSpcadeTKenFV3ipz4gLcudC2D+FNwXHbHs='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=84b53f3837" data-tool="uml" data-name="UML-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-uml"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-dSkXVadnlUF45aScqfQ0nBwL1lGh5cYYZwJIXsbM9bo='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=2e8a8b9985" data-tool="uml" data-name="UML-Editor" data-daten="ja" data-schluessel="browserwerkzeuge-uml"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UML-Editor</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -172,7 +172,7 @@ svg.zeichnung polygon.markiert{stroke:var(--akzent)}
       <details id="code-bereich">
         <summary>Java-Gerüst anzeigen</summary>
         <div class="code-leiste"><button type="button" id="btn-code-kopieren">Kopieren</button></div>
-        <pre class="code" id="code-text"></pre>
+        <pre class="code" id="code-text" tabindex="0"></pre>
         <p class="hinweis">Aus Attributen, Methoden, Vererbung und Implementierung entsteht ein Klassengerüst. Rollennamen an gerichteten Beziehungen werden zu Attributen,
           bei Kardinalität * als <code>List&lt;…&gt;</code> der Abiturklassen. Methodenrümpfe bleiben leer bzw. liefern einen Standardwert.</p>
       </details>
@@ -191,7 +191,7 @@ svg.zeichnung polygon.markiert{stroke:var(--akzent)}
 </main>
 
 <footer>
-  UML-Editor · Version 1.4.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  UML-Editor · Version 1.4.1 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="druck"></div>
@@ -925,7 +925,7 @@ const Kern = (() => {
 })();
 
 /* ==== uml.js ==== */
-/* UML-Editor · Version 1.4.0 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* UML-Editor · Version 1.4.1 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * UML-Klassendiagramme als Entwurfs- oder Implementationsdiagramm zeichnen, Abiturklassen (NRW) als Vorlagen,
  * Export als SVG/PNG und Java-Gerüst. Alles bleibt im Browser.
  * Technik: Klassen und Beziehungen stehen als Liste im Modell; gezeichnet wird als SVG-Text (Kasten-Größen werden mit
@@ -1462,7 +1462,7 @@ const App = {
   async teile() {
     const link = location.origin + location.pathname + "#u=" + await Kern.kodiere(this.m);
     const ok = await Kern.kopiere(link);
-    Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht dieses Diagramm.</p><textarea readonly rows="4" class="link-feld">${esc(link)}</textarea>` +
+    Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht dieses Diagramm.</p><textarea readonly rows="4" class="link-feld" aria-label="Link">${esc(link)}</textarea>` +
       `<p class="dezent klein">Das Diagramm steckt im Link selbst (nach dem #) und wird nie an den Server übertragen.</p>`, [{ text: "Schließen", primaer: true }]);
   },
 

@@ -1,4 +1,4 @@
-/* Graphen und Bäume · Version 1.0.7 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Graphen und Bäume · Version 1.0.8 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Graphen frei zeichnen (gerichtet oder ungerichtet, mit oder ohne Gewichte) und Binärbäume aufbauen, die das Werkzeug
  * selbst anordnet. Dazu Adjazenzmatrix, Adjazenzliste, Traversierungen und Java-Code mit den Klassen der Abiturvorgaben
  * NRW (Graph, Vertex, Edge, BinaryTree). Alles bleibt im Browser.
@@ -728,7 +728,7 @@ const App = {
     const namen = m.knoten.map(k => k.name);
     if (namen.some((n, i) => namen.indexOf(n) !== i)) hinweise.push("Manche Knotennamen kommen mehrfach vor.");
     return `<div><h3>Adjazenzmatrix</h3>${tabelle}<div class="zeile"><button type="button" data-kopiere="matrix">Matrix kopieren</button></div></div>` +
-      `<div><h3>Adjazenzliste</h3><pre class="code">${esc(Graph.liste(m).join("\n"))}</pre>` +
+      `<div><h3>Adjazenzliste</h3><pre class="code" tabindex="0">${esc(Graph.liste(m).join("\n"))}</pre>` +
       `<h3>Eigenschaften</h3><ul class="liste"><li>${m.knoten.length} Knoten, ${m.kanten.length} Kanten</li>` +
       `<li>${m.gerichtet ? "gerichtet" : "ungerichtet"}, ${m.gewichtet ? "gewichtet" : "ungewichtet"}</li>` +
       hinweise.map(x => `<li>${esc(x)}</li>`).join("") + "</ul></div>" + this.javaBlock(Java.graph(m));
@@ -746,7 +746,7 @@ const App = {
       `<li>${Baum.ebenen(b)} Ebenen</li><li>binärer Suchbaum: ${suchbaum}</li></ul></div>` + this.javaBlock(Java.baum(this.m));
   },
   javaBlock(code) {
-    return `<div class="breit"><h3>Java-Code</h3><pre class="code" id="java">${esc(code)}</pre>` +
+    return `<div class="breit"><h3>Java-Code</h3><pre class="code" id="java" tabindex="0">${esc(code)}</pre>` +
       `<div class="zeile"><button type="button" data-kopiere="java">Code kopieren</button></div></div>`;
   },
   async kopiere(was) {
@@ -835,7 +835,7 @@ const App = {
     const link = location.origin + location.pathname + "#g=" + await Kern.kodiere(this.nurGezeigt());
     const ok = await Kern.kopiere(link);
     Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht diese Zeichnung.</p>` +
-      `<textarea readonly rows="4" class="link-feld">${esc(link)}</textarea>` +
+      `<textarea readonly rows="4" class="link-feld" aria-label="Link">${esc(link)}</textarea>` +
       `<p class="dezent klein">Die Zeichnung steckt im Link selbst (nach dem #) und wird nie an den Server übertragen.</p>`,
       [{ text: "Schließen", primaer: true }]);
   },

@@ -84,7 +84,7 @@ const Bearbeiten = {
       : karte.symbol ? `<span class="symbol">${esc(karte.symbol)}</span>` : "";
     const bildArt = karte.bild ? "Foto" : karte.symbol ? "Symbol" : "";
     const was = [bildArt, karte.ton ? "Aufnahme" : ""].filter(Boolean).join(" und ");
-    const titel = was ? `Bild und Ton (${was})` : "Bild oder Ton hinzufügen";
+    const titel = was ? `Bild/Ton (${was})` : "Bild/Ton hinzufügen";
     const inhalt = (bild || '<span class="plus" aria-hidden="true">Bild/Ton</span>') +
       (karte.ton ? '<span class="ton" aria-hidden="true">🔊</span>' : "");
     return `<button type="button" class="klein-knopf medien-knopf${was ? " mit" : ""}" data-medien ` +

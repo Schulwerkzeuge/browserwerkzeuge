@@ -1,4 +1,4 @@
-/* Struktogramm-Editor · Version 1.3.11 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Struktogramm-Editor · Version 1.3.12 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Struktogramme (Nassi-Shneiderman, angelehnt an DIN 66261) zeichnen, als SVG/PNG exportieren
  * und als Java- oder Pseudocode-Gerüst ausgeben. Alles bleibt im Browser.
  * Technik: Das Struktogramm ist ein Baum aus Blöcken (Verzweigungen und Schleifen enthalten Listen von Blöcken).
@@ -721,7 +721,7 @@ const App = {
       const ok = await Kern.kopiere(link);
       Kern.dialog("Link teilen",
         `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht dieses Struktogramm und kann damit weiterarbeiten.</p>` +
-        `<textarea readonly rows="4" class="link-feld">${esc(link)}</textarea>` +
+        `<textarea readonly rows="4" class="link-feld" aria-label="Link">${esc(link)}</textarea>` +
         `<p class="dezent klein">Das Struktogramm steckt im Link selbst (nach dem #). Dieser Teil wird nie an den Server übertragen. ` +
         (link.length > 2000 ? "Der Link ist recht lang – für einen QR-Code besser die Datei weitergeben." : "Mit dem QR-Generator können Sie daraus einen QR-Code machen.") + `</p>`,
         [{ text: "Schließen", primaer: true }]);

@@ -2,7 +2,7 @@
 <!--
   Maustraining
   Copyright 2026 St.-Antonius-Gymnasium Lüdinghausen
-  Version: 1.3.12 (2026-12-02)
+  Version: 1.3.13 (2026-12-26)
   SPDX-License-Identifier: Apache-2.0
 
   Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,11 +15,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-HxkN5lryo/1xM+PPyIcDT93R1L7ELW66UR0k4EjFFMI=' 'sha256-s/9pyuOGA9m0++Sr9F/Cws0aHlkhJQz7N4mmXV5HuHw='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=9e388fa53b" data-tool="maustrainer" data-name="Maustraining" data-daten="ja" data-schluessel="maustraining-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-HxkN5lryo/1xM+PPyIcDT93R1L7ELW66UR0k4EjFFMI=' 'sha256-5RVKPlVFfsiWY3N4FFl9tz/sj1joSpmWF7zE45N+CSE='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=25665ad6f3" data-tool="maustrainer" data-name="Maustraining" data-daten="ja" data-schluessel="maustraining-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maustraining</title>
-<meta name="version" content="1.3.12">
+<meta name="version" content="1.3.13">
 <meta name="description" content="Zwölf Übungen zum sicheren Umgang mit der Computermaus: bewegen, klicken, doppelklicken, ziehen, scrollen, markieren und mehr.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%96%B1%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <script>try{var t=localStorage.getItem("browserwerkzeuge-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -554,7 +554,7 @@ code { background: var(--ink-soft); padding: .05rem .35rem; border-radius: 5px; 
    UEBUNGEN listet alle Übungen; die Seite wechselt über den Teil hinter # in der Adresse (#/3 = Übung 3,
    #/urkunde, #/info), dafür sorgt leite(). Der Fortschritt steht nur im localStorage dieses Browsers.
    Hinweis: Der Ablaufteil unten („Ablauf, Navigation, Seiten“) ist in Maus- und Tastaturtrainer fast gleich. */
-const APP_VERSION = '1.3.12', APP_DATE = '2026-12-02';
+const APP_VERSION = '1.3.13', APP_DATE = '2026-12-26';
 
 /* =========================================================
    Hilfsfunktionen
@@ -1067,6 +1067,7 @@ function uebungTabs(buehne, api) {
 
 /* ---------- 9 Menüs ---------- */
 // Menüleiste mit Untermenüs; MENUE beschreibt den Baum, AUFGABEN die gesuchten Pfade (z. B. Datei ▸ Exportieren ▸ Als PDF)
+// Bewusst ohne role="menubar": Diese Rolle verspräche eine Bedienung mit Pfeiltasten – geübt wird hier aber die Maus.
 function uebungMenue(buehne, api) {
   const MENUE = [
     { beschriftung: 'Datei', eintraege: [
@@ -1082,7 +1083,7 @@ function uebungMenue(buehne, api) {
   ];
   const AUFGABEN = [['Datei', 'Speichern'], ['Bearbeiten', 'Kopieren'], ['Ansicht', 'Zoom', '150 %'], ['Datei', 'Exportieren', 'Als PDF']];
   let runde = 0;
-  const leiste = el('div', { class: 'menubar', role: 'menubar' });
+  const leiste = el('div', { class: 'menubar' });
   const zeilen = el('div', {});
   [92, 85, 97, 60, 88, 74].forEach(w => zeilen.append(el('div', { class: 'doc-line', style: `width:${w}%` })));
   const dokument = el('div', { class: 'doc' }, el('p', { class: 'doc-title', text: 'Unbenannt 1' }), zeilen);
@@ -1094,11 +1095,11 @@ function uebungMenue(buehne, api) {
   }
   // Ein Menü (und rekursiv seine Untermenüs) als Liste von Knöpfen; pfad merkt sich, wie man dorthin kam
   function baue(eintraege, pfad, tiefe) {
-    const ul = el('ul', { class: tiefe === 1 ? 'dropdown' : 'dropdown sub', role: 'menu' });
+    const ul = el('ul', { class: tiefe === 1 ? 'dropdown' : 'dropdown sub' });
     eintraege.forEach(eintrag => {
       const p = pfad.concat(eintrag.beschriftung);
       const li = el('li', { class: eintrag.eintraege ? 'has-sub' : null });
-      const b = el('button', { type: 'button', class: 'mitem', role: 'menuitem' }, el('span', { text: eintrag.beschriftung }));
+      const b = el('button', { type: 'button', class: 'mitem' }, el('span', { text: eintrag.beschriftung }));
       li.append(b);
       if (eintrag.eintraege) {
         b.append(el('span', { 'aria-hidden': 'true', text: '▸' }));

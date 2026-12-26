@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-XkKp1ROIzqXt9CA7f9tGV7WNqItqnZtNE/L6FNxb998='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=e845b7d43c" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-gruppen- browserwerkzeuge-zufall-"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=e5e4fda4a4" data-tool="gruppen" data-name="Zufall &amp; Gruppen" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-gruppen- browserwerkzeuge-zufall-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -120,7 +120,7 @@ footer a{color:inherit}
       <div class="zeile"><label>Name der Liste <input type="text" id="e-name" placeholder="z. B. 6a oder Q1 GK Geschichte"></label></div>
       <p class="klein">Namen einfügen (einer pro Zeile) oder eine CSV-Datei einlesen, z. B. aus Moodle:</p>
       <div class="zeile">
-        <input type="file" id="e-datei" accept=".csv,.txt,text/csv">
+        <input type="file" id="e-datei" accept=".csv,.txt,text/csv" aria-label="CSV-Datei mit Namen einlesen">
         <label>Namensformat beim Einlesen
           <select id="e-format">
             <option value="vorname">Vorname (bei Doppelung mit Initial)</option>
@@ -130,7 +130,7 @@ footer a{color:inherit}
         </label>
         <label id="e-gruppe-label" hidden>Moodle-Gruppe <select id="e-gruppe"></select></label>
       </div>
-      <textarea id="e-namen" rows="10" placeholder="Anna&#10;Ben&#10;…"></textarea>
+      <textarea id="e-namen" rows="10" placeholder="Anna&#10;Ben&#10;…" aria-label="Namen, einer pro Zeile"></textarea>
       <p class="dezent klein" id="e-info"></p>
       <div class="zeile">
         <button type="button" class="primaer" id="e-speichern">Speichern</button>
@@ -185,12 +185,12 @@ footer a{color:inherit}
       <details class="steuerung">
         <summary>Wer soll nicht zusammenarbeiten?</summary>
         <p class="dezent klein">Pro Zeile zwei oder mehr Namen, durch Komma getrennt – z. B. „Anna, Ben“. Wird pro Liste gespeichert und auch im Sitzplan berücksichtigt.</p>
-        <textarea id="nicht-zusammen" rows="3"></textarea>
+        <textarea id="nicht-zusammen" rows="3" aria-label="Wer soll nicht zusammenarbeiten? Pro Zeile Namen, durch Komma getrennt"></textarea>
       </details>
       <details class="steuerung">
         <summary>Rollen in den Gruppen (optional)</summary>
         <p class="dezent klein">Kommagetrennt, z. B. „Zeitwächter, Protokoll, Sprecher“. Die Rollen werden in jeder Gruppe zufällig vergeben.</p>
-        <input type="text" id="rollen" style="width:100%" placeholder="Zeitwächter, Protokoll, Sprecher">
+        <input type="text" id="rollen" aria-label="Rollen, durch Komma getrennt" style="width:100%" placeholder="Zeitwächter, Protokoll, Sprecher">
       </details>
       <div id="gruppen-hinweis"></div>
       <div class="gruppen" id="gruppen"></div>
@@ -237,7 +237,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Zufall &amp; Gruppen · Version 1.3.14 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Zufall &amp; Gruppen · Version 1.3.15 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>

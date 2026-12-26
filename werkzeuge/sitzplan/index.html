@@ -3,15 +3,15 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-6anpaHZAVMpEPLSGDEIVGp6/YJGCOJC2LJNyxAQLpUs='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=32b7bd8143" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-pqBfNyyk8aNktxEcYytOGvnfO74L8qn5FhrYBto9LSk='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=b126d4683d" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <title>Sitzplan</title>
 <style>
-:root{--auf-akzent:#fff;--hinter:#f3f5f8;--flaeche:#fff;--text:#1f2933;--dezent:#5f6b7a;--rand:#d6dae0;--rand-feld:#858f9b;--akzent:#1f5f99;--akzent-hell:#e8f0f8;--tisch:#f5ecd9;--tisch-rand:#b89b63}
-[data-design="dunkel"]{--auf-akzent:#0e131c;--hinter:#14181d;--flaeche:#1e242b;--text:#e6e9ed;--dezent:#9aa4b1;--rand:#343c46;--rand-feld:#7d8794;--akzent:#5aa0e6;--akzent-hell:#243447;--tisch:#3a3326;--tisch-rand:#8a7650}
+:root{--auf-akzent:#fff;--hinter:#f3f5f8;--flaeche:#fff;--text:#1f2933;--dezent:#5f6b7a;--rand:#d6dae0;--rand-feld:#858f9b;--akzent:#1f5f99;--akzent-hell:#e8f0f8;--tisch:#f5ecd9;--tisch-rand:#b89b63;--auf-griff:#2b2110}
+[data-design="dunkel"]{--auf-akzent:#0e131c;--hinter:#14181d;--flaeche:#1e242b;--text:#e6e9ed;--dezent:#9aa4b1;--rand:#343c46;--rand-feld:#7d8794;--akzent:#5aa0e6;--akzent-hell:#243447;--tisch:#3a3326;--tisch-rand:#8a7650;--auf-griff:#fff}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--hinter);color:var(--text);line-height:1.5}
 header{background:var(--flaeche);border-bottom:1px solid var(--rand)}
@@ -47,7 +47,7 @@ summary{cursor:pointer;color:var(--akzent)}
 button.name-karte,.platz button.name{font:inherit;color:inherit;line-height:inherit}
 button.name-karte{padding:3px 10px}
 .platz button.name{border:0;background:transparent;font-size:15px}
-.platz.frei:focus-visible,.griff:focus-visible,.name-karte:focus-visible,.platz .name:focus-visible{outline:3px solid var(--akzent);outline-offset:1px}
+.platz.frei:focus-visible,.schieber:focus-visible,.name-karte:focus-visible,.platz .name:focus-visible{outline:3px solid var(--akzent);outline-offset:1px}
 .nur-vorlesen{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .konflikt-hinweis{background:#fdecea;border:1px solid #f1a9a0;color:#7a1f16;padding:6px 10px;border-radius:6px;font-size:.88rem;margin:8px 0}
 .raum-huelle{position:relative;width:100%;overflow:hidden;border:1px solid var(--rand);border-radius:8px;background:var(--flaeche)}
@@ -55,7 +55,11 @@ button.name-karte{padding:3px 10px}
 .tafel{position:absolute;left:300px;width:400px;height:22px;background:#2f5d45;color:#fff;text-align:center;font-size:14px;line-height:22px;border-radius:3px}
 .tisch{position:absolute;background:var(--tisch);border:2px solid var(--tisch-rand);border-radius:6px}
 .griff{height:18px;display:flex;justify-content:flex-end;background:var(--tisch-rand);cursor:move;touch-action:none;user-select:none}
-.griff button{padding:0 6px;border:none;border-radius:0;background:transparent;color:#fff;font-size:12px;line-height:18px}
+.schieber{flex:1}
+/* Der Balken ist nur 18 Einheiten hoch. Damit sich „Drehen“ und „Entfernen“ mit dem Finger treffen lassen, reichen die
+   Knöpfe unsichtbar nach oben über den Tisch hinaus – außer dort steht ein anderer Tisch (Klasse „eng“). */
+.griff button{display:flex;align-items:flex-end;justify-content:center;width:36px;height:36px;margin-top:-18px;padding:0;border:none;border-radius:4px;background:transparent;color:var(--auf-griff);font-size:13px;line-height:18px}
+.griff.eng button{height:18px;margin-top:0}
 .griff button:hover{background:rgba(0,0,0,.2)}
 .platz{position:absolute;display:flex;align-items:center;justify-content:center;border:1px dashed var(--tisch-rand);font-size:15px;text-align:center;padding:2px;overflow:hidden}
 .platz.frei{color:var(--dezent);font-style:italic;font-size:13px;cursor:pointer}
@@ -198,7 +202,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Sitzplan · Version 1.5.1 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Sitzplan · Version 1.5.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -915,17 +919,28 @@ const App = {
     return el;
   },
 
+  // Steht dort, wo die Knöpfe über den Tisch hinausragen (oben rechts in der Ansicht), ein anderer Tisch?
+  obenBelegt(t) {
+    const lage = x => { const m = masse(x); return { ...m, ...this.zuAnsicht(x.x, x.y, m.b, m.h) }; };
+    const hier = lage(t), links = hier.x + hier.b - 72, oben = hier.y - 18;
+    return this.plan().tische.filter(x => x !== t).map(lage)
+      .some(r => r.x < hier.x + hier.b && r.x + r.b > links && r.y < hier.y && r.y + r.h > oben);
+  },
+
   // Balken oben am Tisch: verschieben (Maus, Finger, Pfeiltasten), drehen, entfernen
   baueGriff(t, el) {
     const griff = document.createElement("div");
-    griff.className = "griff";
+    griff.className = "griff" + (this.obenBelegt(t) ? " eng" : "");
     // Tastatur: Balken fokussieren, mit den Pfeiltasten verschieben (mit Umschalt in größeren Schritten)
     const tischName = t.typ === "pult" ? "Pult" : `Tisch ${this.tischNummer(t)}`;
-    griff.tabIndex = 0;
-    griff.dataset.fokus = "tisch:" + t.id;
-    griff.setAttribute("role", "button");
-    griff.setAttribute("aria-label", `${tischName} verschieben – Pfeiltasten, mit Umschalt größere Schritte`);
-    griff.addEventListener("keydown", e => this.tischTaste(e, t));
+    const schieber = document.createElement("div");
+    schieber.className = "schieber";
+    schieber.tabIndex = 0;
+    schieber.dataset.fokus = "tisch:" + t.id;
+    schieber.setAttribute("role", "button");
+    schieber.setAttribute("aria-label", `${tischName} verschieben – Pfeiltasten, mit Umschalt größere Schritte`);
+    schieber.addEventListener("keydown", e => this.tischTaste(e, t));
+    griff.appendChild(schieber);
     if (TYPEN[t.typ].drehbar) {
       const drehen = document.createElement("button");
       drehen.type = "button";

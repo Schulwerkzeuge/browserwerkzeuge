@@ -32,7 +32,8 @@ const Wiedergabe = {
     Medien.halteAn();
   },
 
-  // Knöpfe umbeschriften; der Text in Ruhe steht in data-ruhe (beim ersten Mal aus dem Knopf übernommen)
+  // Knöpfe umbeschriften; der Text in Ruhe steht in data-ruhe (beim ersten Mal aus dem Knopf übernommen).
+  // Nur Knöpfe ohne Wörter (🔊) brauchen einen eigenen Namen für Screenreader, sonst gilt der sichtbare Text.
   zeige(an) {
     this.spielt = an;
     document.body.classList.toggle("spielt", an);
@@ -40,8 +41,9 @@ const Wiedergabe = {
       const knopf = $(id), nurSymbol = knopf.classList.contains("vorlesen");
       if (!knopf.dataset.ruhe) knopf.dataset.ruhe = knopf.textContent;
       knopf.textContent = an ? (nurSymbol ? "■" : "■ Stopp") : knopf.dataset.ruhe;
-      knopf.setAttribute("aria-label", an ? "Wiedergabe anhalten" : knopf.dataset.ruheLabel || knopf.dataset.ruhe);
-      if (nurSymbol) knopf.title = an ? "Wiedergabe anhalten" : "Vorlesen";
+      if (!nurSymbol) continue;
+      knopf.setAttribute("aria-label", an ? "Wiedergabe anhalten" : knopf.dataset.ruheLabel);
+      knopf.title = an ? "Wiedergabe anhalten" : "Vorlesen";
     }
   }
 };

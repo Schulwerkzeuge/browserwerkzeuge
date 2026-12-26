@@ -25,7 +25,7 @@ const Teilen = {
     return `<p>${kopiert ? "Der Link ist kopiert." : "Diesen Link kopieren:"} Wer ihn öffnet, bekommt die Liste ` +
       `„${esc(liste.name || "Ohne Namen")}“ mit ${anzahl(paket.karten.length, "Vokabel", "Vokabeln")} – ` +
       "ohne den eigenen Lernstand.</p>" +
-      `<textarea readonly rows="4">${esc(link)}</textarea>${ohneMedien}` +
+      `<textarea readonly rows="4" aria-label="Link">${esc(link)}</textarea>${ohneMedien}` +
       '<p class="dezent klein">Die Liste steckt im Link selbst (hinter dem #) ' +
       "und wird nicht an den Server übertragen.</p>";
   },

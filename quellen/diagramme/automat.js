@@ -1,4 +1,4 @@
-/* Automaten-Editor · Version 1.3.10 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
+/* Automaten-Editor · Version 1.3.11 · SPDX-License-Identifier: Apache-2.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen
  * Endliche Automaten (DEA/NEA) zeichnen, Wörter Schritt für Schritt prüfen, Übergangstabelle,
  * Eigenschaften, reguläre Grammatik und Umwandlung NEA → DEA. Alles bleibt im Browser.
  * Technik: Zustände und Übergänge stehen als Listen im Modell. Logik rechnet ohne Oberfläche (Simulation mit Mengen
@@ -611,7 +611,7 @@ const App = {
   async teile() {
     const link = location.origin + location.pathname + "#a=" + await Kern.kodiere(this.m);
     const ok = await Kern.kopiere(link);
-    Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht diesen Automaten.</p><textarea readonly rows="4" class="link-feld">${esc(link)}</textarea>` +
+    Kern.dialog("Link teilen", `<p>${ok ? "Der Link ist kopiert." : "Kopieren Sie den Link:"} Wer ihn öffnet, sieht diesen Automaten.</p><textarea readonly rows="4" class="link-feld" aria-label="Link">${esc(link)}</textarea>` +
       `<p class="dezent klein">Der Automat steckt im Link selbst (nach dem #) und wird nie an den Server übertragen.</p>`, [{ text: "Schließen", primaer: true }]);
   },
 

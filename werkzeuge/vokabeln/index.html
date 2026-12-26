@@ -3,8 +3,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-0VyfSpY/KjHZqB5LcBOKzbLHelBuAwu3ZHacIxRrGlU='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=9eae255246" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
+<!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-hLO46QHuxZJAFJNQnV2dyscmeWQUFwsjsXFpF0M67SM='; object-src 'none'; base-uri 'self'"><!-- /csp -->
+<!-- pwa --><script src="pwa.js?v=f2caaef8f7" data-tool="vokabeln" data-name="Vokabeltrainer" data-daten="ja" data-schluessel="browserwerkzeuge-vokabeln"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -333,7 +333,7 @@ input[type=search]{padding:7px 9px;border:1px solid var(--rand-feld);border-radi
       <p class="frage-richtung dezent klein" id="frage-richtung"></p>
       <div class="frage-bild" id="frage-bild" hidden></div>
       <p class="dezent klein frage-quelle" id="frage-quelle" hidden></p>
-      <button type="button" id="btn-hoeren" class="hoeren" data-ruhe-label="Anhören" hidden>🔊 Anhören</button>
+      <button type="button" id="btn-hoeren" class="hoeren" hidden>🔊 Anhören</button>
       <div class="frage"><span id="frage-text" lang=""></span>
         <button type="button" id="btn-frage-vorlesen" class="vorlesen" title="Vorlesen" aria-label="Vorlesen" data-ruhe-label="Vorlesen" hidden>🔊</button></div>
       <div id="tipp-bereich">
@@ -391,7 +391,7 @@ input[type=search]{padding:7px 9px;border:1px solid var(--rand-feld);border-radi
 </main>
 
 <footer>
-  Vokabeltrainer · Version 1.7.0 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Vokabeltrainer · Version 1.7.1 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>
@@ -2207,7 +2207,8 @@ const Wiedergabe = {
     Medien.halteAn();
   },
 
-  // Knöpfe umbeschriften; der Text in Ruhe steht in data-ruhe (beim ersten Mal aus dem Knopf übernommen)
+  // Knöpfe umbeschriften; der Text in Ruhe steht in data-ruhe (beim ersten Mal aus dem Knopf übernommen).
+  // Nur Knöpfe ohne Wörter (🔊) brauchen einen eigenen Namen für Screenreader, sonst gilt der sichtbare Text.
   zeige(an) {
     this.spielt = an;
     document.body.classList.toggle("spielt", an);
@@ -2215,8 +2216,9 @@ const Wiedergabe = {
       const knopf = $(id), nurSymbol = knopf.classList.contains("vorlesen");
       if (!knopf.dataset.ruhe) knopf.dataset.ruhe = knopf.textContent;
       knopf.textContent = an ? (nurSymbol ? "■" : "■ Stopp") : knopf.dataset.ruhe;
-      knopf.setAttribute("aria-label", an ? "Wiedergabe anhalten" : knopf.dataset.ruheLabel || knopf.dataset.ruhe);
-      if (nurSymbol) knopf.title = an ? "Wiedergabe anhalten" : "Vorlesen";
+      if (!nurSymbol) continue;
+      knopf.setAttribute("aria-label", an ? "Wiedergabe anhalten" : knopf.dataset.ruheLabel);
+      knopf.title = an ? "Wiedergabe anhalten" : "Vorlesen";
     }
   }
 };
@@ -2528,7 +2530,7 @@ const Bearbeiten = {
       : karte.symbol ? `<span class="symbol">${esc(karte.symbol)}</span>` : "";
     const bildArt = karte.bild ? "Foto" : karte.symbol ? "Symbol" : "";
     const was = [bildArt, karte.ton ? "Aufnahme" : ""].filter(Boolean).join(" und ");
-    const titel = was ? `Bild und Ton (${was})` : "Bild oder Ton hinzufügen";
+    const titel = was ? `Bild/Ton (${was})` : "Bild/Ton hinzufügen";
     const inhalt = (bild || '<span class="plus" aria-hidden="true">Bild/Ton</span>') +
       (karte.ton ? '<span class="ton" aria-hidden="true">🔊</span>' : "");
     return `<button type="button" class="klein-knopf medien-knopf${was ? " mit" : ""}" data-medien ` +
@@ -3069,7 +3071,7 @@ const Teilen = {
     return `<p>${kopiert ? "Der Link ist kopiert." : "Diesen Link kopieren:"} Wer ihn öffnet, bekommt die Liste ` +
       `„${esc(liste.name || "Ohne Namen")}“ mit ${anzahl(paket.karten.length, "Vokabel", "Vokabeln")} – ` +
       "ohne den eigenen Lernstand.</p>" +
-      `<textarea readonly rows="4">${esc(link)}</textarea>${ohneMedien}` +
+      `<textarea readonly rows="4" aria-label="Link">${esc(link)}</textarea>${ohneMedien}` +
       '<p class="dezent klein">Die Liste steckt im Link selbst (hinter dem #) ' +
       "und wird nicht an den Server übertragen.</p>";
   },

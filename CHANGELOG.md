@@ -18,6 +18,14 @@ Ergebnis einer erneuten Durchsicht aller Werkzeuge; zu jedem Punkt gibt es jetzt
 - Tafel 1.5.7: Lange Aufgaben werden nicht mehr abgeschnitten; die Schrift wird bis auf 60 % kleiner, was dann noch übersteht, lässt sich scrollen. Die Leertaste drückt einen Knopf, der den Fokus hat. Die Lärmampel zeigt wieder die Lautstärke, wenn das Mikrofon erst beim zweiten Versuch klappt. Ein Bild erscheint auch dann, wenn die Tafel gestartet wurde, bevor es fertig berechnet war.
 - Struktogramm-Editor 1.3.11: `mod` und `div` werden im Java-Code zu `%` und `/`.
 
+Barrierefreiheit: Alle Werkzeuge werden jetzt bei jedem Testlauf mit axe-core gemessen, in hell und dunkel, auch mit offenen Dialogen und Editoren. Behoben wurde dabei:
+
+- Sitzplan 1.5.2: „Drehen“ und „Entfernen“ am Tisch lassen sich auch mit dem Finger treffen; die Knöpfe reichen dafür unsichtbar über den Tisch hinaus (nur wo direkt darüber ein anderer Tisch steht, bleiben sie klein). Verschiebegriff und Knöpfe sind für Screenreader getrennt.
+- Vokabeltrainer 1.7.1, Zufall & Gruppen 1.3.15 und alle Diagramm-Werkzeuge: Eingabe- und Linkfelder ohne Beschriftung haben eine, vorgelesene und sichtbare Knopftexte stimmen überein.
+- Diagramm-Werkzeuge (Automaten 1.3.11, ER 1.4.1, Graphen 1.0.8, Schaltungen 1.4.11, Struktogramme 1.3.12, UML 1.4.1): Codefelder sind mit der Tabulatortaste erreichbar und lassen sich dann mit den Pfeiltasten scrollen.
+- Passwort-Generator 1.3.12: Kleine Beschriftungen in den Bausteinen haben genug Kontrast.
+- Maustrainer 1.3.13: Die Menü-Übung meldet Screenreadern keine Tastaturbedienung mehr, die es dort nicht gibt.
+
 ## 9. Dezember 2026
 
 - Sitzplan 1.5.0: Lerngruppen lassen sich jetzt auch im Sitzplan anlegen, bearbeiten, umbenennen und löschen – mit Namen zum Eintippen oder aus einer CSV-Datei, etwa der Teilnehmerliste aus Moodle (mit Namensformat und Moodle-Gruppe wie in „Zufall & Gruppen“). Neues Feld „Wer soll nicht zusammensitzen?“; Konflikte werden beim Tippen sofort rot markiert. Listen und diese Angaben teilen sich Sitzplan und „Zufall & Gruppen“ weiterhin. Bisher ging im Sitzplan nur die allererste Liste, „nicht zusammen“ ließ sich nur in „Zufall & Gruppen“ eintragen – wer nur den Sitzplan hatte oder ihn als eigene App auf dem iPad nutzt, kam nicht weiter. Umbenennen behält Pläne und „nicht zusammen“; wer aus der Liste gestrichen wird, verliert seinen Platz.
