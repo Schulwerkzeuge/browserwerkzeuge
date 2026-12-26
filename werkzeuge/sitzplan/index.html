@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- csp --><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-pqBfNyyk8aNktxEcYytOGvnfO74L8qn5FhrYBto9LSk='; object-src 'none'; base-uri 'self'"><!-- /csp -->
-<!-- pwa --><script src="pwa.js?v=b126d4683d" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
+<!-- pwa --><script src="pwa.js?v=daa5b255a5" data-tool="sitzplan" data-name="Sitzplan" data-daten="ja" data-schluessel="browserwerkzeuge-klassenlisten browserwerkzeuge-sitzplan-"></script><!-- /pwa -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
@@ -60,7 +60,8 @@ button.name-karte{padding:3px 10px}
    Knöpfe unsichtbar nach oben über den Tisch hinaus – außer dort steht ein anderer Tisch (Klasse „eng“). */
 .griff button{display:flex;align-items:flex-end;justify-content:center;width:36px;height:36px;margin-top:-18px;padding:0;border:none;border-radius:4px;background:transparent;color:var(--auf-griff);font-size:13px;line-height:18px}
 .griff.eng button{height:18px;margin-top:0}
-.griff button:hover{background:rgba(0,0,0,.2)}
+/* Beim Überfahren nur den sichtbaren Teil im Balken abdunkeln, nicht die ganze Tippfläche */
+.griff button:hover{background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)) bottom/100% 18px no-repeat}
 .platz{position:absolute;display:flex;align-items:center;justify-content:center;border:1px dashed var(--tisch-rand);font-size:15px;text-align:center;padding:2px;overflow:hidden}
 .platz.frei{color:var(--dezent);font-style:italic;font-size:13px;cursor:pointer}
 .platz .name{cursor:grab;touch-action:none;user-select:none;padding:2px 6px;border-radius:4px;word-break:break-word}
@@ -202,7 +203,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-  Sitzplan · Version 1.5.2 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
+  Sitzplan · Version 1.5.3 · © 2026 St.-Antonius-Gymnasium Lüdinghausen · Apache License 2.0 · <a class="quellcode" href="https://github.com/Schulwerkzeuge/browserwerkzeuge" target="_blank" rel="noopener">Quellcode auf GitHub</a> · Erstellt mit KI-Unterstützung<!-- rechtliches --><!-- /rechtliches -->
 </footer>
 
 <div id="meldung" role="status" hidden></div>

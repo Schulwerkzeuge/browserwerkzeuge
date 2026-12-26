@@ -21,6 +21,7 @@ Ergebnis einer erneuten Durchsicht aller Werkzeuge; zu jedem Punkt gibt es jetzt
 Barrierefreiheit: Alle Werkzeuge werden jetzt bei jedem Testlauf mit axe-core gemessen, in hell und dunkel, auch mit offenen Dialogen und Editoren. Behoben wurde dabei:
 
 - Sitzplan 1.5.2: „Drehen“ und „Entfernen“ am Tisch lassen sich auch mit dem Finger treffen; die Knöpfe reichen dafür unsichtbar über den Tisch hinaus (nur wo direkt darüber ein anderer Tisch steht, bleiben sie klein). Verschiebegriff und Knöpfe sind für Screenreader getrennt.
+- Sitzplan 1.5.3: Beim Überfahren mit der Maus wird nur der sichtbare Teil der Tischknöpfe abgedunkelt, nicht die ganze Tippfläche.
 - Vokabeltrainer 1.7.1, Zufall & Gruppen 1.3.15 und alle Diagramm-Werkzeuge: Eingabe- und Linkfelder ohne Beschriftung haben eine, vorgelesene und sichtbare Knopftexte stimmen überein.
 - Diagramm-Werkzeuge (Automaten 1.3.11, ER 1.4.1, Graphen 1.0.8, Schaltungen 1.4.11, Struktogramme 1.3.12, UML 1.4.1): Codefelder sind mit der Tabulatortaste erreichbar und lassen sich dann mit den Pfeiltasten scrollen.
 - Passwort-Generator 1.3.12: Kleine Beschriftungen in den Bausteinen haben genug Kontrast.
